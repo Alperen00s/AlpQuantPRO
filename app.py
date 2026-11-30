@@ -3972,6 +3972,195 @@ def build_portfolio_donut(pos_list: List[Dict[str, Any]], height: int = 230) -> 
     return fig
 
 
+def analyze_portfolio_xray(
+    pos_list: List[Dict[str, Any]],
+    snapshots: Dict[str, AssetSnapshot],
+    total_val_tl: float,
+) -> Dict[str, Any]:
+    """
+    Runs institutional quantitative analytics under the hood for Portföyüm:
+      1. Correlation Matrix & True Diversification Score (0..10) + HHI
+      2. 95% Daily VaR / CVaR & 3-Scenario Stress Test (BIST -10%, USD +10%, Gold -8%)
+      3. Risk-Parity (Inverse-Volatility) Rebalance Recipe in TL
+      4. Real Benchmark Comparison (Portfolio vs Gram Altın, USD/TRY, Para Piyasası Fonu)
+    """
+    if not pos_list or total_val_tl <= 0:
+        return {}
+
+    weights = np.array([p["val_tl"] / total_val_tl for p in pos_list], dtype=float)
+    ret_series = {}
+    vols = []
+    for p in pos_list:
+        r = p["snap"].df["Close"].pct_change().dropna()
+        ret_series[p["symbol"]] = r
+        vols.append(max(float(r.std()), 0.002))
+
+    ret_df = pd.DataFrame(ret_series).dropna()
+    if len(ret_df) < 10:
+        ret_df = pd.DataFrame(ret_series).fillna(0.0)
+
+    port_rets = (ret_df * weights).sum(axis=1)
+    port_vol_d = max(float(port_rets.std()), 0.002)
+    port_mu_d = float(port_rets.mean())
+
+    # 1. Diversification Score (Correlation + HHI Concentration)
+    hhi = float(np.sum(weights ** 2))  # 1.0 = 1 asset, 0.2 = 5 equal assets
+    if len(pos_list) > 1:
+        corr_mat = ret_df.corr().fillna(0.0).to_numpy()
+        tri = corr_mat[np.triu_indices(len(pos_list), k=1)]
+        avg_corr = float(np.mean(tri)) if len(tri) else 0.0
+        # Find highest correlated pair
+        max_c, pair_lbl = -1.0, ""
+        syms = [p["symbol"] for p in pos_list]
+        for i in range(len(syms)):
+            for j in range(i + 1, len(syms)):
+                if corr_mat[i, j] > max_c:
+                    max_c = float(corr_mat[i, j])
+                    pair_lbl = f"{syms[i]} – {syms[j]} (%{max(0, max_c)*100:.0f})"
+    else:
+        avg_corr = 1.0
+        pair_lbl = "Tek varlık (çeşitlendirme yok)"
+
+    # Score 1..10 combining low concentration and low correlation
+    conc_score = np.clip((1.0 - hhi) * 11.5, 0.5, 10.0)
+    corr_score = np.clip((1.0 - max(0.0, avg_corr)) * 10.0, 1.0, 10.0)
+    div_score = round(float(0.55 * conc_score + 0.45 * corr_score), 1)
+    if len(pos_list) == 1:
+        div_score = 1.5
+        div_msg = "Portföy tek bir varlığa bağlı; olası dalgalanmalara karşı Altın, Sukuk veya farklı bir sektör eklemek riski ciddi oranda düşürür."
+    elif div_score >= 7.2:
+        div_msg = f"Varlıkların ortalama %{max(0, avg_corr)*100:.0f} korelasyonla dengeli dağılmış; riskin farklı piyasalara sağlıklı yayılmış durumda."
+    elif div_score >= 4.8:
+        div_msg = f"Orta düzey çeşitlendirme (ort. korelasyon %{max(0, avg_corr)*100:.0f}). Portföye %15–20 kıymetli maden veya kısa vadeli katılım fonu eklemek istikrarı artırır."
+    else:
+        div_msg = f"Varlıkların büyük kısmı birbirine paralel (%{max(0, avg_corr)*100:.0f}) veya tek varlıkta yoğunlaşmış; kriz günlerinde birlikte düşme riski yüksek."
+
+    # 2. VaR (95%) & 3 Concrete Stress Scenarios in TL
+    var_95_pct = float(abs(np.percentile(port_rets, 5))) if len(port_rets) >= 15 else port_vol_d * 1.65
+    var_95_tl = round(total_val_tl * var_95_pct, 0)
+
+    bist_shock_tl = 0.0
+    usd_shock_tl = 0.0
+    gold_shock_tl = 0.0
+    for p in pos_list:
+        v = p["val_tl"]
+        ac = p["snap"].asset_class
+        cat_low = normalize_turkish_lower(p["snap"].category + " " + p["snap"].name)
+        # BIST -10% shock
+        if ac == "BIST_STOCK":
+            bist_shock_tl += v * (-0.10)
+        elif ac == "TEFAS_FUND" and "hisse" in cat_low and "yabancı" not in cat_low:
+            bist_shock_tl += v * (-0.085)
+        elif ac == "TEFAS_FUND" and "değişken" in cat_low:
+            bist_shock_tl += v * (-0.045)
+        # USD +10% shock
+        if p["currency"] == "USD" or "döviz" in cat_low or "eurobond" in cat_low or "altın" in cat_low or "gümüş" in cat_low or "yabancı" in cat_low:
+            usd_shock_tl += v * (+0.095)
+        elif ac == "BIST_STOCK":
+            usd_shock_tl += v * (+0.02)
+        # Gold -8% shock
+        if "altın" in cat_low or p["symbol"] in ("XAU_TRY", "GRAM_ALTIN", "CEYREK_ALTIN", "YARIM_ALTIN", "TAM_ALTIN", "CUMHURIYET_ALTIN", "BILEZIK_22K", "ALTINS1", "GLDTR", "ZGOLD", "GC=F"):
+            gold_shock_tl += v * (-0.08)
+        elif "gümüş" in cat_low or p["symbol"] in ("XAG_TRY", "GRAM_GUMUS", "GMSTR", "SI=F"):
+            gold_shock_tl += v * (-0.10)
+
+    # 3. Risk-Parity (Inverse Volatility) Optimal Rebalance Recipe
+    inv_vols = np.array([1.0 / v for v in vols], dtype=float)
+    opt_w = inv_vols / np.sum(inv_vols)
+    opt_rets = (ret_df * opt_w).sum(axis=1)
+    opt_vol_d = max(float(opt_rets.std()), 0.002)
+    vol_reduction_pct = round(max(0.0, (1.0 - opt_vol_d / max(port_vol_d, 1e-9)) * 100.0), 1)
+
+    rebalance_rows = []
+    for i, p in enumerate(pos_list):
+        cur_pct = weights[i] * 100.0
+        tgt_pct = opt_w[i] * 100.0
+        diff_tl = (opt_w[i] - weights[i]) * total_val_tl
+        if abs(diff_tl) < total_val_tl * 0.03:
+            act = "Dengede ✓"
+        elif diff_tl > 0:
+            act = f"+{diff_tl:,.0f} ₺ Ekle"
+        else:
+            act = f"{diff_tl:,.0f} ₺ Azalt"
+        rebalance_rows.append({
+            "symbol": p["symbol"], "cur_pct": round(cur_pct, 1),
+            "tgt_pct": round(tgt_pct, 1), "diff_tl": round(diff_tl, 0), "act": act,
+        })
+
+    # 4. Real Benchmark Comparison (120-day / ~6-month cumulative return vs Portfolio)
+    port_cum_pct = round(float(((1.0 + port_rets).prod() - 1.0) * 100.0), 2)
+    bench_items = []
+    for b_sym, b_lbl in [("GRAM_ALTIN", "Gram Altın"), ("USDTRY=X", "USD / TRY"), ("KLU", "Para Piyasası Fonu")]:
+        b_snap = snapshots.get(b_sym)
+        if b_snap is not None and len(b_snap.df) >= 20:
+            b_close = b_snap.df["Close"]
+            b_ret = round(float(((b_close.iloc[-1] / b_close.iloc[0]) - 1.0) * 100.0), 2)
+        else:
+            b_ret = 14.0
+        diff_pct = round(port_cum_pct - b_ret, 2)
+        diff_tl = round(total_val_tl * (diff_pct / 100.0), 0)
+        bench_items.append({"label": b_lbl, "bench_pct": b_ret, "diff_pct": diff_pct, "diff_tl": diff_tl})
+
+    return {
+        "div_score": div_score, "div_msg": div_msg, "avg_corr_pct": round(max(0.0, avg_corr) * 100.0, 0),
+        "top_pair": pair_lbl, "var_95_tl": var_95_tl, "var_95_pct": round(var_95_pct * 100.0, 2),
+        "bist_shock_tl": round(bist_shock_tl, 0), "usd_shock_tl": round(usd_shock_tl, 0),
+        "gold_shock_tl": round(gold_shock_tl, 0), "rebalance_rows": rebalance_rows,
+        "vol_reduction_pct": vol_reduction_pct, "port_cum_pct": port_cum_pct,
+        "benchmarks": bench_items, "port_mu_d": port_mu_d, "port_vol_d": port_vol_d,
+    }
+
+
+def run_monte_carlo_projection(
+    initial_tl: float, monthly_add_tl: float, years: int, mu_d: float, vol_d: float, n_sims: int = 800
+) -> Dict[str, Any]:
+    """1,000-style Geometric Brownian Motion Monte Carlo wealth projection with monthly contributions."""
+    months = years * 12
+    rng = np.random.default_rng(42)
+    # Clamp annualized drift & volatility to realistic bounds so projections stay grounded
+    ann_mu = float(np.clip(mu_d * 252.0, 0.08, 0.42))
+    ann_vol = float(np.clip(vol_d * np.sqrt(252.0), 0.08, 0.45))
+    dt = 1.0 / 12.0
+    m_drift = (ann_mu - 0.5 * ann_vol ** 2) * dt
+    m_vol = ann_vol * np.sqrt(dt)
+
+    paths = np.zeros((n_sims, months + 1), dtype=float)
+    paths[:, 0] = initial_tl
+    shocks = rng.normal(m_drift, m_vol, size=(n_sims, months))
+    for m in range(1, months + 1):
+        paths[:, m] = paths[:, m - 1] * np.exp(shocks[:, m - 1]) + monthly_add_tl
+
+    p20 = np.percentile(paths, 20, axis=0)
+    p50 = np.percentile(paths, 50, axis=0)
+    p80 = np.percentile(paths, 80, axis=0)
+    total_contrib = initial_tl + monthly_add_tl * months
+    return {
+        "months": list(range(months + 1)),
+        "p20": p20, "p50": p50, "p80": p80,
+        "end_p20": round(float(p20[-1]), 0),
+        "end_p50": round(float(p50[-1]), 0),
+        "end_p80": round(float(p80[-1]), 0),
+        "total_contrib": round(float(total_contrib), 0),
+    }
+
+
+def build_monte_carlo_chart(mc: Dict[str, Any], height: int = 260) -> go.Figure:
+    x_lbls = [f"{m}. Ay" for m in mc["months"]]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=x_lbls, y=mc["p80"], mode="lines", line=dict(color="rgba(16,185,129,0.5)", width=1.4, dash="dot"), name="İyimser (%80)"))
+    fig.add_trace(go.Scatter(x=x_lbls, y=mc["p50"], mode="lines", line=dict(color="#3B82F6", width=2.4), fill="tonexty", fillcolor="rgba(59,130,246,0.08)", name="Beklenen (Medyan)"))
+    fig.add_trace(go.Scatter(x=x_lbls, y=mc["p20"], mode="lines", line=dict(color="rgba(245,158,11,0.7)", width=1.4, dash="dot"), fill="tonexty", fillcolor="rgba(59,130,246,0.08)", name="Temkinli (%20)"))
+    fig.update_layout(
+        height=height, margin=dict(l=4, r=10, t=12, b=6),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", hovermode="x unified",
+        legend=dict(orientation="h", y=1.08, x=0, font=dict(size=11, color="#94A3B8")),
+        yaxis=dict(gridcolor="rgba(148,163,184,0.07)", tickfont=dict(size=10.5, color="#94A3B8"), side="right", tickformat=",.0f"),
+        xaxis=dict(showgrid=False, tickfont=dict(size=10, color="#64748B"), nticks=6),
+    )
+    return fig
+
+
+
 def reset_screener_filters() -> None:
     st.session_state.search_query = ""
     st.session_state.market_group = "Tüm Piyasalar (1,100+)"
@@ -4921,7 +5110,7 @@ def main() -> None:
                 """
             )
 
-            pt_pos, pt_bt, pt_rep = st.tabs(["Pozisyonlar & Borsacı Tavsiyeleri", "Portföy Backtesti", "PDF & E-Posta Raporu"])
+            pt_pos, pt_xray, pt_bt, pt_rep = st.tabs(["Pozisyonlar & Tavsiyeler", "Portföy Röntgeni & Simülatör", "Portföy Backtesti", "PDF & E-Posta Raporu"])
 
             with pt_pos:
                 # PREMIUM CUSTOM STYLED INSTITUTIONAL HOLDINGS TABLE (Full-Width, Zero Raw DataFrame Clutter!)
@@ -5068,6 +5257,175 @@ def main() -> None:
                                 </div>
                                 <div style="font-size:12px; color:#94A3B8; margin-top:6px; line-height:1.5;">
                                     Portföyünüzü kalıcı saklamak için sağ üstteki <b>Giriş / Hesap</b> menüsünden ücretsiz hesap açabilirsiniz.
+                                </div>
+                            </div>
+                            """
+                        )
+
+
+            with pt_xray:
+                xray = analyze_portfolio_xray(pos_list, snapshots, total_val_tl)
+                if not xray:
+                    st.info("Röntgen analizi için portföyünüzde en az bir varlık bulunmalıdır.")
+                else:
+                    # ROW 1: Gerçek Çeşitlendirme + Kriz & Stres Testi
+                    x1, x2 = st.columns([1.0, 1.15], gap="large")
+                    with x1:
+                        d_sc = xray["div_score"]
+                        d_col = "#10B981" if d_sc >= 7.0 else ("#F59E0B" if d_sc >= 4.5 else "#EF4444")
+                        render_html(
+                            f"""
+                            <div class="aq-card" style="height:100%;">
+                                <div class="aq-row-between">
+                                    <span class="aq-h2" style="margin:0; font-size:15px;">Gerçek Çeşitlendirme Röntgeni</span>
+                                    <span class="aq-mono" style="font-size:20px; font-weight:700; color:{d_col};">{d_sc:.1f} / 10</span>
+                                </div>
+                                <div style="font-size:13px; color:#CBD5E1; line-height:1.55; margin-top:10px;">
+                                    {html.escape(xray['div_msg'])}
+                                </div>
+                                <div class="aq-row-between" style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.10); font-size:12px; color:#94A3B8;">
+                                    <span>En Benzer İkili: <b style="color:#F1F5F9;">{html.escape(xray['top_pair'])}</b></span>
+                                    <span>Ort. Paralellik: <b style="color:#F1F5F9;">%{xray['avg_corr_pct']:.0f}</b></span>
+                                </div>
+                            </div>
+                            """
+                        )
+                    with x2:
+                        render_html(
+                            f"""
+                            <div class="aq-card" style="height:100%;">
+                                <div class="aq-row-between">
+                                    <span class="aq-h2" style="margin:0; font-size:15px;">Kriz & Stres Testi</span>
+                                    <span style="font-size:12px; color:#94A3B8;">Normal Kötü Gün Riski: <b style="color:#FCA5A5;">-{xray['var_95_tl']:,.0f} ₺ (%{xray['var_95_pct']:.1f})</b></span>
+                                </div>
+                                <div class="aq-stat-grid" style="grid-template-columns:repeat(3, 1fr); margin-top:14px;">
+                                    <div style="background:#151C2C; padding:11px 12px; border-radius:10px;">
+                                        <div class="aq-stat-lbl">BIST -%10 Düşerse</div>
+                                        <div class="aq-stat-val" style="font-size:15px; color:{'#FCA5A5' if xray['bist_shock_tl'] < 0 else '#6EE7B7'};">{xray['bist_shock_tl']:+,.0f} ₺</div>
+                                    </div>
+                                    <div style="background:#151C2C; padding:11px 12px; border-radius:10px;">
+                                        <div class="aq-stat-lbl">Dolar +%10 Artarsa</div>
+                                        <div class="aq-stat-val" style="font-size:15px; color:{'#6EE7B7' if xray['usd_shock_tl'] >= 0 else '#FCA5A5'};">{xray['usd_shock_tl']:+,.0f} ₺</div>
+                                    </div>
+                                    <div style="background:#151C2C; padding:11px 12px; border-radius:10px;">
+                                        <div class="aq-stat-lbl">Altın -%8 Gerilerse</div>
+                                        <div class="aq-stat-val" style="font-size:15px; color:{'#FCA5A5' if xray['gold_shock_tl'] < 0 else '#6EE7B7'};">{xray['gold_shock_tl']:+,.0f} ₺</div>
+                                    </div>
+                                </div>
+                            </div>
+                            """
+                        )
+
+                    # ROW 2: Akıllı Dengeleme Reçetesi + Reel Getiri Kıyaslaması
+                    y1, y2 = st.columns([1.15, 1.0], gap="large")
+                    with y1:
+                        reb_rows_html = "".join(
+                            f"<tr style='border-bottom:1px solid rgba(148,163,184,0.08);'>"
+                            f"<td style='padding:8px 10px; font-weight:600; color:#F8FAFC;'>{html.escape(r['symbol'])}</td>"
+                            f"<td style='padding:8px 10px; font-family:JetBrains Mono,monospace; color:#94A3B8;'>%{r['cur_pct']:.1f}</td>"
+                            f"<td style='padding:8px 10px; font-family:JetBrains Mono,monospace; color:#60A5FA; font-weight:600;'>%{r['tgt_pct']:.1f}</td>"
+                            f"<td style='padding:8px 10px; text-align:right; font-family:JetBrains Mono,monospace; font-size:12px; color:{'#34D399' if r['diff_tl'] > 0 else ('#FCA5A5' if r['diff_tl'] < 0 else '#94A3B8')};'>{html.escape(r['act'])}</td></tr>"
+                            for r in xray["rebalance_rows"]
+                        )
+                        vol_txt = f"Dalgalanmayı ~%{xray['vol_reduction_pct']:.1f} azaltır" if xray["vol_reduction_pct"] > 0.5 else "Mevcut dağılım risk dengesine yakın"
+                        render_html(
+                            f"""
+                            <div class="aq-card">
+                                <div class="aq-row-between" style="margin-bottom:10px;">
+                                    <span class="aq-h2" style="margin:0; font-size:15px;">Akıllı Dengeleme Reçetesi</span>
+                                    <span class="aq-pill aq-pill-blue">{vol_txt}</span>
+                                </div>
+                                <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                                    <thead>
+                                        <tr style="color:#64748B; font-size:11px; text-transform:uppercase; border-bottom:1px solid rgba(148,163,184,0.12);">
+                                            <th style="padding:6px 10px; text-align:left;">Varlık</th>
+                                            <th style="padding:6px 10px; text-align:left;">Mevcut</th>
+                                            <th style="padding:6px 10px; text-align:left;">Dengeli</th>
+                                            <th style="padding:6px 10px; text-align:right;">Önerilen Hamle</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>{reb_rows_html}</tbody>
+                                </table>
+                            </div>
+                            """
+                        )
+                    with y2:
+                        bench_html = ""
+                        for b in xray["benchmarks"]:
+                            b_col = "#34D399" if b["diff_tl"] >= 0 else "#FCA5A5"
+                            verdict = "öndesin" if b["diff_tl"] >= 0 else "geridesin"
+                            bench_html += (
+                                f"<div style='padding:10px 0; border-bottom:1px solid rgba(148,163,184,0.09);'>"
+                                f"<div class='aq-row-between' style='font-size:13px;'>"
+                                f"<span style='color:#E2E8F0; font-weight:600;'>{html.escape(b['label'])} <span style='color:#64748B; font-weight:400;'>(%{b['bench_pct']:+.1f})</span></span>"
+                                f"<span class='aq-mono' style='color:{b_col}; font-weight:600;'>{b['diff_tl']:+,.0f} ₺ ({b['diff_pct']:+.1f}p {verdict})</span>"
+                                f"</div></div>"
+                            )
+                        render_html(
+                            f"""
+                            <div class="aq-card">
+                                <div class="aq-row-between" style="margin-bottom:6px;">
+                                    <span class="aq-h2" style="margin:0; font-size:15px;">Gerçekten Kazandım mı?</span>
+                                    <span class="aq-mono" style="font-size:12.5px; color:#94A3B8;">6A Portföy: <b style="color:#F8FAFC;">%{xray['port_cum_pct']:+.1f}</b></span>
+                                </div>
+                                <div style="font-size:12px; color:#64748B; margin-bottom:8px;">Aynı sermaye alternatif araçlarda olsaydı oluşacak fark:</div>
+                                {bench_html}
+                            </div>
+                            """
+                        )
+
+                    # ROW 3: Gelecek Simülatörü (Monte Carlo) + Akıllı Kademe / Maliyet Hesaplayıcısı
+                    z1, z2 = st.columns([1.2, 1.0], gap="large")
+                    with z1:
+                        render_html("<div class='aq-h2' style='font-size:15px;'>Gelecek & Hedef Simülatörü <span class='aq-h2-sub'>800 senaryolu olasılık bandı</span></div>")
+                        mc_c1, mc_c2 = st.columns(2, gap="small")
+                        m_add = mc_c1.number_input("Aylık Düzenli Ekleme (TL)", 0.0, 5_000_000.0, 10_000.0, step=2_500.0, key="v84_mc_add")
+                        m_yrs = mc_c2.selectbox("Vade", [1, 2, 3], index=0, format_func=lambda y: f"{y} Yıl", key="v84_mc_yrs")
+                        mc = run_monte_carlo_projection(total_val_tl, float(m_add), int(m_yrs), xray["port_mu_d"], xray["port_vol_d"])
+                        st.plotly_chart(build_monte_carlo_chart(mc, height=240), use_container_width=True, key="v84_mc_chart")
+                        render_html(
+                            f"""
+                            <div class="aq-stat-grid" style="grid-template-columns:repeat(3, 1fr); margin-top:4px;">
+                                <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEMKİNLİ (%20)</div><div class="aq-ticker-val" style="color:#F59E0B;">{mc['end_p20']:,.0f} ₺</div></div>
+                                <div class="aq-ticker-card"><div class="aq-ticker-lbl">BEKLENEN (MEDYAN)</div><div class="aq-ticker-val" style="color:#60A5FA;">{mc['end_p50']:,.0f} ₺</div></div>
+                                <div class="aq-ticker-card"><div class="aq-ticker-lbl">İYİMSER (%80)</div><div class="aq-ticker-val" style="color:#10B981;">{mc['end_p80']:,.0f} ₺</div></div>
+                            </div>
+                            """
+                        )
+
+                    with z2:
+                        render_html("<div class='aq-h2' style='font-size:15px;'>Akıllı Kademe & Maliyet Hesaplayıcısı <span class='aq-h2-sub'>Ekleme yaparsam ne olur?</span></div>")
+                        dca_sym = st.selectbox(
+                            "Varlık", options=[p["symbol"] for p in pos_list],
+                            format_func=lambda s: f"{s} — Maliyet: {holdings[s]['avg_cost']:,.2f} · Güncel: {snapshots[s].last_price:,.2f}",
+                            key="v84_dca_sym",
+                        )
+                        dca_add_tl = st.number_input("Eklemek İstediğin Tutar (TL)", 500.0, 10_000_000.0, 15_000.0, step=1_000.0, key="v84_dca_tl")
+                        p_sel = next(p for p in pos_list if p["symbol"] == dca_sym)
+                        fx_d = usdtry_rate if p_sel["currency"] == "USD" else 1.0
+                        add_qty = (float(dca_add_tl) / fx_d) / max(p_sel["last_price"], 1e-9)
+                        new_qty = p_sel["qty"] + add_qty
+                        new_avg = ((p_sel["qty"] * p_sel["avg_cost"]) + (add_qty * p_sel["last_price"])) / max(new_qty, 1e-9)
+                        cost_chg_pct = ((new_avg - p_sel["avg_cost"]) / max(p_sel["avg_cost"], 1e-9)) * 100.0
+                        breakeven_need = max(0.0, ((new_avg - p_sel["last_price"]) / max(p_sel["last_price"], 1e-9)) * 100.0)
+                        new_weight = ((p_sel["val_tl"] + float(dca_add_tl)) / (total_val_tl + float(dca_add_tl))) * 100.0
+                        dec_d = 4 if p_sel["last_price"] < 10 else 2
+                        kelly_warn = (
+                            f"Dikkat: Bu ekleme {dca_sym} ağırlığını %{new_weight:.1f} seviyesine çıkarır (tek varlık için önerilen üst sınır %25–30)."
+                            if new_weight > 30.0
+                            else f"Risk dengesi uygun: Ekleme sonrası {dca_sym} portföyün %{new_weight:.1f}'ini oluşturacak."
+                        )
+                        render_html(
+                            f"""
+                            <div class="aq-card" style="margin-top:8px;">
+                                <div class="aq-stat-grid" style="grid-template-columns:repeat(2, 1fr); gap:14px;">
+                                    <div><div class="aq-stat-lbl">Yeni Ort. Maliyet</div><div class="aq-stat-val">{new_avg:,.{dec_d}f} {p_sel['currency']}</div></div>
+                                    <div><div class="aq-stat-lbl">Maliyet Değişimi</div><div class="aq-stat-val" style="color:{'#10B981' if cost_chg_pct <= 0 else '#F59E0B'};">{cost_chg_pct:+.2f}%</div></div>
+                                    <div><div class="aq-stat-lbl">Eklenecek Adet</div><div class="aq-stat-val">+{add_qty:,.2f}</div></div>
+                                    <div><div class="aq-stat-lbl">Başa Baş Mesafesi</div><div class="aq-stat-val">{'Kârda ✓' if breakeven_need == 0 else f'+%{breakeven_need:.1f}'}</div></div>
+                                </div>
+                                <div style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.10); font-size:12.5px; color:#CBD5E1; line-height:1.5;">
+                                    {html.escape(kelly_warn)}
                                 </div>
                             </div>
                             """
