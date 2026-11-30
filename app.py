@@ -3675,7 +3675,10 @@ def apply_loaded_payload_to_session(data: Dict[str, Any]) -> None:
 
 
 def save_persistent_state() -> None:
-    """Persists portfolio holdings, basket, and SPK profile to local JSON and URL query params."""
+    """Persists portfolio & SPK profile ONLY for authenticated users (strict multi-user isolation)."""
+    user = st.session_state.get("auth_user")
+    if not user:
+        return
     payload = {
         "basket": list(st.session_state.get("basket", [])),
         "portfolio_holdings": dict(st.session_state.get("portfolio_holdings", {})),
@@ -3683,42 +3686,15 @@ def save_persistent_state() -> None:
         "spk_level": int(getattr(st.session_state.get("suitability_profile"), "risk_score", 5)),
         "spk_completed": bool(st.session_state.get("spk_completed", False)),
     }
-    user = st.session_state.get("auth_user")
-    if user:
-        CloudAuthStore.save_user_portfolio(user, payload)
-    try:
-        PORTFOLIO_STORE_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    except Exception:
-        pass
-    try:
-        if hasattr(st, "query_params"):
-            encoded = _encode_holdings_param(payload["portfolio_holdings"], payload["basket"])
-            if encoded:
-                st.query_params["pf"] = encoded
-            elif "pf" in st.query_params:
-                del st.query_params["pf"]
-    except Exception:
-        pass
+    CloudAuthStore.save_user_portfolio(user, payload)
 
 
 def load_persistent_state() -> Optional[Dict[str, Any]]:
-    """Restores portfolio state from URL query params first, then local JSON store."""
-    try:
-        if hasattr(st, "query_params") and "pf" in st.query_params:
-            raw_pf = str(st.query_params["pf"])
-            b, h = _decode_holdings_param(raw_pf)
-            if b:
-                return {"basket": b, "portfolio_holdings": h}
-    except Exception:
-        pass
-    try:
-        if PORTFOLIO_STORE_PATH.exists():
-            data = json.loads(PORTFOLIO_STORE_PATH.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and data.get("portfolio_holdings"):
-                return data
-    except Exception:
-        pass
-    return None
+    """Loads portfolio ONLY for the currently authenticated user; guests always start clean & empty."""
+    user = st.session_state.get("auth_user")
+    if not user:
+        return None
+    return CloudAuthStore.load_user_portfolio(user)
 
 
 def init_session_state() -> None:
@@ -4859,6 +4835,12 @@ def main() -> None:
                         st.session_state.auth_user = None
                         st.session_state.basket = []
                         st.session_state.portfolio_holdings = {}
+                        st.session_state.spk_completed = False
+                        try:
+                            if hasattr(st, "query_params") and "pf" in st.query_params:
+                                del st.query_params["pf"]
+                        except Exception:
+                            pass
                         st.rerun()
                 else:
                     auth_mode = st.radio("İşlem", ["Giriş Yap", "Ücretsiz Hesap Aç"], horizontal=True, label_visibility="collapsed", key="v9_auth_mode")
