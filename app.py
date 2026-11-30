@@ -1275,12 +1275,12 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
     # E. FX, GOLD, COMMODITIES, BONDS & SUKUK (42 Total)
     # -------------------------------------------------------------------------
     macro_specs = [
-        ("XAU_TRY", "Gram Altın (Spot TL) / Fiziki Altın", "Kıymetli Maden", "TRY", 2, True, 3045.0, None),
-        ("XAG_TRY", "Gram Gümüş (Spot TL) / Fiziki Gümüş", "Kıymetli Maden", "TRY", 3, True, 35.80, None),
-        ("XPT_TRY", "Gram Platin (Spot TL)", "Kıymetli Maden", "TRY", 3, True, 1085.0, None),
-        ("XPD_TRY", "Gram Paladyum (Spot TL)", "Kıymetli Maden", "TRY", 4, True, 1140.0, None),
-        ("GC=F", "Ons Altın (COMEX Gold Futures)", "Kıymetli Maden", "USD", 2, True, 2685.0, "GC=F"),
-        ("SI=F", "Ons Gümüş (COMEX Silver Futures)", "Kıymetli Maden", "USD", 3, True, 31.40, "SI=F"),
+        ("XAU_TRY", "Gram Altın (Has 24 Ayar Spot TL)", "Kıymetli Maden", "TRY", 2, True, 5942.0, None),
+        ("XAG_TRY", "Gram Gümüş (Spot TL / Fiziki)", "Kıymetli Maden", "TRY", 3, True, 71.88, None),
+        ("XPT_TRY", "Gram Platin (Spot TL)", "Kıymetli Maden", "TRY", 3, True, 1680.0, None),
+        ("XPD_TRY", "Gram Paladyum (Spot TL)", "Kıymetli Maden", "TRY", 4, True, 1740.0, None),
+        ("GC=F", "Ons Altın (COMEX Gold Futures)", "Kıymetli Maden", "USD", 2, True, 3637.0, "GC=F"),
+        ("SI=F", "Ons Gümüş (COMEX Silver Futures)", "Kıymetli Maden", "USD", 3, True, 43.95, "SI=F"),
         ("PL=F", "Platin Futures (NYMEX)", "Kıymetli Maden", "USD", 3, True, 968.0, "PL=F"),
         ("PA=F", "Paladyum Futures (NYMEX)", "Kıymetli Maden", "USD", 4, True, 1020.0, "PA=F"),
         ("HG=F", "Bakır Futures (COMEX Copper)", "Endüstriyel Emtia", "USD", 3, True, 4.18, "HG=F"),
@@ -1290,9 +1290,9 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("ZW=F", "Buğday Futures (CBOT)", "Tarım Emtia", "USD", 3, True, 562.0, "ZW=F"),
         ("ZC=F", "Mısır Futures (CBOT)", "Tarım Emtia", "USD", 3, True, 428.0, "ZC=F"),
         ("KC=F", "Kahve Futures (ICE)", "Tarım Emtia", "USD", 4, True, 286.0, "KC=F"),
-        ("USDTRY=X", "Dolar / Türk Lirası (USD/TRY)", "Döviz Kuru", "TRY", 2, True, 34.55, "USDTRY=X"),
-        ("EURTRY=X", "Euro / Türk Lirası (EUR/TRY)", "Döviz Kuru", "TRY", 2, True, 36.42, "EURTRY=X"),
-        ("GBPTRY=X", "İngiliz Sterlini / TL (GBP/TRY)", "Döviz Kuru", "TRY", 2, True, 43.80, "GBPTRY=X"),
+        ("USDTRY=X", "Dolar / Türk Lirası (USD/TRY)", "Döviz Kuru", "TRY", 2, True, 50.80, "USDTRY=X"),
+        ("EURTRY=X", "Euro / Türk Lirası (EUR/TRY)", "Döviz Kuru", "TRY", 2, True, 55.20, "EURTRY=X"),
+        ("GBPTRY=X", "İngiliz Sterlini / TL (GBP/TRY)", "Döviz Kuru", "TRY", 2, True, 64.90, "GBPTRY=X"),
         ("CHFTRY=X", "İsviçre Frangı / TL (CHF/TRY)", "Döviz Kuru", "TRY", 2, True, 39.10, "CHFTRY=X"),
         ("JPYTRY=X", "100 Japon Yeni / TL", "Döviz Kuru", "TRY", 2, True, 22.40, None),
         ("SARTRY=X", "Suudi Riyali / TL (SAR/TRY)", "Döviz Kuru", "TRY", 2, True, 9.20, None),
@@ -1316,7 +1316,7 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("TR_EUROBOND_10Y", "T.C. Hazine 10 Yıllık USD Eurobond", "Eurobond (USD)", "USD", 3, False, 99.20, None),
         ("US_TBILL_3M", "ABD 3 Aylık Hazine Bonosu (T-Bill)", "ABD Hazine Tahvili", "USD", 1, False, 98.85, None),
         ("US_TREASURY_10Y", "ABD 10 Yıllık Hazine Tahvili", "ABD Hazine Tahvili", "USD", 2, False, 96.40, None),
-        ("ALTINS1", "Darphane Altın Sertifikası (BIST: ALTIN.S1)", "Kıymetli Maden", "TRY", 2, True, 31.85, "ALTIN.S1.IS"),
+        ("ALTINS1", "Darphane Altın Sertifikası (BIST: ALTIN.S1)", "Kıymetli Maden", "TRY", 2, True, 61.20, "ALTIN.S1.IS"),
     ]
     for sym, name, cat, ccy, rl, kat, px, ysym in macro_specs:
         catalog.append({
@@ -1680,6 +1680,45 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
             "base_price": px, "pe_ratio": None, "pb_ratio": None, "roe_pct": None, "ter_pct": None, "yahoo_symbol": sym,
         })
 
+    extra_commodities = [
+        ("GRAM_ALTIN", "Gram Altın (24 Ayar Has Altın TL)", "Kıymetli Maden", "TRY", 2, True, 5942.0, None),
+        ("CEYREK_ALTIN", "Çeyrek Altın (Darphane 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 9716.0, None),
+        ("YARIM_ALTIN", "Yarım Altın (Darphane 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 19432.0, None),
+        ("TAM_ALTIN", "Tam Altın (Darphane 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 38864.0, None),
+        ("CUMHURIYET_ALTIN", "Cumhuriyet / Ata Altın (22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 39750.0, None),
+        ("BILEZIK_22K", "22 Ayar Bilezik Gram (TL)", "Kıymetli Maden", "TRY", 2, True, 5443.0, None),
+        ("GRAM_GUMUS", "Gram Gümüş (999 Saf Gümüş TL)", "Kıymetli Maden", "TRY", 3, True, 71.88, None),
+        ("GLDTR", "QNB Finans Portföy Altın BYF (BIST)", "Kıymetli Maden BYF", "TRY", 2, True, 545.0, "GLDTR.IS"),
+        ("GMSTR", "QNB Finans Portföy Gümüş BYF (BIST)", "Kıymetli Maden BYF", "TRY", 3, True, 485.0, "GMSTR.IS"),
+        ("ZGOLD", "Ziraat Portföy Altın Katılım BYF (BIST)", "Kıymetli Maden BYF", "TRY", 2, True, 580.0, "ZGOLD.IS"),
+        ("CC=F", "Kakao Futures (ICE Cocoa)", "Tarım Emtia", "USD", 4, True, 8450.0, "CC=F"),
+        ("CT=F", "Pamuk Futures (ICE Cotton)", "Tarım Emtia", "USD", 3, True, 71.40, "CT=F"),
+        ("SB=F", "Şeker Futures (ICE Sugar #11)", "Tarım Emtia", "USD", 3, True, 21.80, "SB=F"),
+        ("ZS=F", "Soya Fasulyesi Futures (CBOT)", "Tarım Emtia", "USD", 3, True, 1015.0, "ZS=F"),
+        ("ALI=F", "Alüminyum Futures (COMEX)", "Endüstriyel Emtia", "USD", 3, True, 2610.0, "ALI=F"),
+        ("RB=F", "RBOB Benzin Futures (NYMEX)", "Enerji Emtia", "USD", 4, True, 2.04, "RB=F"),
+        ("HO=F", "Heating Oil / Motorin Futures", "Enerji Emtia", "USD", 4, True, 2.26, "HO=F"),
+        ("LBR=F", "Kereste Futures (CME Lumber)", "Endüstriyel Emtia", "USD", 4, True, 565.0, "LBR=F"),
+        ("PALL", "abrdn Physical Palladium Shares ETF", "Kıymetli Maden ETF", "USD", 4, True, 92.5, "PALL"),
+        ("PPLT", "abrdn Physical Platinum Shares ETF", "Kıymetli Maden ETF", "USD", 3, True, 91.2, "PPLT"),
+        ("CPER", "United States Copper Index ETF", "Endüstriyel Emtia", "USD", 3, True, 27.4, "CPER"),
+        ("DBA", "Invesco DB Agriculture Fund ETF", "Tarım Emtia", "USD", 3, True, 25.8, "DBA"),
+        ("DBC", "Invesco DB Commodity Index ETF", "Geniş Emtia Sepeti", "USD", 3, True, 22.6, "DBC"),
+    ]
+    for sym, name, cat, ccy, rl, kat, px, ysym in extra_commodities:
+        if sym in existing:
+            continue
+        existing.add(sym)
+        catalog.append({
+            "symbol": sym, "name": name, "asset_class": "FX_GOLD_SUKUK",
+            "market_group": "Döviz, Altın & Sukuk", "sector": cat, "category": cat,
+            "indices": ["MACRO_ALL"] + (["ISLAMIC_GLOBAL"] if kat else []),
+            "currency": ccy, "risk_level": rl, "is_katilim": kat,
+            "katilim_bucket": "ISLAMIC_ETF_SUKUK" if kat else "NONE",
+            "base_price": px, "pe_ratio": None, "pb_ratio": None, "roe_pct": None,
+            "ter_pct": 0.0, "yahoo_symbol": ysym,
+        })
+
     return catalog
 
 UNIVERSAL_CATALOG = _extend_universe_catalog(_build_full_universe_catalog())
@@ -2004,6 +2043,74 @@ class MultiAssetDataFetcher:
         except Exception:
             return {}
 
+
+    @classmethod
+    def fetch_live_commodities_and_fx(cls) -> Dict[str, Dict[str, Any]]:
+        """Fetches live FX & COMEX commodities via yfinance and computes real-time TL Gram Altın / Gümüş / Çeyrek prices."""
+        if not HAS_YFINANCE:
+            return {}
+        tickers = [
+            "USDTRY=X", "EURTRY=X", "GBPTRY=X", "GC=F", "SI=F", "PL=F", "PA=F",
+            "CL=F", "BZ=F", "NG=F", "HG=F", "ZW=F", "ZC=F", "KC=F", "CC=F",
+            "CT=F", "SB=F", "ZS=F", "ALTIN.S1.IS", "GLDTR.IS", "GMSTR.IS", "ZGOLD.IS",
+        ]
+        out: Dict[str, Dict[str, Any]] = {}
+        try:
+            data = yf.download(tickers, period="5d", interval="1d", group_by="ticker", progress=False, threads=True, timeout=4)
+            if data is None or data.empty:
+                return {}
+            for tk in tickers:
+                try:
+                    sub = data[tk] if tk in data.columns.get_level_values(0) else None
+                    if sub is None or sub.empty:
+                        continue
+                    closes = sub["Close"].dropna()
+                    if len(closes) == 0:
+                        continue
+                    last_px = float(closes.iloc[-1])
+                    prev_px = float(closes.iloc[-2]) if len(closes) >= 2 else last_px
+                    chg = ((last_px - prev_px) / max(prev_px, 1e-9)) * 100.0
+                    mapped_sym = tk.replace(".IS", "").replace("ALTIN.S1", "ALTINS1")
+                    out[mapped_sym] = {
+                        "close": round(last_px, 4 if last_px < 10 else 2),
+                        "change_pct": round(chg, 2),
+                        "source": "Canlı COMEX/Yahoo",
+                    }
+                except Exception:
+                    continue
+
+            # Derive real-time TL physical precious metal prices from live USD/TRY & COMEX Ons prices
+            usdtry = out.get("USDTRY=X", {}).get("close")
+            usd_chg = out.get("USDTRY=X", {}).get("change_pct", 0.0)
+            if usdtry and usdtry > 10:
+                if "GC=F" in out:
+                    gc = out["GC=F"]["close"]
+                    gc_chg = out["GC=F"]["change_pct"]
+                    gram_au = round((gc * usdtry) / 31.1034768, 2)
+                    tot_chg = round(gc_chg + usd_chg, 2)
+                    for sym_au, mult in [
+                        ("XAU_TRY", 1.0), ("GRAM_ALTIN", 1.0), ("BILEZIK_22K", 0.916),
+                        ("CEYREK_ALTIN", 1.635), ("YARIM_ALTIN", 3.27),
+                        ("TAM_ALTIN", 6.54), ("CUMHURIYET_ALTIN", 6.69),
+                    ]:
+                        out[sym_au] = {"close": round(gram_au * mult, 2), "change_pct": tot_chg, "source": "Canlı Spot (COMEX×Kur)"}
+                if "SI=F" in out:
+                    si = out["SI=F"]["close"]
+                    si_chg = out["SI=F"]["change_pct"]
+                    gram_ag = round((si * usdtry) / 31.1034768, 2)
+                    tot_chg = round(si_chg + usd_chg, 2)
+                    for sym_ag in ("XAG_TRY", "GRAM_GUMUS"):
+                        out[sym_ag] = {"close": gram_ag, "change_pct": tot_chg, "source": "Canlı Spot (COMEX×Kur)"}
+                if "PL=F" in out:
+                    gram_pt = round((out["PL=F"]["close"] * usdtry) / 31.1034768, 2)
+                    out["XPT_TRY"] = {"close": gram_pt, "change_pct": round(out["PL=F"]["change_pct"] + usd_chg, 2), "source": "Canlı Spot (COMEX×Kur)"}
+                if "PA=F" in out:
+                    gram_pd = round((out["PA=F"]["close"] * usdtry) / 31.1034768, 2)
+                    out["XPD_TRY"] = {"close": gram_pd, "change_pct": round(out["PA=F"]["change_pct"] + usd_chg, 2), "source": "Canlı Spot (COMEX×Kur)"}
+        except Exception:
+            pass
+        return out
+
     def build_snapshot(
         self,
         item: Dict[str, Any],
@@ -2075,12 +2182,13 @@ class MultiAssetDataFetcher:
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v73") -> Tuple[Dict[str, AssetSnapshot], int]:
+def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v83") -> Tuple[Dict[str, AssetSnapshot], int]:
     """Builds and caches all 840+ AssetSnapshots (+ any extra live TradingView BIST tickers)."""
     fetcher = MultiAssetDataFetcher()
     tv_bist = fetcher.fetch_tradingview_live_quotes("turkey", limit=550) if use_live_tv else {}
     tv_us = fetcher.fetch_tradingview_live_quotes("america", limit=200) if use_live_tv else {}
     tefas_live = fetcher.fetch_tefas_live_quotes() if use_live_tv else {}
+    comm_live = fetcher.fetch_live_commodities_and_fx() if use_live_tv else {}
 
     snapshots: Dict[str, AssetSnapshot] = {}
     existing_syms = set()
@@ -2100,6 +2208,8 @@ def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v73") ->
                 item_copy["risk_level"] = lq["risk_level"]
         elif item_copy["asset_class"] == "BIST_STOCK":
             lq = tv_bist.get(sym)
+        elif item_copy["asset_class"] == "FX_GOLD_SUKUK":
+            lq = comm_live.get(sym)
         else:
             lq = tv_us.get(sym)
         snapshots[sym] = fetcher.build_snapshot(item_copy, days=120, live_quote=lq)
@@ -2150,7 +2260,7 @@ def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v73") ->
                 snapshots[sym] = fetcher.build_snapshot(extra_item, days=120, live_quote=lq)
                 extra_count += 1
 
-    return snapshots, len(tv_bist) + len(tv_us) + len(tefas_live)
+    return snapshots, len(tv_bist) + len(tv_us) + len(tefas_live) + len(comm_live)
 
 @st.cache_data(ttl=600, show_spinner=False)
 def fetch_single_asset_live_quote(symbol: str, asset_class: str, yahoo_symbol: Optional[str]) -> Optional[Dict[str, Any]]:
@@ -2213,7 +2323,7 @@ def apply_live_quote_to_snapshot(snap: AssetSnapshot, lq: Optional[Dict[str, Any
 class AlpQuantDecisionEngine:
     """Multi-factor quantitative scoring & SPK suitability enforcement engine."""
 
-    USDTRY_RATE = 34.55
+    USDTRY_RATE = 50.80
 
     @classmethod
     def score_asset(
@@ -3302,7 +3412,7 @@ def build_backtest_chart(bt_res: Dict[str, Any], height: int = 300, label: str =
 # =============================================================================
 # 10. MASTER-DETAIL STATE & HELPERS
 # =============================================================================
-HOME_LENSES = ["Tümü", "BIST", "Katılım", "TEFAS", "ABD & ETF", "Kripto"]
+HOME_LENSES = ["Tümü", "BIST", "Katılım", "TEFAS", "Altın & Emtia", "ABD & ETF", "Kripto"]
 SCREENER_PRESETS = ["Tümü", "Güçlü AL (75+)", "Dip Dönüş (RSI<40)", "Hacim Artışı", "Değer (F/K<12)"]
 
 
@@ -3718,7 +3828,7 @@ def evaluate_portfolio_position(
     sig: SignalResult,
     holding: Dict[str, float],
     total_port_tl: float,
-    usdtry: float = 34.55,
+    usdtry: float = 50.80,
 ) -> Dict[str, Any]:
     """Institutional trader desk coaching engine for a single live portfolio holding."""
     qty = float(holding.get("qty", 0.0))
@@ -3894,8 +4004,8 @@ def compute_market_index_cards(snapshots: Dict[str, AssetSnapshot]) -> List[Dict
     return [
         {"label": "BIST 100", "val": f"{xu100_val:,.1f}", "chg": round(xu100_chg, 2)},
         {"label": "BIST Katılım", "val": f"{xktum_val:,.1f}", "chg": round(xktum_chg, 2)},
-        {"label": "USD / TRY", "val": f"{usd.last_price:,.2f} ₺" if usd else "34.55 ₺", "chg": usd.change_pct if usd else 0.12},
-        {"label": "Gram Altın", "val": f"{gold.last_price:,.0f} ₺" if gold else "3,045 ₺", "chg": gold.change_pct if gold else 0.64},
+        {"label": "USD / TRY", "val": f"{usd.last_price:,.2f} ₺" if usd else "50.80 ₺", "chg": usd.change_pct if usd else 0.12},
+        {"label": "Gram Altın", "val": f"{gold.last_price:,.0f} ₺" if gold else "5,942 ₺", "chg": gold.change_pct if gold else 0.64},
         {"label": "S&P 500", "val": f"${spy.last_price:,.2f}" if spy else "$598.00", "chg": spy.change_pct if spy else 0.42},
         {"label": "Bitcoin", "val": f"${btc.last_price:,.0f}" if btc else "$94,500", "chg": btc.change_pct if btc else 1.85},
     ]
@@ -4309,6 +4419,8 @@ def main() -> None:
                 continue
             elif lens == "TEFAS" and s.asset_class != "TEFAS_FUND":
                 continue
+            elif lens == "Altın & Emtia" and s.asset_class != "FX_GOLD_SUKUK":
+                continue
             elif lens == "ABD & ETF" and s.market_group != "Küresel ETF & ABD":
                 continue
             elif lens == "Kripto" and s.market_group != "Kripto & 3x ETF":
@@ -4675,7 +4787,7 @@ def main() -> None:
     # =========================================================================
     else:
         usdtry_snap = snapshots.get("USDTRY=X")
-        usdtry_rate = float(usdtry_snap.last_price) if usdtry_snap else 34.55
+        usdtry_rate = float(usdtry_snap.last_price) if usdtry_snap else 50.80
 
         holdings = dict(st.session_state.get("portfolio_holdings", {}))
         for sym in list(st.session_state.basket):
