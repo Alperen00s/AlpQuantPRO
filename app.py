@@ -3861,10 +3861,36 @@ def evaluate_portfolio_position(
     dist_tp_pct = ((eff_tp - snap.last_price) / max(snap.last_price, 1e-9)) * 100.0
 
     # Pro Desk Action, Technical Rationale & Behavioral Psychology Coach
-    rationale = (
-        f"Teknik skor {sig.composite_score:.0f}/100 · RSI-14: {sig.rsi_14:.1f} · "
-        f"SMA50 farkı %{sig.sma50_dist_pct:+.1f} · Hacim Z: {sig.vol_zscore:+.2f}."
-    )
+    trend_txt = "yükseliş trendinde (ortalama üzerinde)" if sig.sma50_dist_pct > 0 else "zayıf/düşüş eğiliminde (ortalama altında)"
+    rsi_txt = "aşırı ısınmış bölgede" if sig.rsi_14 >= 70 else ("ucuz/aşırı satım bölgesinde" if sig.rsi_14 <= 36 else "sağlıklı denge bölgesinde")
+    vol_txt = "alıcı ilgisi ortalamanın üzerinde" if sig.vol_zscore >= 1.0 else "işlem hacmi sakin seyrediyor"
+    rationale = f"Fiyat {trend_txt}, momentum {rsi_txt} ve {vol_txt} (Skor {sig.composite_score:.0f}/100, RSI {sig.rsi_14:.0f})."
+
+    # Risk / Reward ratio from current price
+    risk_dist = max(snap.last_price - eff_sl, 1e-6)
+    rew_dist = max(eff_tp - snap.last_price, 0.0)
+    rr_ratio = round(rew_dist / risk_dist, 2)
+    rr_verdict = "Çok Avantajlı" if rr_ratio >= 2.2 else ("Dengeli" if rr_ratio >= 1.4 else "Dar Kâr Alanı")
+    rr_text = f"1 birim riske karşılık {rr_ratio:.1f} birim kâr potansiyeli ({rr_verdict})"
+
+    # Explicit Real-Time Level Alert Detection (Stop-Loss / Take-Profit / Trailing Stop)
+    alert_type = None
+    alert_msg = ""
+    if snap.last_price <= eff_sl:
+        alert_type = "STOP_HIT"
+        alert_msg = f"🔴 {snap.symbol} STOP-LOSS SEVİYESİNİ KIRDI ({snap.last_price:,.2f} ≤ {eff_sl:,.2f}) — Risk kesme / çıkış zamanı."
+    elif 0 < dist_sl_pct <= 2.2:
+        alert_type = "STOP_NEAR"
+        alert_msg = f"🟠 {snap.symbol} Stop-Loss seviyesine çok yaklaştı (%{dist_sl_pct:.1f} mesafe · Stop: {eff_sl:,.2f}) — Yakın takibe alın."
+    elif snap.last_price >= eff_tp:
+        alert_type = "TP_HIT"
+        alert_msg = f"🟢 {snap.symbol} HEDEF FİYATA (TP) ULAŞTI ({snap.last_price:,.2f} ≥ {eff_tp:,.2f}) — Kâr realizasyonu zamanı!"
+    elif 0 < dist_tp_pct <= 2.5 or (pnl_pct >= 15.0 and sig.rsi_14 >= 70.0):
+        alert_type = "TP_NEAR"
+        alert_msg = f"🟢 {snap.symbol} kâr realizasyonu bölgesinde (%{pnl_pct:+.1f} kâr · Hedef: {eff_tp:,.2f}) — Kademeli kâr alımı değerlendirin."
+    elif pnl_pct >= 8.0 and c_sl == 0:
+        alert_type = "TRAIL_UP"
+        alert_msg = f"🔵 {snap.symbol} %{pnl_pct:+.1f} kârda — İz süren stop seviyesini {eff_sl:,.2f} düzeyine çekerek kârınızı kilitleyebilirsiniz."
 
     if snap.last_price <= eff_sl:
         tag, badge_cls, prio = "STOP-LOSS TETİKLENDİ", "aq-pill aq-pill-sell", 1
@@ -3945,7 +3971,7 @@ def evaluate_portfolio_position(
         "day_pnl_tl": day_pnl_tl, "weight_pct": weight_pct,
         "eff_sl": eff_sl, "eff_tp": eff_tp, "dist_sl_pct": dist_sl_pct, "dist_tp_pct": dist_tp_pct,
         "score": sig.composite_score, "action_tag": tag, "badge_cls": badge_cls,
-        "advice": advice, "rationale": rationale, "psych_note": psych_note, "priority": prio, "snap": snap, "sig": sig,
+        "advice": advice, "rationale": rationale, "rr_text": rr_text, "psych_note": psych_note, "alert_type": alert_type, "alert_msg": alert_msg, "priority": prio, "snap": snap, "sig": sig,
     }
 
 
@@ -4109,6 +4135,56 @@ def analyze_portfolio_xray(
         "vol_reduction_pct": vol_reduction_pct, "port_cum_pct": port_cum_pct,
         "benchmarks": bench_items, "port_mu_d": port_mu_d, "port_vol_d": port_vol_d,
     }
+
+
+
+
+def build_portfolio_executive_commentary(
+    pos_list: List[Dict[str, Any]],
+    xray: Dict[str, Any],
+    tot_pnl_pct: float,
+    kat_weight: float,
+) -> Dict[str, Any]:
+    """Generates plain-Turkish Chief Strategist portfolio-level commentary & top 3 concrete priorities."""
+    winners = [p for p in pos_list if p["pnl_pct"] >= 0]
+    losers = [p for p in pos_list if p["pnl_pct"] < 0]
+    best = max(pos_list, key=lambda x: x["pnl_pct"])
+    worst = min(pos_list, key=lambda x: x["pnl_pct"])
+
+    # Asset-class balance check
+    has_gold_hedge = any(
+        p["snap"].asset_class == "FX_GOLD_SUKUK"
+        or "altın" in normalize_turkish_lower(p["snap"].name + " " + p["snap"].category)
+        or "kira sertifik" in normalize_turkish_lower(p["snap"].name + " " + p["snap"].category)
+        for p in pos_list
+    )
+    equity_w = sum(p["weight_pct"] for p in pos_list if p["snap"].asset_class in ("BIST_STOCK", "US_STOCK", "CRYPTO_LEVERAGED"))
+    if equity_w >= 75:
+        character = "Büyüme & Hisse Ağırlıklı (Yüksek Dinamizm)"
+    elif equity_w >= 40:
+        character = "Dengeli Çoklu Varlık (Hisse + Koruma)"
+    else:
+        character = "Defansif & Sermaye Koruma Odaklı"
+
+    summary = (
+        f"Portföyün şu an **{character}** yapıda; {len(pos_list)} varlıktan **{len(winners)} tanesi kârda**, "
+        f"**{len(losers)} tanesi zararda** seyrediyor. En güçlü taşıyıcın **{best['symbol']} (%{best['pnl_pct']:+.1f})**, "
+        f"en zayıf halkan ise **{worst['symbol']} (%{worst['pnl_pct']:+.1f})**."
+    )
+
+    priorities: List[str] = []
+    alerts = [p for p in pos_list if p.get("alert_type")]
+    if alerts:
+        priorities.append(f"Öncelikli seviye takibi: {alerts[0]['alert_msg']}")
+    heavy = [p for p in pos_list if p["weight_pct"] >= 35.0]
+    if heavy:
+        priorities.append(f"Yoğunlaşma uyarısı: {heavy[0]['symbol']} tek başına portföyün %{heavy[0]['weight_pct']:.1f}'ini oluşturuyor; kademeli dengeleme riski azaltır.")
+    if not has_gold_hedge:
+        priorities.append("Koruma kalkanı eksik: Portföyde Gram Altın, Gümüş veya Kısa Vadeli Sukuk fonu bulunmuyor; %15–20 defansif kalkan eklemek dalgalanmayı yumuşatır.")
+    if len(priorities) < 3:
+        priorities.append(f"Genel çeşitlendirme puanın {xray.get('div_score', 5.0):.1f}/10; yeni eklemelerde mevcut sektörlerin dışındaki fırsatları tercih etmek istikrarı güçlendirir.")
+
+    return {"character": character, "summary": summary, "priorities": priorities[:3]}
 
 
 def run_monte_carlo_projection(
@@ -5110,7 +5186,26 @@ def main() -> None:
                 """
             )
 
-            pt_pos, pt_xray, pt_bt, pt_rep = st.tabs(["Pozisyonlar & Tavsiyeler", "Portföy Röntgeni & Simülatör", "Portföy Backtesti", "PDF & E-Posta Raporu"])
+            # Real-Time Level Alerts Strip (Stop-Loss / Take-Profit / Trailing Stop)
+            active_alerts = [p for p in pos_list if p.get("alert_type")]
+            if active_alerts:
+                alert_lines_html = "".join(
+                    f"<div style='padding:6px 0; font-size:13px; color:#F8FAFC; border-bottom:1px solid rgba(148,163,184,0.10);'>{html.escape(p['alert_msg'])}</div>"
+                    for p in active_alerts
+                )
+                render_html(
+                    f"""
+                    <div class="aq-card" style="border-color:rgba(245,158,11,0.45); background:linear-gradient(90deg, rgba(245,158,11,0.08) 0%, #111622 100%); padding:14px 18px; margin-bottom:16px;">
+                        <div class="aq-row-between" style="margin-bottom:6px;">
+                            <span style="font-size:13.5px; font-weight:700; color:#FCD34D;">⚡ Aktif Seviye Bildirimleri ({len(active_alerts)})</span>
+                            <span style="font-size:11.5px; color:#94A3B8;">Stop-Loss & Kâr Realizasyonu Takibi</span>
+                        </div>
+                        {alert_lines_html}
+                    </div>
+                    """
+                )
+
+            pt_pos, pt_xray, pt_bt, pt_rep = st.tabs(["Pozisyonlar & Tavsiyeler", "Portföy Röntgeni & Simülatör", "Geçmiş Performans", "PDF & E-Posta Raporu"])
 
             with pt_pos:
                 # PREMIUM CUSTOM STYLED INSTITUTIONAL HOLDINGS TABLE (Full-Width, Zero Raw DataFrame Clutter!)
@@ -5196,7 +5291,24 @@ def main() -> None:
                 # Below Table: 2-Column Pro Desk Coaching Cards + Allocation Donut
                 c_coach, c_donut = st.columns([1.55, 1.0], gap="large")
                 with c_coach:
-                    render_html("<div class='aq-h2'>Profesyonel Masa Yönlendirmeleri <span class='aq-h2-sub'>Öncelik sırasına göre</span></div>")
+                    xray_quick = analyze_portfolio_xray(pos_list, snapshots, total_val_tl)
+                    exec_c = build_portfolio_executive_commentary(pos_list, xray_quick, tot_pnl_pct, kat_weight)
+                    prio_html = "".join(f"<div style='margin-top:4px;'>• {html.escape(pr_t)}</div>" for pr_t in exec_c["priorities"])
+                    render_html(
+                        f"""
+                        <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#131A2B; margin-bottom:14px;">
+                            <div class="aq-row-between" style="margin-bottom:6px;">
+                                <span style="font-size:14.5px; font-weight:700; color:#F8FAFC;">Genel Portföy Stratejist Yorumu</span>
+                                <span class="aq-pill aq-pill-blue">{html.escape(exec_c['character'])}</span>
+                            </div>
+                            <div style="font-size:13px; color:#E2E8F0; line-height:1.55;">{exec_c['summary'].replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1)}</div>
+                            <div style="margin-top:10px; padding-top:9px; border-top:1px solid rgba(148,163,184,0.12); font-size:12.5px; color:#CBD5E1; line-height:1.5;">
+                                <b style="color:#93C5FD;">Öncelikli 3 Aksiyon:</b>{prio_html}
+                            </div>
+                        </div>
+                        """
+                    )
+                    render_html("<div class='aq-h2'>Varlık Bazlı Masa Yönlendirmeleri <span class='aq-h2-sub'>Öncelik sırasına göre</span></div>")
                     coached = sorted(pos_list, key=lambda x: x["priority"])
                     for idx_c, p in enumerate(coached):
                         p_col = "#10B981" if p["pnl_pct"] >= 0 else "#EF4444"
@@ -5214,8 +5326,11 @@ def main() -> None:
                                 <div style="font-size:12.5px; color:#E2E8F0; line-height:1.55; margin-top:8px;">
                                     <b>Masa Planı:</b> {html.escape(p['advice'])}
                                 </div>
-                                <div style="font-size:11.5px; color:#94A3B8; margin-top:5px;">
-                                    <b>Gerekçe:</b> {html.escape(p['rationale'])}
+                                <div style="font-size:12px; color:#94A3B8; margin-top:6px; line-height:1.5;">
+                                    <b>Teknik Görünüm:</b> {html.escape(p['rationale'])}
+                                </div>
+                                <div style="font-size:11.5px; color:#93C5FD; margin-top:4px;">
+                                    <b>Risk / Ödül Dengesi:</b> {html.escape(p['rr_text'])}
                                 </div>
                                 <div style="font-size:12px; color:#CBD5E1; background:#161D2E; border-left:2px solid #8B5CF6; padding:7px 10px; border-radius:6px; margin-top:8px; line-height:1.45;">
                                     <b style="color:#C4B5FD;">Psikolojik Değerlendirme:</b> {html.escape(p['psych_note'])}
@@ -5433,13 +5548,63 @@ def main() -> None:
 
             with pt_bt:
                 basket_snaps = [p["snap"] for p in pos_list]
-                bt_res = run_portfolio_basket_backtest(basket_snaps, initial_capital=max(total_val_tl, 50_000.0))
-                m1, m2, m3, m4 = st.columns(4)
-                m1.metric("Strateji Getirisi", f"%{bt_res['total_ret_pct']:+.2f}")
-                m2.metric("Al & Tut", f"%{bt_res['bh_ret_pct']:+.2f}")
-                m3.metric("Maks. Düşüş", f"%{bt_res['max_dd_pct']:.2f}")
-                m4.metric("Sharpe Oranı", f"{bt_res['sharpe']:.2f}")
-                st.plotly_chart(build_backtest_chart(bt_res, height=340, label="Portföyüm (AlpQuant Strateji)"), use_container_width=True, key="v72_port_bt")
+                bt_top1, bt_top2 = st.columns([2.6, 1.4])
+                bt_top1.markdown(
+                    "<div class='aq-h2' style='margin-bottom:2px;'>Geçmiş Performans — '6 Ay Önce Yatırsaydım Ne Olurdu?' "
+                    "<span class='aq-h2-sub'>Jargonsuz, doğrudan TL karşılığıyla</span></div>",
+                    unsafe_allow_html=True,
+                )
+                sim_cap = bt_top2.number_input(
+                    "Test Tutarı (TL)", min_value=10_000.0, max_value=50_000_000.0,
+                    value=float(round(max(total_val_tl, 100_000.0), -3)), step=10_000.0, key="v85_sim_cap",
+                )
+                bt_res = run_portfolio_basket_backtest(basket_snaps, initial_capital=float(sim_cap))
+                end_strat = float(bt_res["equity"].iloc[-1])
+                end_bh = float(bt_res["bh_equity"].iloc[-1])
+                diff_tl = end_strat - end_bh
+                dd_abs = abs(float(bt_res["max_dd_pct"]))
+                sh_val = float(bt_res["sharpe"])
+                risk_grade = "Çok İstikrarlı" if sh_val >= 1.5 else ("İyi Denge" if sh_val >= 0.8 else ("Orta Dalgalı" if sh_val >= 0.3 else "Yüksek Dalgalanma"))
+
+                verdict_txt = (
+                    f"Bu portföye 6 ay önce <b>{sim_cap:,.0f} ₺</b> yatırsaydın, sadece alıp tutarak bugün <b>{end_bh:,.0f} ₺</b> (%{bt_res['bh_ret_pct']:+.1f}) olurdu. "
+                    + (
+                        f"AlpQuant'ın kural bazlı trend disipliniyle yönetseydin <b>{end_strat:,.0f} ₺</b>'ye ulaşır ve <b>+{diff_tl:,.0f} ₺ daha fazla</b> kazanırdın."
+                        if diff_tl >= 0
+                        else f"Bu dönemde piyasa kesintisiz yükseldiği için sadece tutup beklemek <b>{abs(diff_tl):,.0f} ₺</b> daha önde kalmış; ancak kural bazlı disiplin düşüş dönemlerinde sermayeyi koruma avantajı sunar."
+                    )
+                )
+                render_html(
+                    f"""
+                    <div class="aq-card" style="border-color:rgba(59,130,246,0.30); margin:10px 0 14px 0;">
+                        <div style="font-size:14px; color:#F1F5F9; line-height:1.6;">{verdict_txt}</div>
+                    </div>
+                    <div class="aq-ticker-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:14px;">
+                        <div class="aq-ticker-card">
+                            <div class="aq-ticker-lbl">6 AY ÖNCEKİ YATIRIM</div>
+                            <div class="aq-ticker-val" style="font-size:19px;">{sim_cap:,.0f} ₺</div>
+                            <div class="aq-ticker-chg" style="color:#94A3B8;">{len(basket_snaps)} varlık eşit dağılım</div>
+                        </div>
+                        <div class="aq-ticker-card">
+                            <div class="aq-ticker-lbl">SADECE ALIP TUTUNCA</div>
+                            <div class="aq-ticker-val" style="font-size:19px; color:{'#10B981' if end_bh >= sim_cap else '#EF4444'};">{end_bh:,.0f} ₺</div>
+                            <div class="aq-ticker-chg" style="color:{'#10B981' if end_bh >= sim_cap else '#EF4444'};">{end_bh - sim_cap:+,.0f} ₺ (%{bt_res['bh_ret_pct']:+.1f})</div>
+                        </div>
+                        <div class="aq-ticker-card">
+                            <div class="aq-ticker-lbl">ALPQUANT DİSİPLİNİYLE</div>
+                            <div class="aq-ticker-val" style="font-size:19px; color:#60A5FA;">{end_strat:,.0f} ₺</div>
+                            <div class="aq-ticker-chg" style="color:#60A5FA;">{end_strat - sim_cap:+,.0f} ₺ (%{bt_res['total_ret_pct']:+.1f})</div>
+                        </div>
+                        <div class="aq-ticker-card">
+                            <div class="aq-ticker-lbl">EN ZOR DÖNEMDEKİ DÜŞÜŞ</div>
+                            <div class="aq-ticker-val" style="font-size:19px; color:#F59E0B;">-%{dd_abs:.1f}</div>
+                            <div class="aq-ticker-chg" style="color:#94A3B8;">Konfor Notu: {risk_grade}</div>
+                        </div>
+                    </div>
+                    """
+                )
+                st.plotly_chart(build_backtest_chart(bt_res, height=320, label="AlpQuant Trend Disiplini (TL)"), use_container_width=True, key="v85_port_bt")
+                st.caption("Mavi çizgi: Trend bozulduğunda nakde geçip yükselirken tekrar giren AlpQuant disiplini. Kesikli gri çizgi: Hiç dokunmadan alıp beklemek.")
 
             with pt_rep:
                 export_sigs = [p["sig"] for p in pos_list]
