@@ -4357,6 +4357,10 @@ def build_portfolio_executive_commentary(
     xray: Dict[str, Any],
     tot_pnl_pct: float,
     kat_weight: float,
+    tot_pnl_tl: float = 0.0,
+    tot_day_tl: float = 0.0,
+    tot_day_pct: float = 0.0,
+    health_score: float = 60.0,
 ) -> Dict[str, Any]:
     """Generates plain-Turkish Chief Strategist portfolio-level commentary & top 3 concrete priorities."""
     winners = [p for p in pos_list if p["pnl_pct"] >= 0]
@@ -4409,7 +4413,53 @@ def build_portfolio_executive_commentary(
     if len(priorities) < 4:
         priorities.append(f"Çeşitlendirme puanın {xray.get('div_score', 5.0):.1f}/10; yeni eklemelerde mevcut sektörlerin dışındaki fırsatları tercih etmek istikrarı güçlendirir.")
 
-    return {"character": character, "summary": summary, "priorities": priorities[:5]}
+    stop_hits = [p for p in pos_list if p.get("alert_type") == "STOP_HIT"]
+    day_dir = "kazandı" if tot_day_tl >= 0 else "kaybetti"
+    tot_dir = "kârda" if tot_pnl_tl >= 0 else "zararda"
+
+    if len(stop_hits) >= 2 or tot_pnl_pct <= -10.0 or health_score < 46.0:
+        status_tag = "KÖTÜ GİDİŞAT — REVİZYON GEREKİR"
+        status_cls = "aq-pill aq-pill-sell"
+        status_advice = (
+            "Mevcut dağılımla beklemek sermaye erimesi riskini artırıyor. Stop-loss kıran veya düşük skorlu "
+            "varlıkları azaltıp portföyü daha güçlü/defansif araçlarla yeniden kurman gerekiyor."
+        )
+    elif len(stop_hits) == 1 or tot_pnl_pct <= -3.5 or tot_day_pct <= -2.0 or health_score < 56.0:
+        status_tag = "DİKKAT — İVME ZAYIFLIYOR"
+        status_cls = "aq-pill aq-pill-warn"
+        status_advice = (
+            "Portföyde kısa vadeli baskı hissediliyor. Panik satışı yapmadan stop-loss seviyelerini sıkı takip et "
+            "ve zayıf kalan varlıklara plansız ekleme yapmaktan kaçın."
+        )
+    elif tot_pnl_pct >= 8.0 and health_score >= 64.0:
+        status_tag = "GÜÇLÜ & SAĞLIKLI İLERLİYOR"
+        status_cls = "aq-pill aq-pill-buy"
+        status_advice = (
+            "Gidişat oldukça pozitif. Kazanan pozisyonlarda iz süren stop seviyelerini yukarı çekerek "
+            "eldeki kârı koruma altına alabilir ve kademeli kâr realizasyonu planlayabilirsin."
+        )
+    else:
+        status_tag = "NORMAL & DENGELİ İLERLİYOR"
+        status_cls = "aq-pill aq-pill-blue"
+        status_advice = (
+            "Portföyün sağlıklı bir bantta dengeli ilerliyor. Ani hamleler yapmak yerine belirlediğin "
+            "stop/hedef planına sadık kalarak düzenli takip etmen yeterli."
+        )
+
+    pulse_text = (
+        f"Portföyün bugün <b>{tot_day_tl:+,.0f} ₺ (%{tot_day_pct:+.2f})</b> {day_dir}; "
+        f"genel toplamda <b>{tot_pnl_tl:+,.0f} ₺ (%{tot_pnl_pct:+.2f})</b> {tot_dir} ve "
+        f"sağlık skoru <b>{health_score:.1f}/100</b>. {status_advice}"
+    )
+
+    return {
+        "character": character,
+        "summary": summary,
+        "status_tag": status_tag,
+        "status_cls": status_cls,
+        "pulse_text": pulse_text,
+        "priorities": priorities[:5],
+    }
 
 
 def run_monte_carlo_projection(
@@ -5206,56 +5256,63 @@ def main() -> None:
 
             render_html("<div style='height:12px;'></div>")
 
-            # Clean Custom HTML Discovery Table (with 30G Forecast!)
-            disc_rows = []
-            for s, g in slice_items:
+            # Direct-Click Interactive Discovery Table (Click any row directly — NO bottom dropdown!)
+            render_html(
+                """
+                <div style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
+                    <div>Varlık</div><div>Fiyat / Günlük</div><div>30G Tahmin</div><div>Skor</div><div>Stop / Hedef</div><div>Sinyal</div><div style="text-align:right;">Detay</div>
+                </div>
+                """
+            )
+            for i_row, (s, g) in enumerate(slice_items):
                 fc = compute_price_forecast(s, g)
                 dec = fc["dec"]
                 kat_b = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if s.is_katilim else ""
                 sc_bar = min(100, max(5, int(g.composite_score)))
                 sc_col = "#10B981" if g.composite_score >= 70 else ("#3B82F6" if g.composite_score >= 55 else "#64748B")
-                disc_rows.append(
-                    f"<tr style='border-bottom:1px solid rgba(148,163,184,0.09);'>"
-                    f"<td style='padding:12px 16px;'><div style='font-size:14px; font-weight:700; color:#F8FAFC;'>{html.escape(s.symbol)}{kat_b}</div>"
-                    f"<div style='font-size:11.5px; color:#64748B; margin-top:2px;'>{html.escape(s.name[:40])} · {html.escape(s.category)}</div></td>"
-                    f"<td style='padding:12px 12px; font-family:JetBrains Mono,monospace;'><div style='font-size:13.5px; font-weight:600; color:#F8FAFC;'>{s.last_price:,.{dec}f} {s.currency}</div>"
-                    f"<div style='font-size:11px; color:{'#10B981' if s.change_pct >= 0 else '#EF4444'}; margin-top:2px;'>{s.change_pct:+.2f}%</div></td>"
-                    f"<td style='padding:12px 12px; font-family:JetBrains Mono,monospace;'><div style='font-size:13px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};'>{fc['target_30d']:,.{dec}f}</div>"
-                    f"<div style='font-size:11px; color:#64748B;'>30G %{fc['chg_30d_pct']:+.1f}</div></td>"
-                    f"<td style='padding:12px 12px;'><div style='font-family:JetBrains Mono,monospace; font-size:12.5px; font-weight:600; color:#E2E8F0;'>{g.composite_score:.0f}</div>"
-                    f"<div style='height:4px; width:72px; background:#1E293B; border-radius:99px; margin-top:5px; overflow:hidden;'><div style='height:100%; width:{sc_bar}%; background:{sc_col};'></div></div></td>"
-                    f"<td style='padding:12px 12px; font-family:JetBrains Mono,monospace; font-size:11.5px;'><span style='color:#FCA5A5;'>SL {g.stop_loss:,.{dec}f}</span><br><span style='color:#6EE7B7;'>TP {g.take_profit:,.{dec}f}</span></td>"
-                    f"<td style='padding:12px 16px; text-align:right;'><span class='{action_pill_class(g.action)}'>{html.escape(g.action)}</span></td></tr>"
-                )
-            render_html(
-                f"""
-                <div style="background:#111622; border:1px solid rgba(148,163,184,0.13); border-radius:14px; overflow-x:auto; margin-bottom:12px;">
-                    <table style="width:100%; border-collapse:collapse; text-align:left;">
-                        <thead>
-                            <tr style="background:#151C2C; border-bottom:1px solid rgba(148,163,184,0.13); color:#64748B; font-size:11px; text-transform:uppercase; letter-spacing:0.04em;">
-                                <th style="padding:11px 16px;">Varlık</th>
-                                <th style="padding:11px 12px;">Fiyat / Günlük</th>
-                                <th style="padding:11px 12px;">30G Tahmin</th>
-                                <th style="padding:11px 12px;">Skor</th>
-                                <th style="padding:11px 12px;">Stop / Hedef</th>
-                                <th style="padding:11px 16px; text-align:right;">Sinyal</th>
-                            </tr>
-                        </thead>
-                        <tbody>{''.join(disc_rows)}</tbody>
-                    </table>
-                </div>
-                """
-            )
-            qb1, qb2, qb3, qb4, qb5 = st.columns([2.5, 1.15, 0.9, 0.75, 0.75], gap="small")
-            quick_sym = qb1.selectbox("Varlık Aç", options=[s.symbol for s, _ in slice_items], format_func=lambda sym: f"{sym} — {snapshots[sym].name[:32]}", label_visibility="collapsed")
-            if qb2.button("Detayını Aç →", type="primary", use_container_width=True):
-                open_detail(quick_sym)
-                st.rerun()
-            qb3.caption(f"Sayfa {cur_pg}/{total_pages} ({len(matched):,})")
-            if qb4.button("←", disabled=(cur_pg <= 1), use_container_width=True):
+                r_info, r_btn = st.columns([6.7, 0.9], gap="small")
+                with r_info:
+                    render_html(
+                        f"""
+                        <div style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr; gap:8px; align-items:center; padding:10px 14px; background:#111622; border-bottom:1px solid rgba(148,163,184,0.10); border-left:1px solid rgba(148,163,184,0.12); border-right:1px solid rgba(148,163,184,0.12);">
+                            <div>
+                                <div style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{html.escape(s.symbol)}{kat_b}</div>
+                                <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(s.name[:36])} · {html.escape(s.category)}</div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:13px; font-weight:600; color:#F8FAFC;">{s.last_price:,.{dec}f} {s.currency}</div>
+                                <div style="font-size:11px; color:{'#10B981' if s.change_pct >= 0 else '#EF4444'};">{s.change_pct:+.2f}%</div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:12.5px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};">{fc['target_30d']:,.{dec}f}</div>
+                                <div style="font-size:10.5px; color:#64748B;">30G %{fc['chg_30d_pct']:+.1f}</div>
+                            </div>
+                            <div>
+                                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:600; color:#E2E8F0;">{g.composite_score:.0f}</div>
+                                <div style="height:4px; width:56px; background:#1E293B; border-radius:99px; margin-top:4px; overflow:hidden;"><div style="height:100%; width:{sc_bar}%; background:{sc_col};"></div></div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
+                                <div style="color:#FCA5A5;">SL {g.stop_loss:,.{dec}f}</div>
+                                <div style="color:#6EE7B7;">TP {g.take_profit:,.{dec}f}</div>
+                            </div>
+                            <div><span class="{action_pill_class(g.action)}">{html.escape(g.action)}</span></div>
+                        </div>
+                        """
+                    )
+                with r_btn:
+                    render_html("<div style='height:8px;'></div>")
+                    if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", use_container_width=True):
+                        open_detail(s.symbol)
+                        st.rerun()
+
+            render_html("<div style='height:10px;'></div>")
+            pg1, pg2, pg3, pg4 = st.columns([3.2, 1.1, 0.75, 0.75], gap="small")
+            pg1.caption(f"Toplam {len(matched):,} varlık — Doğrudan herhangi bir satırdaki 'İncele →' butonuna tıklayın.")
+            pg2.caption(f"Sayfa {cur_pg} / {total_pages}")
+            if pg3.button("← Önceki", disabled=(cur_pg <= 1), use_container_width=True):
                 st.session_state["kesfet_page"] = cur_pg - 1
                 st.rerun()
-            if qb5.button("→", disabled=(cur_pg >= total_pages), use_container_width=True):
+            if pg4.button("Sonraki →", disabled=(cur_pg >= total_pages), use_container_width=True):
                 st.session_state["kesfet_page"] = cur_pg + 1
                 st.rerun()
         elif not raw_q:
@@ -5432,64 +5489,62 @@ def main() -> None:
             )
 
         xray = analyze_portfolio_xray(pos_list, snapshots, total_val_tl)
-        exec_c = build_portfolio_executive_commentary(pos_list, xray, tot_pnl_pct, kat_weight)
+        exec_c = build_portfolio_executive_commentary(pos_list, xray, tot_pnl_pct, kat_weight, tot_pnl_tl=tot_pnl_tl, tot_day_tl=tot_day_tl, tot_day_pct=tot_day_pct, health_score=health_score)
 
         pt_pos, pt_xray, pt_bt, pt_rep = st.tabs(["Pozisyonlar & Tavsiyeler", "Portföy Röntgeni & Simülatör", "Geçmiş Performans", "Rapor Merkezi (PDF / E-Posta)"])
 
         with pt_pos:
-            # Premium Holdings Table (Now with 30G/90G Price Forecast column!)
-            row_html_list = []
-            for p in pos_list:
+            # Direct-Click Interactive Portfolio Table (Click any holding directly — NO bottom dropdown!)
+            render_html(
+                """
+                <div style="display:grid; grid-template-columns:2.1fr 1.15fr 1.2fr 1.25fr 1.25fr 1.05fr 1.2fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
+                    <div>Varlık</div><div>Maliyet / Adet</div><div>Güncel Fiyat</div><div>Kâr / Zarar</div><div>Fiyat Tahmini</div><div>Stop / Hedef</div><div>Masa Tavsiyesi</div><div style="text-align:right;">Detay</div>
+                </div>
+                """
+            )
+            for i_p, p in enumerate(pos_list):
                 fc = p["fc"]
                 dec = fc["dec"]
                 pnl_bg = "rgba(16,185,129,0.14)" if p["pnl_tl"] >= 0 else "rgba(239,68,68,0.14)"
                 pnl_fg = "#34D399" if p["pnl_tl"] >= 0 else "#FCA5A5"
                 kat_dot = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if p["is_katilim"] else ""
-                bar_w = min(100.0, max(4.0, p["weight_pct"]))
-                row_html_list.append(
-                    f"<tr style='border-bottom:1px solid rgba(148,163,184,0.10);'>"
-                    f"<td style='padding:13px 15px;'><div style='font-size:14px; font-weight:700; color:#F8FAFC;'>{html.escape(p['symbol'])}{kat_dot}</div>"
-                    f"<div style='font-size:11px; color:#64748B; margin-top:2px;'>{html.escape(p['name'][:34])}</div></td>"
-                    f"<td style='padding:13px 10px; font-family:JetBrains Mono,monospace;'><div style='font-size:13px; font-weight:600; color:#E2E8F0;'>{p['avg_cost']:,.{dec}f} {p['currency']}</div>"
-                    f"<div style='font-size:11px; color:#64748B;'>{p['qty']:,.2f} adet</div></td>"
-                    f"<td style='padding:13px 10px; font-family:JetBrains Mono,monospace;'><div style='font-size:13.5px; font-weight:700; color:#F8FAFC;'>{p['last_price']:,.{dec}f} {p['currency']}</div>"
-                    f"<div style='font-size:10.5px; color:{'#10B981' if p['snap'].change_pct >= 0 else '#EF4444'};'>{p['snap'].change_pct:+.2f}% · <span style='color:#64748B;'>{html.escape(p['snap'].data_source)}</span></div></td>"
-                    f"<td style='padding:13px 10px;'><span style='display:inline-block; background:{pnl_bg}; color:{pnl_fg}; padding:4px 9px; border-radius:8px; font-family:JetBrains Mono,monospace; font-size:12px; font-weight:600;'>{p['pnl_tl']:+,.0f} ₺ ({p['pnl_pct']:+.1f}%)</span></td>"
-                    f"<td style='padding:13px 10px; font-family:JetBrains Mono,monospace;'><div style='font-size:12.5px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};'>30G: {fc['target_30d']:,.{dec}f} (%{fc['chg_30d_pct']:+.1f})</div>"
-                    f"<div style='font-size:11px; color:#94A3B8;'>90G: {fc['target_90d']:,.{dec}f} (%{fc['chg_90d_pct']:+.1f})</div></td>"
-                    f"<td style='padding:13px 10px; font-family:JetBrains Mono,monospace; font-size:11.5px;'><div style='color:#FCA5A5;'>SL: {p['eff_sl']:,.{dec}f}</div><div style='color:#6EE7B7;'>TP: {p['eff_tp']:,.{dec}f}</div></td>"
-                    f"<td style='padding:13px 10px; font-family:JetBrains Mono,monospace;'><div style='font-size:12.5px; color:#F1F5F9;'>{p['val_tl']:,.0f} ₺ (%{p['weight_pct']:.0f})</div>"
-                    f"<div style='height:4px; width:74px; background:#1E293B; border-radius:99px; margin-top:5px; overflow:hidden;'><div style='height:100%; width:{bar_w:.0f}%; background:#3B82F6;'></div></div></td>"
-                    f"<td style='padding:13px 15px; text-align:right;'><span class='{p['badge_cls']}'>{html.escape(p['action_tag'])}</span></td></tr>"
-                )
-            render_html(
-                f"""
-                <div style="background:#111622; border:1px solid rgba(148,163,184,0.14); border-radius:14px; overflow-x:auto; margin-bottom:12px;">
-                    <table style="width:100%; border-collapse:collapse; text-align:left;">
-                        <thead>
-                            <tr style="background:#151C2C; border-bottom:1px solid rgba(148,163,184,0.14); color:#64748B; font-size:11px; text-transform:uppercase; letter-spacing:0.04em;">
-                                <th style="padding:11px 15px;">Varlık</th>
-                                <th style="padding:11px 10px;">Maliyet / Adet</th>
-                                <th style="padding:11px 10px;">Güncel Fiyat</th>
-                                <th style="padding:11px 10px;">Kâr / Zarar</th>
-                                <th style="padding:11px 10px;">Fiyat Tahmini</th>
-                                <th style="padding:11px 10px;">Stop / Hedef</th>
-                                <th style="padding:11px 10px;">Değer</th>
-                                <th style="padding:11px 15px; text-align:right;">Masa Tavsiyesi</th>
-                            </tr>
-                        </thead>
-                        <tbody>{''.join(row_html_list)}</tbody>
-                    </table>
-                </div>
-                """
-            )
-
-            # Quick Inspect Bar scoped ONLY to user's held positions
-            qa1, qa2 = st.columns([3.4, 1.2], gap="small")
-            inspect_held = qa1.selectbox("Detay İncele", options=active_syms, format_func=lambda s: f"{s} — {snapshots[s].name[:36]}", label_visibility="collapsed")
-            if qa2.button("Detaylı Grafiği Aç →", type="primary", use_container_width=True):
-                open_detail(inspect_held)
-                st.rerun()
+                pr_info, pr_btn = st.columns([7.1, 0.88], gap="small")
+                with pr_info:
+                    render_html(
+                        f"""
+                        <div style="display:grid; grid-template-columns:2.1fr 1.15fr 1.2fr 1.25fr 1.25fr 1.05fr 1.2fr; gap:8px; align-items:center; padding:11px 14px; background:#111622; border-bottom:1px solid rgba(148,163,184,0.10); border-left:1px solid rgba(148,163,184,0.12); border-right:1px solid rgba(148,163,184,0.12);">
+                            <div>
+                                <div style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{html.escape(p['symbol'])}{kat_dot}</div>
+                                <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(p['name'][:30])} · %{p['weight_pct']:.0f}</div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:12.5px; font-weight:600; color:#E2E8F0;">{p['avg_cost']:,.{dec}f} {p['currency']}</div>
+                                <div style="font-size:10.5px; color:#64748B;">{p['qty']:,.2f} adet</div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:13px; font-weight:700; color:#F8FAFC;">{p['last_price']:,.{dec}f} {p['currency']}</div>
+                                <div style="font-size:10.5px; color:{'#10B981' if p['snap'].change_pct >= 0 else '#EF4444'};">{p['snap'].change_pct:+.2f}% · <span style="color:#64748B;">{html.escape(p['snap'].data_source[:12])}</span></div>
+                            </div>
+                            <div>
+                                <span style="display:inline-block; background:{pnl_bg}; color:{pnl_fg}; padding:3px 8px; border-radius:7px; font-family:JetBrains Mono,monospace; font-size:11.5px; font-weight:600;">{p['pnl_tl']:+,.0f} ₺ ({p['pnl_pct']:+.1f}%)</span>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:12px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};">30G: {fc['target_30d']:,.{dec}f}</div>
+                                <div style="font-size:10.5px; color:#94A3B8;">90G: {fc['target_90d']:,.{dec}f}</div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
+                                <div style="color:#FCA5A5;">SL {p['eff_sl']:,.{dec}f}</div>
+                                <div style="color:#6EE7B7;">TP {p['eff_tp']:,.{dec}f}</div>
+                            </div>
+                            <div><span class="{p['badge_cls']}">{html.escape(p['action_tag'])}</span></div>
+                        </div>
+                        """
+                    )
+                with pr_btn:
+                    render_html("<div style='height:9px;'></div>")
+                    if st.button("İncele →", key=f"v91_prow_{i_p}_{p['symbol']}", use_container_width=True):
+                        open_detail(p["symbol"])
+                        st.rerun()
 
             render_html("<div style='height:14px;'></div>")
 
@@ -5500,11 +5555,17 @@ def main() -> None:
                 render_html(
                     f"""
                     <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#131A2B; margin-bottom:14px;">
-                        <div class="aq-row-between" style="margin-bottom:6px;">
-                            <span style="font-size:14.5px; font-weight:700; color:#F8FAFC;">Genel Portföy Stratejist Yorumu</span>
-                            <span class="aq-pill aq-pill-blue">{html.escape(exec_c['character'])}</span>
+                        <div class="aq-row-between" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                            <span style="font-size:15px; font-weight:700; color:#F8FAFC;">Anlık Portföy Gidişatı & Durum Teşhisi</span>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <span class="{exec_c['status_cls']}">{html.escape(exec_c['status_tag'])}</span>
+                                <span class="aq-pill aq-pill-blue">{html.escape(exec_c['character'])}</span>
+                            </div>
                         </div>
-                        <div style="font-size:13px; color:#E2E8F0; line-height:1.55;">{exec_c['summary'].replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1)}</div>
+                        <div style="font-size:13.5px; color:#F8FAFC; line-height:1.6; background:#161E31; padding:10px 13px; border-radius:9px; border-left:3px solid #3B82F6; margin-bottom:10px;">
+                            {exec_c['pulse_text']}
+                        </div>
+                        <div style="font-size:12.5px; color:#CBD5E1; line-height:1.55;">{exec_c['summary'].replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1)}</div>
                         <div style="margin-top:10px; padding-top:9px; border-top:1px solid rgba(148,163,184,0.12); font-size:12.5px; color:#CBD5E1; line-height:1.55;">
                             <b style="color:#93C5FD;">Alınması Gereken Öncelikli Aksiyonlar:</b>{prio_html}
                         </div>
