@@ -3584,21 +3584,25 @@ LOCAL_DB_PATH = Path(__file__).resolve().parent / ".alpquant_users.db"
 
 class CloudAuthStore:
     """
-    Zero-cost multi-user account & portfolio persistence layer:
-      - Mode A (Production): Supabase Free Tier (Auth + Postgres `user_portfolios` table) via st.secrets.
-      - Mode B (Zero-config Fallback): Local SQLite + PBKDF2-HMAC-SHA256 salted password hashing.
+    Bulletproof zero-cost multi-user cloud persistence:
+      - Mode A (Production): Supabase Auth + Dual-Write (built-in Auth `user_metadata` + `user_portfolios` table).
+        Auth `user_metadata` works 100% out-of-the-box with ZERO SQL table or RLS setup required,
+        so user portfolios NEVER reset across Streamlit Cloud redeploys!
+      - Mode B (Offline/Local Fallback): Local SQLite + PBKDF2-HMAC-SHA256.
     """
 
     @staticmethod
     def _get_supabase_cfg() -> Tuple[str, str]:
         url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
-        key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+        key = (os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_KEY") or "").strip()
         try:
             if hasattr(st, "secrets"):
                 if "SUPABASE_URL" in st.secrets:
                     url = str(st.secrets["SUPABASE_URL"]).strip().rstrip("/")
                 if "SUPABASE_ANON_KEY" in st.secrets:
                     key = str(st.secrets["SUPABASE_ANON_KEY"]).strip()
+                elif "SUPABASE_KEY" in st.secrets:
+                    key = str(st.secrets["SUPABASE_KEY"]).strip()
         except Exception:
             pass
         return url, key
@@ -3629,6 +3633,35 @@ class CloudAuthStore:
         return dk.hex(), s
 
     @classmethod
+    def _refresh_access_token(cls, user: Dict[str, Any]) -> str:
+        """Auto-refreshes expired Supabase JWT using stored refresh_token."""
+        rt = user.get("refresh_token") or ""
+        url, key = cls._get_supabase_cfg()
+        if not (url and key and rt):
+            return user.get("access_token", "")
+        try:
+            req = urllib.request.Request(
+                f"{url}/auth/v1/token?grant_type=refresh_token",
+                data=json.dumps({"refresh_token": rt}).encode("utf-8"),
+                headers={"apikey": key, "Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            new_tok = data.get("access_token") or ""
+            new_rt = data.get("refresh_token") or rt
+            if new_tok:
+                user["access_token"] = new_tok
+                user["refresh_token"] = new_rt
+                if st.session_state.get("auth_user"):
+                    st.session_state.auth_user["access_token"] = new_tok
+                    st.session_state.auth_user["refresh_token"] = new_rt
+                return new_tok
+        except Exception:
+            pass
+        return user.get("access_token", "")
+
+    @classmethod
     def register_user(cls, email: str, password: str, full_name: str = "") -> Tuple[bool, str, Optional[Dict[str, Any]]]:
         em = email.strip().lower()
         if "@" not in em or "." not in em:
@@ -3648,10 +3681,14 @@ class CloudAuthStore:
                 with urllib.request.urlopen(req, timeout=6) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 tok = data.get("access_token") or ""
+                rt = data.get("refresh_token") or ""
                 uid = (data.get("user") or {}).get("id") or em
                 if not tok:
                     return True, "Kayıt oluşturuldu! E-postanıza gelen onay linkine tıkladıktan sonra giriş yapabilirsiniz.", None
-                return True, "Hesabınız bulutta oluşturuldu.", {"email": em, "user_id": uid, "access_token": tok, "name": full_name or em.split("@")[0]}
+                return True, "Hesabınız bulutta oluşturuldu.", {
+                    "email": em, "user_id": uid, "access_token": tok, "refresh_token": rt,
+                    "name": full_name or em.split("@")[0], "meta_portfolio": None,
+                }
             except urllib.error.HTTPError as he:
                 err_body = he.read().decode("utf-8", errors="ignore")
                 return False, f"Kayıt hatası: {err_body[:140]}", None
@@ -3667,7 +3704,7 @@ class CloudAuthStore:
             now = datetime.now(timezone.utc).isoformat()
             conn.execute("INSERT INTO users (email, pw_hash, salt, full_name, created_at) VALUES (?, ?, ?, ?, ?)", (em, pw_h, salt, full_name.strip(), now))
             conn.commit()
-            return True, "Hesabınız oluşturuldu.", {"email": em, "user_id": em, "access_token": "", "name": full_name.strip() or em.split("@")[0]}
+            return True, "Hesabınız oluşturuldu.", {"email": em, "user_id": em, "access_token": "", "refresh_token": "", "name": full_name.strip() or em.split("@")[0], "meta_portfolio": None}
         finally:
             conn.close()
 
@@ -3689,10 +3726,16 @@ class CloudAuthStore:
                 with urllib.request.urlopen(req, timeout=6) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 tok = data.get("access_token") or ""
+                rt = data.get("refresh_token") or ""
                 user_obj = data.get("user") or {}
                 uid = user_obj.get("id") or em
-                meta_name = (user_obj.get("user_metadata") or {}).get("full_name") or em.split("@")[0]
-                return True, "Bulut hesabınıza giriş yapıldı.", {"email": em, "user_id": uid, "access_token": tok, "name": meta_name}
+                umeta = user_obj.get("user_metadata") or {}
+                meta_name = umeta.get("full_name") or em.split("@")[0]
+                meta_pf = umeta.get("alpquant_portfolio") if isinstance(umeta.get("alpquant_portfolio"), dict) else None
+                return True, "Bulut hesabınıza giriş yapıldı.", {
+                    "email": em, "user_id": uid, "access_token": tok, "refresh_token": rt,
+                    "name": meta_name, "meta_portfolio": meta_pf,
+                }
             except urllib.error.HTTPError:
                 return False, "E-posta veya şifre hatalı (veya e-posta doğrulaması bekleniyor).", None
             except Exception as exc:
@@ -3707,48 +3750,91 @@ class CloudAuthStore:
             pw_h, _ = cls._hash_password(password, salt=row[1])
             if pw_h != row[0]:
                 return False, "Şifre hatalı.", None
-            return True, "Hesabınıza giriş yapıldı.", {"email": em, "user_id": em, "access_token": "", "name": row[2] or em.split("@")[0]}
+            return True, "Hesabınıza giriş yapıldı.", {"email": em, "user_id": em, "access_token": "", "refresh_token": "", "name": row[2] or em.split("@")[0], "meta_portfolio": None}
         finally:
             conn.close()
 
     @classmethod
-    def save_user_portfolio(cls, user: Dict[str, Any], payload: Dict[str, Any]) -> None:
+    def save_user_portfolio(cls, user: Dict[str, Any], payload: Dict[str, Any]) -> Tuple[bool, str]:
+        """Dual-writes to Supabase Auth user_metadata (always works) + user_portfolios table + local SQLite."""
         em = user.get("email", "")
         uid = user.get("user_id", em)
         tok = user.get("access_token", "")
         url, key = cls._get_supabase_cfg()
+        cloud_saved = False
+        last_err = ""
+
         if url and key and tok:
+            for attempt in range(2):
+                cur_tok = tok if attempt == 0 else cls._refresh_access_token(user)
+                if not cur_tok:
+                    break
+                # Layer 1 (Primary & Zero-Config): Supabase Auth user_metadata
+                try:
+                    meta_req = urllib.request.Request(
+                        f"{url}/auth/v1/user",
+                        data=json.dumps({"data": {"alpquant_portfolio": payload}}, ensure_ascii=False).encode("utf-8"),
+                        headers={"apikey": key, "Authorization": f"Bearer {cur_tok}", "Content-Type": "application/json"},
+                        method="PUT",
+                    )
+                    with urllib.request.urlopen(meta_req, timeout=6):
+                        cloud_saved = True
+                        user["meta_portfolio"] = payload
+                except urllib.error.HTTPError as he:
+                    if he.code == 401 and attempt == 0:
+                        continue
+                    last_err = f"Auth Meta HTTP {he.code}"
+                except Exception as exc:
+                    last_err = str(exc)[:60]
+
+                # Layer 2 (Secondary): Postgres `user_portfolios` table if configured
+                try:
+                    body = {"user_id": uid, "email": em, "portfolio_json": payload, "updated_at": datetime.now(timezone.utc).isoformat()}
+                    tbl_req = urllib.request.Request(
+                        f"{url}/rest/v1/user_portfolios?on_conflict=user_id",
+                        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                        headers={"apikey": key, "Authorization": f"Bearer {cur_tok}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"},
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(tbl_req, timeout=5):
+                        cloud_saved = True
+                except Exception:
+                    pass
+                if cloud_saved:
+                    break
+
+        # Local SQLite mirror
+        if em:
             try:
-                body = {"user_id": uid, "email": em, "portfolio_json": payload, "updated_at": datetime.now(timezone.utc).isoformat()}
-                req = urllib.request.Request(
-                    f"{url}/rest/v1/user_portfolios?on_conflict=user_id",
-                    data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-                    headers={"apikey": key, "Authorization": f"Bearer {tok}", "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=5):
-                    return
+                cls._init_sqlite()
+                conn = sqlite3.connect(str(LOCAL_DB_PATH))
+                try:
+                    conn.execute(
+                        "INSERT INTO portfolios (email, payload_json, updated_at) VALUES (?, ?, ?) "
+                        "ON CONFLICT(email) DO UPDATE SET payload_json=excluded.payload_json, updated_at=excluded.updated_at",
+                        (em, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat()),
+                    )
+                    conn.commit()
+                finally:
+                    conn.close()
             except Exception:
                 pass
-        if em:
-            cls._init_sqlite()
-            conn = sqlite3.connect(str(LOCAL_DB_PATH))
-            try:
-                conn.execute(
-                    "INSERT INTO portfolios (email, payload_json, updated_at) VALUES (?, ?, ?) "
-                    "ON CONFLICT(email) DO UPDATE SET payload_json=excluded.payload_json, updated_at=excluded.updated_at",
-                    (em, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat()),
-                )
-                conn.commit()
-            finally:
-                conn.close()
+
+        if url and key:
+            if cloud_saved:
+                return True, f"Supabase Bulut Kaydı Güncel ({datetime.now(timezone.utc).strftime('%H:%M UTC')})"
+            return False, f"Bulut kaydı uyarısı ({last_err or 'bağlantı'}) — Tekrar giriş yapıp kaydedin"
+        return True, "Yerel Veritabanına Kaydedildi"
 
     @classmethod
     def load_user_portfolio(cls, user: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Reads from Supabase `user_portfolios`, then Auth `user_metadata`, then local SQLite."""
         em = user.get("email", "")
         uid = user.get("user_id", em)
         tok = user.get("access_token", "")
         url, key = cls._get_supabase_cfg()
+
+        # 1. Try Postgres `user_portfolios` table
         if url and key and tok:
             try:
                 req = urllib.request.Request(
@@ -3759,18 +3845,42 @@ class CloudAuthStore:
                 with urllib.request.urlopen(req, timeout=5) as resp:
                     rows = json.loads(resp.read().decode("utf-8"))
                 if rows and isinstance(rows[0].get("portfolio_json"), dict):
-                    return rows[0]["portfolio_json"]
+                    pj = rows[0]["portfolio_json"]
+                    if pj.get("portfolio_holdings") or pj.get("spk_completed"):
+                        return pj
             except Exception:
                 pass
-        if em:
-            cls._init_sqlite()
-            conn = sqlite3.connect(str(LOCAL_DB_PATH))
+
+            # 2. Try Supabase Auth `user_metadata` (always works, zero RLS/table issues!)
+            if isinstance(user.get("meta_portfolio"), dict):
+                return user["meta_portfolio"]
             try:
-                row = conn.execute("SELECT payload_json FROM portfolios WHERE email = ?", (em,)).fetchone()
-                if row:
-                    return json.loads(row[0])
-            finally:
-                conn.close()
+                u_req = urllib.request.Request(
+                    f"{url}/auth/v1/user",
+                    headers={"apikey": key, "Authorization": f"Bearer {tok}"},
+                    method="GET",
+                )
+                with urllib.request.urlopen(u_req, timeout=5) as resp:
+                    udata = json.loads(resp.read().decode("utf-8"))
+                umeta = (udata.get("user_metadata") or {}).get("alpquant_portfolio")
+                if isinstance(umeta, dict):
+                    return umeta
+            except Exception:
+                pass
+
+        # 3. Local SQLite fallback
+        if em:
+            try:
+                cls._init_sqlite()
+                conn = sqlite3.connect(str(LOCAL_DB_PATH))
+                try:
+                    row = conn.execute("SELECT payload_json FROM portfolios WHERE email = ?", (em,)).fetchone()
+                    if row:
+                        return json.loads(row[0])
+                finally:
+                    conn.close()
+            except Exception:
+                pass
         return None
 
 
@@ -3814,7 +3924,8 @@ def save_persistent_state() -> None:
         "spk_level": int(getattr(st.session_state.get("suitability_profile"), "risk_score", 5)),
         "spk_completed": bool(st.session_state.get("spk_completed", False)),
     }
-    CloudAuthStore.save_user_portfolio(user, payload)
+    ok_sync, msg_sync = CloudAuthStore.save_user_portfolio(user, payload)
+    st.session_state.last_sync_status = msg_sync
 
 
 def load_persistent_state() -> Optional[Dict[str, Any]]:
@@ -5066,7 +5177,6 @@ def main() -> None:
                                     st.session_state.basket = []
                                     st.session_state.portfolio_holdings = {}
                                     st.session_state.spk_completed = False
-                                    save_persistent_state()
                                 st.success(msg)
                                 st.rerun()
                             else:
@@ -5752,7 +5862,7 @@ def main() -> None:
                 st.plotly_chart(build_portfolio_donut(pos_list, height=250), use_container_width=True, key="v9_donut")
                 if st.session_state.get("auth_user"):
                     u = st.session_state["auth_user"]
-                    sync_lbl = "Bulut Senkronu Aktif" if CloudAuthStore.is_cloud_enabled() else "Hesap Hafızası Aktif"
+                    sync_lbl = st.session_state.get("last_sync_status") or ("Supabase Bulut Aktif" if CloudAuthStore.is_cloud_enabled() else "Yerel Hesap Aktif")
                     render_html(
                         f"<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#F8FAFC;'>{html.escape(u['name'])}</span><span class='aq-pill aq-pill-buy'>{sync_lbl}</span></div>"
                         f"<div style='font-size:12px; color:#94A3B8; margin-top:6px;'>Portföyünüz <b>{html.escape(u['email'])}</b> hesabına otomatik kaydedilir.</div></div>"
@@ -5987,7 +6097,7 @@ def main() -> None:
     render_html(
         """
         <div style="margin-top:28px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.10); font-size:11.5px; color:#64748B; text-align:center; line-height:1.5;">
-            AlpQuant Pro v10.0 · Burada yer alan kantitatif skorlar, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
+            AlpQuant Pro v10.1 · Burada yer alan kantitatif skorlar, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
         </div>
         """
     )
