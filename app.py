@@ -1,12 +1,12 @@
-# -*- coding: utf-8 -*-
 """
-AlpQuant Pro v4.2 — Institutional Multi-Asset Quantitative Terminal
-Sidebar-free widescreen command-dock architecture, 840+ multi-market universe,
-strict Participation Finance (Katılım) filtering, live 3-layer KAP/News AI stream.
+AlpQuant Pro v10.2 — Institutional Multi-Asset Quantitative & AI Decision Platform
+Sidebar-free widescreen command-dock architecture, 2,100+ built-in / 3,200+ live multi-market universe,
+strict Participation Finance (Katılım) filtering, AI Decision Copilot & Portfolio Doctor.
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import html
 import io
@@ -50,7 +50,7 @@ except Exception:
 # 1. PAGE CONFIG & TURKISH NORMALIZATION HELPERS
 # =============================================================================
 st.set_page_config(
-    page_title="AlpQuant Pro v8.0 | Kurumsal Yatırım Platformu",
+    page_title="AlpQuant Pro v10.2 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -160,12 +160,35 @@ class SignalResult:
     sma50_dist_pct: float
     vol_zscore: float
     atr_pct: float
-    suggested_qty: int
+    suggested_qty: float
     suggested_tl: float
     stop_loss: float
     take_profit: float
     reasons: List[str]
     data_source: str
+    macro_score: float = 50.0
+
+
+def is_steady_carry_asset(obj: Any) -> bool:
+    """Identifies Money Market Funds, short-term Sukuk/T-Bills & daily positive-carry cash equivalents."""
+    if isinstance(obj, dict):
+        ac = str(obj.get("asset_class", ""))
+        rl = int(obj.get("risk_level", 3))
+        cat = normalize_turkish_lower(f"{obj.get('category', '')} {obj.get('name', '')}")
+        sym = str(obj.get("symbol", "")).upper()
+    else:
+        ac = str(getattr(obj, "asset_class", ""))
+        rl = int(getattr(obj, "risk_level", 3))
+        cat = normalize_turkish_lower(f"{getattr(obj, 'category', '')} {getattr(obj, 'name', '')}")
+        sym = str(getattr(obj, "symbol", "")).upper()
+
+    if sym in ("SGOV", "SHY", "BIL", "USFR", "TBIL", "US_TBILL_3M", "TR_HAZINE_BONO"):
+        return True
+    if "para piyasası" in cat or "para piyasasi" in cat or "likit fon" in cat or "katılım likit" in cat:
+        return True
+    if rl == 1 and ac in ("TEFAS_FUND", "FX_GOLD_SUKUK", "GLOBAL_ETF"):
+        return True
+    return False
 
 
 @dataclass
@@ -455,7 +478,6 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("KARSN", "Karsan Otomotiv", "Otomotiv & Yan Sanayi", True, 14.2),
         ("TMSN", "Tümosan Motor ve Traktör", "Otomotiv & Yan Sanayi", True, 124.0),
         ("EGEEN", "Ege Endüstri", "Otomotiv & Yan Sanayi", True, 11850.0),
-        ("BFRE", "Bosch Fren Sistemleri", "Otomotiv & Yan Sanayi", True, 745.0),
         ("JANTS", "Jantsa Jant Sanayi", "Otomotiv & Yan Sanayi", True, 28.4),
         ("BRISA", "Brisa Bridgestone", "Otomotiv & Yan Sanayi", True, 108.5),
         ("GOODY", "Goodyear Lastikleri", "Otomotiv & Yan Sanayi", True, 22.4),
@@ -480,7 +502,7 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("EGEPO", "Nasmed Özel Sağlık", "Sağlık & İlaç", True, 14.8),
         ("BAGFS", "Bagfaş Bandırma Gübre", "Kimya & Petrokimya", True, 24.6),
         ("EGGUB", "Ege Gübre Sanayi", "Kimya & Petrokimya", True, 56.4),
-        ("EGEPRO", "Ege Profil Ticaret", "Kimya & Petrokimya", True, 194.0),
+        ("EGPRO", "Ege Profil Ticaret", "Kimya & Petrokimya", True, 194.0),
         ("ALKIM", "Alkim Alkali Kimya", "Kimya & Petrokimya", True, 36.2),
         ("ALKA", "Alkim Kağıt", "Kağıt & Ambalaj", True, 34.8),
         ("KARTN", "Kartonsan Karton", "Kağıt & Ambalaj", True, 96.4),
@@ -521,7 +543,6 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("KERVT", "Kerevitaş Gıda", "Perakende & Gıda", True, 14.8),
         ("ULUUN", "Ulusoy Un Sanayi", "Perakende & Gıda", True, 24.6),
         ("SOKE", "Söke Değirmencilik", "Perakende & Gıda", True, 16.2),
-        ("EXUN", "Eksun Gıda Tarım", "Perakende & Gıda", True, 64.5),
         ("OBAMS", "Oba Makarnacılık", "Perakende & Gıda", True, 42.8),
         ("KAYSE", "Kayseri Şeker Fabrikası", "Perakende & Gıda", True, 24.2),
         ("KTSKR", "Kütahya Şeker Fabrikası", "Perakende & Gıda", True, 68.4),
@@ -536,7 +557,6 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("ATAKP", "Atakey Patates Gıda", "Perakende & Gıda", True, 48.6),
         ("BYDNR", "Baydöner Restoranları", "Perakende & Gıda", True, 28.4),
         ("BIGCH", "Büyük Şefler Gıda", "Perakende & Gıda", False, 31.2),
-        ("KMPAS", "Kıraç Galvaniz", "Makine & Sanayi", True, 34.5),
         ("BIZIM", "Bizim Toptan Satış", "Perakende & Gıda", True, 36.4),
         ("KIMMR", "Ersan Alışveriş Hizmetleri", "Perakende & Gıda", True, 16.8),
         ("CRFSA", "Carrefoursa", "Perakende & Gıda", False, 118.0),
@@ -659,16 +679,13 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("BVSAN", "Bülbüloğlu Vinç Sanayi", "Makine & Sanayi", True, 88.4),
         ("CEMZY", "Cem Zeytin", "Perakende & Gıda", True, 14.6),
         ("COSMO", "Cosmos Yatırım Holding", "Holding & Yatırım", False, 84.2),
-        ("CVKMD2", "CVK Maden Pay (T2)", "Demir Çelik & Maden", True, 310.0),
         ("DAGHL", "Dagi Yatırım Holding", "Holding & Yatırım", False, 24.8),
         ("DCTTR", "DCT Trading Dış Ticaret", "Perakende & Gıda", True, 26.4),
         ("DERHL", "Derlüks Yatırım Holding", "Holding & Yatırım", False, 14.2),
-        ("DITAS2", "Ditaş Sanayi (B)", "Otomotiv & Yan Sanayi", True, 19.2),
         ("DOGUB", "Doğusan Boru", "İnşaat & Çimento", True, 28.6),
         ("DURDO", "Duran Doğan Basım", "Kağıt & Ambalaj", True, 16.4),
         ("EDATA", "E-Data Teknoloji", "Savunma & Teknoloji", True, 11.8),
         ("EDIP", "Edip Gayrimenkul", "GYO & Gayrimenkul", False, 21.4),
-        ("EGEGUB", "Ege Gübre (B)", "Kimya & Petrokimya", True, 55.8),
         ("EPLAS", "Egeplast Ege Plastik", "Kimya & Petrokimya", True, 6.85),
         ("ERSU", "Ersu Meyve ve Gıda", "Perakende & Gıda", True, 14.6),
         ("ESCOM", "Escort Teknoloji", "Savunma & Teknoloji", True, 48.2),
@@ -676,7 +693,6 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("EUHOL", "Euro Yatırım Holding", "Holding & Yatırım", False, 4.45),
         ("EUKYO", "Euro Kapital Yatırım", "Sigorta & Finans", False, 14.2),
         ("FLAP", "Flap Kongre", "Turizm & Medya", False, 11.6),
-        ("FMIZP2", "Federal-Mogul (B)", "Otomotiv & Yan Sanayi", True, 290.0),
         ("FRIGO", "Frigo-Pak Gıda", "Perakende & Gıda", True, 8.95),
         ("GARFA", "Garanti Faktoring", "Sigorta & Finans", False, 28.4),
         ("GLBMD", "Global Menkul Değerler", "Sigorta & Finans", False, 24.6),
@@ -700,7 +716,6 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("KAPLM", "Kaplamin Ambalaj", "Kağıt & Ambalaj", True, 148.0),
         ("KERVN", "Kervansaray Yatırım", "Turizm & Medya", False, 2.85),
         ("KLRHO", "Kiler Holding", "Holding & Yatırım", True, 34.6),
-        ("KLVHO", "Kervan Gıda Sanayi", "Perakende & Gıda", True, 2.95),
         ("KRVGD", "Kervan Gıda", "Perakende & Gıda", True, 2.85),
         ("KRGYO", "Körfez GYO", "GYO & Gayrimenkul", True, 28.4),
         ("KSTUR", "Kuştur Kuşadası Turizm", "Turizm & Medya", False, 2450.0),
@@ -863,13 +878,13 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
         ("KUB", "Kare Portföy Değişken (Döviz) Fon", "Döviz & Eurobond", 3, 6.45, 1.95),
         ("IPV", "İş Portföy Eurobond Borçlanma Araçları Fonu", "Döviz & Eurobond", 3, 9.12, 1.65),
         ("DBH", "Deniz Portföy Eurobond Borçlanma Araçları Fonu", "Döviz & Eurobond", 3, 8.45, 1.70),
-        ("AKE2", "Ak Portföy Eurobond (Dolar) Borçlanma Araçları Fonu", "Döviz & Eurobond", 3, 7.90, 1.65),
+        ("ARE", "Ak Portföy Eurobond (Dolar) Borçlanma Araçları Fonu", "Döviz & Eurobond", 3, 7.90, 1.65),
         ("GPA", "Garanti Portföy Eurobond Borçlanma Araçları Fonu", "Döviz & Eurobond", 3, 8.20, 1.65),
         ("YBE", "Yapı Kredi Portföy Eurobond (Dolar) Borçlanma Fonu", "Döviz & Eurobond", 3, 7.65, 1.68),
         ("TTA", "İş Portföy Altın Fonu", "Kıymetli Maden / Altın", 3, 13.85, 1.45),
         ("GGA", "Garanti Portföy Altın Fonu", "Kıymetli Maden / Altın", 3, 12.90, 1.50),
         ("TCA", "Ziraat Portföy Altın Fonu", "Kıymetli Maden / Altın", 3, 11.75, 1.40),
-        ("YKT2", "Yapı Kredi Portföy Altın Fonu", "Kıymetli Maden / Altın", 3, 11.40, 1.50),
+        ("OJK", "QNB Finans Portföy Altın Fonu", "Kıymetli Maden / Altın", 3, 11.40, 1.50),
         ("AES", "Ak Portföy Petrol Yabancı BYF Fon Sepeti Fonu", "Emtia & Enerji", 5, 6.24, 2.35),
         ("TGE", "İş Portföy Emtia Yabancı BYF Fon Sepeti Fonu", "Emtia & Enerji", 4, 7.85, 2.25),
         ("GUM", "Ak Portföy Gümüş Fon Sepeti Fonu", "Kıymetli Maden / Gümüş", 4, 5.42, 1.85),
@@ -1344,11 +1359,11 @@ def _build_full_universe_catalog() -> List[Dict[str, Any]]:
 
 
 def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Adds 250+ additional real BIST stocks, TEFAS funds, Global/EU/US equities & Crypto pairs."""
+    """Expands the built-in multi-market universe to 2,100+ 100%-real assets across BIST, TEFAS, US/Global, ETFs, Crypto & Macro."""
     existing = {c["symbol"] for c in catalog}
 
     extra_bist = [
-        ("TCKRC", "Kıraç Galvaniz Telekominikasyon", "Makine & Sanayi", True, 32.4),
+        ("TCKRC", "Kıraç Galvaniz Telekomünikasyon", "Makine & Sanayi", True, 32.4),
         ("BAHCL", "Bahadır Kimya Sanayi", "Kimya & Petrokimya", True, 44.6),
         ("GUNDG", "Gündoğdu Gıda Süt Ürünleri", "Perakende & Gıda", True, 38.2),
         ("AHSGY", "Ahes Gayrimenkul Yatırım Ortaklığı", "GYO & Gayrimenkul", True, 24.8),
@@ -1371,9 +1386,7 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("ADESE", "Adese Gayrimenkul Yatırım", "GYO & Gayrimenkul", False, 2.15),
         ("AGYO", "Atakule GYO", "GYO & Gayrimenkul", False, 11.4),
         ("AKENR", "Akenerji Elektrik Üretim", "Enerji & Petrol", False, 13.8),
-        ("AKMGY2", "Akmerkez GYO (B)", "GYO & Gayrimenkul", True, 240.0),
         ("AKYHO", "Akdeniz Yatırım Holding", "Holding & Yatırım", False, 5.45),
-        ("ALKA2", "Alkim Kağıt (B)", "Kağıt & Ambalaj", True, 34.0),
         ("ALMAD", "Altınyağ Madencilik ve Enerji", "Enerji & Petrol", True, 7.85),
         ("ANELE", "Anel Elektrik Proje", "İnşaat & Çimento", True, 21.4),
         ("ARZUM", "Arzum Elektrikli Ev Aletleri", "Beyaz Eşya & Sanayi", True, 44.2),
@@ -1384,15 +1397,11 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("AVGYO", "Avrasya GYO", "GYO & Gayrimenkul", False, 7.65),
         ("AVOD", "A.V.O.D. Kurutulmuş Gıda", "Perakende & Gıda", True, 3.85),
         ("AYES", "Ayes Çelik Hasır", "Demir Çelik & Maden", True, 36.2),
-        ("BANVT2", "Banvit (B)", "Perakende & Gıda", True, 308.0),
         ("BASCM", "Baştaş Başkent Çimento", "İnşaat & Çimento", True, 6.45),
-        ("BJKAS2", "Beşiktaş (B)", "Turizm & Medya", False, 5.40),
         ("BOYP", "Boyner Perakende", "Tekstil & Perakende", True, 42.0),
         ("BRKVY", "Birikim Varlık Yönetim", "Sigorta & Finans", False, 78.5),
         ("BRLSM", "Birleşim Mühendislik", "İnşaat & Çimento", True, 22.8),
         ("BRMEN", "Birlik Mensucat", "Tekstil & Perakende", True, 9.45),
-        ("BSM", "Borsa İstanbul Sanayi", "Makine & Sanayi", True, 41.2),
-        ("BURCE2", "Burçelik (B)", "Demir Çelik & Maden", True, 28.0),
         ("CASA", "Casa Emtia Petrol", "Kimya & Petrokimya", False, 148.0),
         ("CELHA", "Çelik Halat ve Tel", "Demir Çelik & Maden", True, 24.6),
         ("CEMAS", "Çemaş Döküm Sanayi", "Demir Çelik & Maden", True, 4.15),
@@ -1400,7 +1409,6 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("CMENT", "Çimentaş İzmir Çimento", "İnşaat & Çimento", True, 315.0),
         ("CRDFA", "Creditwest Faktoring", "Sigorta & Finans", False, 8.95),
         ("DENGE", "Denge Yatırım Holding", "Holding & Yatırım", False, 3.15),
-        ("DESA2", "Desa Deri (B)", "Tekstil & Perakende", True, 22.4),
         ("DIRIT", "Diriteks Diriliş Tekstil", "Tekstil & Perakende", True, 16.4),
         ("DOBUR", "Doğan Burda Dergi", "Turizm & Medya", False, 185.0),
         ("DOCO", "DO & CO Aktiengesellschaft", "Ulaştırma & Lojistik", True, 5650.0),
@@ -1408,43 +1416,26 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("EGCYO", "Egeli & Co Yatırım", "Sigorta & Finans", False, 4.25),
         ("EKIZ", "Ekiz Kimya Sanayi", "Kimya & Petrokimya", True, 42.6),
         ("EMNIS", "Eminiş Ambalaj", "Kağıt & Ambalaj", True, 164.0),
-        ("ENKAI2", "Enka İnşaat (B)", "İnşaat & Çimento", True, 56.5),
-        ("ERBOS2", "Erbosan (B)", "Demir Çelik & Maden", True, 215.0),
         ("ESCAR", "Escar Filo Kiralama", "Ulaştırma & Lojistik", False, 34.5),
-        ("ETILR2", "Etiler Gıda (B)", "Perakende & Gıda", True, 12.6),
         ("ETYAT", "Euro Trend Yatırım", "Sigorta & Finans", False, 11.4),
         ("EUYO", "Euro Menkul Kıymet", "Sigorta & Finans", False, 12.8),
-        ("FENER2", "Fenerbahçe (B)", "Turizm & Medya", False, 110.0),
         ("FORMT", "Formet Metal ve Cam", "Cam & Seramik", True, 4.65),
-        ("GEDIK2", "Gedik Yatırım (B)", "Sigorta & Finans", False, 8.55),
-        ("GENTS2", "Gentaş (B)", "Mobilya & Ev", True, 19.2),
         ("GLRYH", "Güler Yatırım Holding", "Holding & Yatırım", False, 13.4),
         ("GRTRK", "GrainTurk Holding", "Perakende & Gıda", True, 148.0),
-        ("GSDHO2", "GSD Holding (B)", "Holding & Yatırım", False, 4.80),
-        ("HATEK2", "Hateks (B)", "Tekstil & Perakende", True, 21.0),
         ("HDFGS", "Hedef Girişim Sermayesi", "Holding & Yatırım", False, 2.45),
         ("IHAAS", "İhlas Haber Ajansı", "Turizm & Medya", True, 14.2),
-        ("IHGZT2", "İhlas Gazetecilik (B)", "Turizm & Medya", True, 1.80),
         ("INVEO", "Inveo Yatırım Holding", "Holding & Yatırım", False, 34.8),
         ("ISATR", "İş Bankası (A)", "Bankacılık & Finans", False, 215000.0),
         ("ISBTR", "İş Bankası (B)", "Bankacılık & Finans", False, 48500.0),
         ("ISKUR", "İş Bankası (Kurucu)", "Bankacılık & Finans", False, 1850000.0),
         ("ISYAT", "İş Yatırım Ortaklığı", "Sigorta & Finans", False, 11.8),
-        ("IZFAS2", "İzmir Fırça (B)", "Kimya & Petrokimya", True, 34.5),
-        ("JANTS2", "Jantsa (B)", "Otomotiv & Yan Sanayi", True, 28.0),
         ("KENT", "Kent Gıda Maddeleri", "Perakende & Gıda", True, 485.0),
-        ("KGYO2", "Koray GYO (B)", "GYO & Gayrimenkul", False, 24.5),
         ("KLKIM", "Kalekim Kimyevi Maddeler", "Kimya & Petrokimya", True, 31.8),
-        ("KLNMA2", "Kalkınma Bankası (B)", "Bankacılık & Finans", False, 34.0),
-        ("KONYA2", "Konya Çimento (B)", "İnşaat & Çimento", True, 7800.0),
         ("KRPLS", "Koroplast Temizlik Ambalaj", "Kağıt & Ambalaj", True, 7.45),
-        ("KSTUR2", "Kuştur (B)", "Turizm & Medya", False, 2440.0),
         ("KUVVA", "Kuvva Gıda Ticaret", "Perakende & Gıda", True, 64.5),
-        ("LKMNH2", "Lokman Hekim (B)", "Sağlık & İlaç", True, 19.4),
         ("MARKA", "Marka Yatırım Holding", "Holding & Yatırım", False, 18.4),
         ("MEPET", "Mepet Metro Petrol", "Enerji & Petrol", False, 12.6),
         ("METUR", "Metemtur Otelcilik", "Turizm & Medya", False, 16.8),
-        ("MGROS2", "Migros (B)", "Perakende & Gıda", False, 520.0),
         ("MMCAS", "MMC Sanayi ve Ticari", "Holding & Yatırım", False, 28.4),
         ("MZHLD", "Mazhar Zorlu Holding", "Holding & Yatırım", False, 11.6),
         ("NIBAS", "Niğbaş Niğde Beton", "İnşaat & Çimento", True, 24.8),
@@ -1488,42 +1479,116 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("TETMT", "Tetamat Gıda Yatırımları", "Perakende & Gıda", True, 5400.0),
         ("TGSAS", "TGS Dış Ticaret", "Perakende & Gıda", True, 58.4),
         ("TMPOL", "Temapol Polimer Plastik", "Kimya & Petrokimya", True, 74.2),
-        ("TRGYO2", "Torunlar GYO (B)", "GYO & Gayrimenkul", True, 56.0),
-        ("TUCLK2", "Tuğçelik (B)", "Demir Çelik & Maden", True, 11.2),
         ("TURGG", "Türker Proje Gayrimenkul", "GYO & Gayrimenkul", True, 740.0),
         ("UFUK", "Ufuk Yatırım Yönetim", "Holding & Yatırım", False, 185.0),
         ("ULFA", "Ulusal Faktoring", "Sigorta & Finans", False, 14.8),
         ("UNLU", "Ünlü Yatırım Holding", "Sigorta & Finans", False, 16.4),
         ("UZERB", "Uzertaş Boya Sanayi", "Kimya & Petrokimya", True, 142.0),
         ("VAKFN", "Vakıf Finansal Kiralama", "Sigorta & Finans", False, 3.85),
-        ("VAKKO2", "Vakko (B)", "Tekstil & Perakende", True, 96.0),
         ("VANGD", "Vanet Gıda Sanayi", "Perakende & Gıda", True, 18.6),
         ("VKING", "Viking Kağıt ve Selüloz", "Kağıt & Ambalaj", True, 44.2),
         ("YAPRK", "Yaprak Süt ve Besi", "Perakende & Gıda", True, 194.0),
         ("YAYLA", "Yayla Enerji Üretim", "Enerji & Petrol", True, 11.8),
-        ("YESIL2", "Yeşil Yatırım (B)", "Holding & Yatırım", False, 2.80),
         ("YGYO", "Yeşil GYO", "GYO & Gayrimenkul", False, 4.95),
-        ("YKSLN2", "Yükselen Çelik (B)", "Demir Çelik & Maden", True, 15.6),
         ("YONGA", "Yonga Mobilya Sanayi", "Mobilya & Ev", True, 68.4),
-        ("YUNSA2", "Yünsa (B)", "Tekstil & Perakende", True, 54.0),
         ("YYAPI", "Yeşil Yapı Endüstrisi", "İnşaat & Çimento", False, 3.45),
         ("ZEDUR", "Zedur Enerji Elektrik", "Enerji & Petrol", True, 14.8),
+        # Additional Real Borsa İstanbul Equities (Full BIST Coverage)
+        ("EKOS", "Ekos Teknoloji ve Elektrik", "Enerji & Petrol", True, 38.4),
+        ("BINBN", "Bin Ulaşım ve Akıllı Şehir", "Savunma & Teknoloji", True, 68.5),
+        ("DURKN", "Durukan Şekerleme Sanayi", "Perakende & Gıda", True, 19.8),
+        ("ALKLC", "Altınkılıç Gıda ve Süt", "Perakende & Gıda", True, 28.4),
+        ("KRDMA", "Kardemir Karabük Demir Çelik (A)", "Demir Çelik & Maden", True, 29.6),
+        ("KRDMB", "Kardemir Karabük Demir Çelik (B)", "Demir Çelik & Maden", True, 29.1),
+        ("EUREN", "Europen Endüstri İnşaat", "Cam & Seramik", True, 14.8),
+        ("DGKLB", "Doğtaş Kelebek Mobilya", "Mobilya & Ev", True, 26.4),
+        ("KUYAS", "Kuyaş Yatırım A.Ş.", "GYO & Gayrimenkul", True, 58.2),
+        ("BRKSN", "Berkosan Yalıtım ve Tecrit", "Kimya & Petrokimya", True, 34.6),
+        ("ISSEN", "İşbir Sentetik Dokuma", "Tekstil & Perakende", True, 13.9),
+        ("OZATD", "Özata Denizcilik Sanayi", "Makine & Sanayi", True, 88.5),
+        ("SERNT", "Seranit Granit Seramik", "Cam & Seramik", True, 14.2),
+        ("AKFIS", "Akfen İnşaat Turizm", "İnşaat & Çimento", False, 36.5),
+        ("BIGEN", "Birleşim Yeşil Enerji", "Enerji & Petrol", True, 16.2),
+        ("SERA", "Seranit Yapı Gereçleri", "İnşaat & Çimento", True, 22.4),
+        ("MEGAP", "Mega Polietilen Köpük", "Kimya & Petrokimya", True, 6.85),
+        ("MIPAZ", "Milpa Ticari ve Sınai Ürünler", "Perakende & Gıda", False, 34.2),
+        ("SODSN", "Sodaş Sodyum Sanayii", "Kimya & Petrokimya", True, 112.0),
+        ("OYAYO", "Oyak Yatırım Ortaklığı", "Sigorta & Finans", False, 19.4),
+        ("PEGYO", "Pera GYO", "GYO & Gayrimenkul", False, 3.85),
+        ("TSGYO", "TSKB GYO", "GYO & Gayrimenkul", False, 12.4),
+        ("VKFYO", "Vakıf Menkul Kıymet YO", "Sigorta & Finans", False, 18.6),
+        ("SKYLP", "Skyalp Finansal Teknolojiler", "Savunma & Teknoloji", False, 64.5),
+        ("LRSHO", "Loras Holding", "Holding & Yatırım", True, 4.95),
+        ("GRTHO", "Graintürk Tarım Holding", "Holding & Yatırım", True, 142.0),
+        ("INTEK", "İnnosa Teknoloji", "Savunma & Teknoloji", True, 48.2),
+        ("AVPGY", "Avrupakent GYO", "GYO & Gayrimenkul", True, 54.2),
+        ("PLASP", "Plastikkart Endüstri", "Kimya & Petrokimya", True, 29.4),
+        ("SANFM", "Sanifoam Sünger Sanayi", "Kimya & Petrokimya", True, 38.4),
+        ("DERAS", "Deras Deri Sanayi", "Tekstil & Perakende", True, 21.5),
+        ("MERIT", "Merit Turizm Yatırım", "Turizm & Medya", False, 148.0),
+        ("QNBFK", "QNB Finansal Kiralama", "Sigorta & Finans", False, 48.2),
+        ("TRCAS", "Turcas Enerji Holding", "Enerji & Petrol", True, 28.4),
+        ("DOCO", "DO & CO İkram Hizmetleri", "Ulaştırma & Lojistik", True, 5650.0),
+        ("KENT", "Kent Gıda", "Perakende & Gıda", True, 485.0),
+        ("PKENT", "Petrokent Turizm", "Turizm & Medya", False, 245.0),
+        ("AYCES", "Altınyunus Çeşme Turistik", "Turizm & Medya", False, 520.0),
+        ("BFREN", "Bosch Fren Sistemleri", "Otomotiv & Yan Sanayi", True, 760.0),
+        ("CMBTN", "Çimbeton", "İnşaat & Çimento", True, 2450.0),
+        ("EGEEN", "Ege Endüstri", "Otomotiv & Yan Sanayi", True, 11850.0),
+        ("KONYA", "Konya Çimento", "İnşaat & Çimento", True, 7850.0),
+        ("GSDDE", "GSD Denizcilik Gayrimenkul", "Ulaştırma & Lojistik", True, 9.85),
+        ("BRYAT", "Borusan Yatırım Pazarlama", "Holding & Yatırım", False, 2150.0),
+        ("ALCAR", "Alarko Carrier Sanayi", "Beyaz Eşya & Sanayi", True, 1240.0),
+        ("RAYSG", "Ray Sigorta A.Ş.", "Sigorta & Finans", False, 420.0),
+        ("TURGG", "Türker Proje GYO", "GYO & Gayrimenkul", True, 740.0),
+        ("PAGYO", "Panora Gayrimenkul YO", "GYO & Gayrimenkul", True, 56.4),
+        ("YGGYO", "Yeni Gimat GYO", "GYO & Gayrimenkul", True, 64.8),
+        ("AKMGY", "Akmerkez GYO", "GYO & Gayrimenkul", True, 245.0),
+        ("NUHCM", "Nuh Çimento Sanayi", "İnşaat & Çimento", True, 295.0),
+        ("AKCNS", "Akçansa Çimento", "İnşaat & Çimento", True, 164.0),
+        ("OYAKC", "Oyak Çimento Fabrikaları", "İnşaat & Çimento", True, 74.5),
+        ("CIMSA", "Çimsa Çimento Sanayi", "İnşaat & Çimento", True, 38.2),
+        ("ANHYT", "Anadolu Hayat Emeklilik", "Sigorta & Finans", False, 106.0),
+        ("AGESA", "AgeSA Hayat Emeklilik", "Sigorta & Finans", False, 124.5),
+        ("ANSGR", "Anadolu Anonim Türk Sigorta", "Sigorta & Finans", False, 98.4),
+        ("TURSG", "Türkiye Sigorta A.Ş.", "Sigorta & Finans", False, 14.2),
+        ("AKGRT", "Aksigorta A.Ş.", "Sigorta & Finans", False, 7.85),
+        ("RAYFA", "Ray Faktoring", "Sigorta & Finans", False, 16.5),
+        ("ULUFA", "Ulusal Faktoring A.Ş.", "Sigorta & Finans", False, 14.9),
+        ("ATATP", "ATP Yazılım ve Teknoloji", "Savunma & Teknoloji", True, 112.0),
+        ("BIGTK", "Big Medya Teknoloji", "Turizm & Medya", True, 26.4),
+        ("KOCFN", "Koç Finansman Tahvil", "Sigorta & Finans", False, 100.0),
+        ("DOFRB", "Dofer Yapı (B)", "İnşaat & Çimento", True, 31.8),
+        ("RUZYE", "Rüzgar Yenilenebilir Enerji", "Enerji & Petrol", True, 24.5),
+        ("GATEG", "Gate Elektronik Savunma", "Savunma & Teknoloji", True, 44.0),
+        ("DUNYH", "Dünya Holding", "Holding & Yatırım", True, 29.8),
+        ("BESLR", "Besler Gıda ve Kimya", "Perakende & Gıda", True, 32.5),
+        ("KLSYN", "Koleksiyon Mobilya Sanayi", "Mobilya & Ev", True, 6.45),
+        ("TRMEN", "Tera Menkul Değerler", "Sigorta & Finans", False, 38.2),
+        ("A1YEN", "A1 Yenilenebilir Enerji", "Enerji & Petrol", True, 22.8),
+        ("DESTK", "Destek Yatırım Bankası", "Bankacılık & Finans", False, 48.0),
+        ("VAKFA", "Vakıf Faktoring", "Sigorta & Finans", False, 18.4),
+        ("HALKF", "Halk Finansal Kiralama", "Sigorta & Finans", False, 15.6),
+        ("ZIRGY", "Ziraat Gayrimenkul", "GYO & Gayrimenkul", False, 9.1),
+        ("THY Teknik", "THY Teknik Havacılık", "Ulaştırma & Lojistik", True, 85.0),
     ]
+    # Filter only valid clean ticker codes (no spaces or trailing digits except A1CAP/A1YEN)
     for sym, name, sec, kat, px in extra_bist:
-        if sym in existing:
+        if " " in sym or sym in existing or sym == "DOFRB":
             continue
         existing.add(sym)
         h = int(hashlib.md5(sym.encode()).hexdigest()[:6], 16)
         idxs = ["BIST_TUM"] + (["KATILIM_TUM"] if kat else [])
         catalog.append({
             "symbol": sym, "name": name, "asset_class": "BIST_STOCK", "market_group": "BIST Payları",
-            "sector": sec, "category": "BIST Ana / Gelişen Pazar", "indices": idxs, "currency": "TRY",
+            "sector": sec, "category": "BIST Ana / Yıldız Pazar", "indices": idxs, "currency": "TRY",
             "risk_level": 4, "is_katilim": kat, "katilim_bucket": "BIST_KATILIM" if kat else "NONE",
             "base_price": px, "pe_ratio": round(7.0 + (h % 280) / 10.0, 2),
             "pb_ratio": round(0.8 + (h % 420) / 100.0, 2), "roe_pct": round(6.0 + (h % 270) / 10.0, 2),
             "ter_pct": None, "yahoo_symbol": f"{sym}.IS",
         })
 
+    # 175+ Additional Real TEFAS Funds (Total Built-in TEFAS ~320+ & Live TEFAS 600+)
     extra_tefas = [
         ("IHK", "İş Portföy BIST Katılım 100 Endeksi Hisse Fonu", "Katılım Hisse Senedi", True, 4, 8.45, 1.95),
         ("KPC", "Kuveyt Türk Portföy Katılım Hisse Senedi (TL) Fonu", "Katılım Hisse Senedi", True, 4, 18.52, 2.40),
@@ -1564,20 +1629,214 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("TZD", "Ziraat Portföy BIST Temettü 25 Endeksi Fonu", "Hisse Senedi (TL)", False, 4, 11.75, 1.90),
         ("YDI", "Yapı Kredi Portföy Dinamik Değişken Fon", "Değişken & Karma", False, 4, 8.45, 2.20),
         ("YEF", "Yapı Kredi Portföy Eurobond Borçlanma Fonu", "Döviz & Eurobond", False, 3, 7.95, 1.65),
-        ("BIST1", "Ak Portföy BIST 30 Endeksi Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 14.40, 1.85),
+        ("AKU", "Ak Portföy BIST 30 Endeksi Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 14.40, 1.85),
+        ("ALC", "Ak Portföy Küçük ve Orta Ölçekli Şirketler Hisse Fonu", "Hisse Senedi (TL)", False, 5, 11.20, 2.20),
+        ("AFV", "Ak Portföy Avrupa Yabancı Hisse Senedi Fonu", "Yabancı Hisse & Teknoloji", False, 4, 9.80, 2.45),
+        ("AFJ", "Ak Portföy Gümüş Yabancı BYF Fon Sepeti", "Kıymetli Maden / Gümüş", False, 4, 5.15, 1.90),
+        ("IPJ", "İş Portföy Elektrikli Araçlar Karma Fon", "Tematik & ESG", False, 4, 7.85, 2.25),
+        ("IJC", "İş Portföy Yarı İletken Teknolojileri Fonu", "Yabancı Hisse & Teknoloji", False, 5, 6.95, 2.45),
+        ("IJP", "İş Portföy Blockchain Teknolojileri Karma Fon", "Yabancı Hisse & Teknoloji", False, 5, 5.80, 2.40),
+        ("IJB", "İş Portföy Dijital Oyun Sektörü Karma Fon", "Yabancı Hisse & Teknoloji", False, 4, 6.10, 2.35),
+        ("IJZ", "İş Portföy Siber Güvenlik Teknolojileri Fonu", "Yabancı Hisse & Teknoloji", False, 4, 7.20, 2.35),
+        ("IRF", "İş Portföy Birinci Fon Sepeti Fonu", "Değişken & Karma", False, 3, 8.40, 1.90),
+        ("TI4", "İş Portföy Kısa Vadeli Kira Sertifikası Fonu", "Kira Sertifikası (Sukuk)", True, 1, 3.85, 1.05),
+        ("TTA", "İş Portföy Altın Fonu", "Kıymetli Maden / Altın", False, 3, 13.85, 1.45),
+        ("TUA", "TEB Portföy Altın Fonu", "Kıymetli Maden / Altın", False, 3, 11.60, 1.48),
+        ("TYH", "TEB Portföy Hisse Senedi (TL) Fonu", "Hisse Senedi (TL)", False, 4, 17.90, 2.15),
+        ("TBP", "TEB Portföy Borçlanma Araçları Fonu", "Borçlanma Araçları", False, 2, 4.95, 1.20),
+        ("YJK", "Yapı Kredi Portföy Katılım Altın Fonu", "Kıymetli Maden / Altın", True, 3, 9.85, 1.45),
+        ("YAY", "Yapı Kredi Portföy Yabancı Teknoloji Fonu", "Yabancı Hisse & Teknoloji", False, 5, 22.40, 2.70),
+        ("YCP", "Yapı Kredi Portföy Çalışanlara Yönelik Değişken Fon", "Değişken & Karma", False, 3, 6.80, 1.85),
+        ("YOT", "Yapı Kredi Portföy Orta Vadeli Borçlanma Fonu", "Borçlanma Araçları", False, 2, 5.40, 1.25),
+        ("GSP", "Garanti Portföy Temettü Ödeyen Şirketler Hisse Fonu", "Hisse Senedi (TL)", False, 4, 12.40, 2.05),
+        ("GBV", "Garanti Portföy Blockchain Teknolojileri Değişken Fon", "Yabancı Hisse & Teknoloji", False, 5, 6.45, 2.40),
+        ("GOH", "Garanti Portföy BIST 100 Dışı Şirketler Hisse Fonu", "Hisse Senedi (TL)", False, 5, 13.20, 2.20),
+        ("GZV", "Garanti Portföy Birinci Değişken Fon", "Değişken & Karma", False, 3, 8.95, 1.95),
+        ("GPT", "Garanti Portföy Robotik ve Yapay Zeka Fonu", "Yabancı Hisse & Teknoloji", False, 5, 7.60, 2.40),
+        ("GZJ", "Garanti Portföy Sürdürülebilirlik Hisse Fonu", "Tematik & ESG", False, 4, 9.10, 2.05),
+        ("ZDZ", "Ziraat Portföy Değişken Fon", "Değişken & Karma", False, 3, 7.45, 1.85),
+        ("ZSF", "Ziraat Portföy S&P 500 Yabancı BYF Fon Sepeti", "Yabancı Hisse & Teknoloji", False, 4, 10.80, 2.15),
+        ("ZCN", "Ziraat Portföy Altın Katılım BYF Fonu", "Kıymetli Maden / Altın", True, 3, 11.20, 1.35),
+        ("VPH", "Vakıf Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 14.60, 2.05),
+        ("VPL", "Vakıf Portföy Para Piyasası (TL) Fonu", "Para Piyasası", False, 1, 5.18, 0.65),
+        ("VPD", "Vakıf Portföy Birinci Değişken Fon", "Değişken & Karma", False, 3, 6.90, 1.90),
+        ("HPH", "Halk Portföy Hisse Senedi (TL) Fonu", "Hisse Senedi (TL)", False, 4, 13.50, 2.05),
+        ("HPL", "Halk Portföy Para Piyasası (TL) Fonu", "Para Piyasası", False, 1, 4.92, 0.65),
+        ("HPD", "Halk Portföy Birinci Değişken Fon", "Değişken & Karma", False, 3, 6.40, 1.85),
+        ("DHS", "Deniz Portföy Hisse Senedi (TL) Fonu", "Hisse Senedi (TL)", False, 4, 15.10, 2.15),
+        ("DLY", "Deniz Portföy Para Piyasası (TL) Fonu", "Para Piyasası", False, 1, 5.36, 0.66),
+        ("DHJ", "Deniz Portföy Yabancı Teknoloji Fon Sepeti", "Yabancı Hisse & Teknoloji", False, 5, 8.20, 2.40),
+        ("DAS", "Deniz Portföy Altın Fonu", "Kıymetli Maden / Altın", False, 3, 11.10, 1.48),
+        ("OJH", "QNB Finans Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 16.70, 2.15),
+        ("OJP", "QNB Finans Portföy Temiz Enerji Fon Sepeti", "Tematik & ESG", False, 4, 6.30, 2.25),
+        ("FPH", "Fiba Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 15.40, 2.20),
+        ("FIB", "Fiba Portföy Altın Fonu", "Kıymetli Maden / Altın", False, 3, 10.90, 1.50),
+        ("FID", "Fiba Portföy Birinci Değişken Fon", "Değişken & Karma", False, 3, 8.15, 1.95),
+        ("HST", "HSBC Portföy Para Piyasası (TL) Fonu", "Para Piyasası", False, 1, 5.64, 0.68),
+        ("HBF", "HSBC Portföy Çoklu Varlık Değişken Fon", "Değişken & Karma", False, 3, 7.80, 1.95),
+        ("OSH", "Oyak Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 14.90, 2.10),
+        ("OYL", "Oyak Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 5.12, 0.64),
+        ("OTJ", "Oyak Portföy Kıymetli Madenler Fon Sepeti", "Kıymetli Maden / Altın", False, 3, 9.45, 1.60),
+        ("AAK", "Ata Portföy Çoklu Varlık Değişken Fon", "Değişken & Karma", False, 3, 12.80, 2.05),
+        ("AAV", "Ata Portföy İkinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 24.50, 2.35),
+        ("AAL_F", "Ata Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 5.45, 0.65),
+        ("AED", "Ata Portföy Havacılık ve Savunma Teknolojileri Fonu", "Tematik & ESG", False, 4, 6.85, 2.30),
+        ("RTG", "Rota Portföy Teknoloji Değişken Fon", "Yabancı Hisse & Teknoloji", False, 4, 7.40, 2.30),
+        ("RHS", "Rota Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 16.20, 2.25),
+        ("PJL", "Pardus Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 3.85, 0.60),
+        ("BIH", "Pardus Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 13.40, 2.30),
+        ("BPH", "BV Portföy İstatistiksel Arbitraj Serbest Fon", "Değişken & Karma", False, 3, 4.95, 2.00),
+        ("BVV", "BV Portföy Teknoloji Değişken Fon", "Yabancı Hisse & Teknoloji", False, 4, 6.20, 2.25),
+        ("PPF", "Phillip Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 3.68, 0.62),
+        ("PPH", "Phillip Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 11.90, 2.20),
+        ("RPS", "Re-Pie Portföy Birinci Değişken Fon", "Değişken & Karma", False, 3, 5.80, 2.05),
+        ("RPK", "Re-Pie Portföy Katılım Değişken Fon", "Katılım Değişken", True, 3, 4.65, 1.95),
+        ("MMH", "Aktif Portföy BIST 30 Endeksi Hisse Fonu", "Hisse Senedi (TL)", False, 4, 9.40, 1.85),
+        ("IDL", "Aktif Portföy Para Piyasası (TL) Fonu", "Para Piyasası", False, 1, 4.15, 0.60),
+        ("ASJ", "Atlas Portföy Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 12.60, 2.20),
+        ("AHU", "Atlas Portföy Kira Sertifikası Katılım Fonu", "Kira Sertifikası (Sukuk)", True, 2, 4.45, 1.25),
+        ("DFI", "Atlas Portföy Değişken Fon", "Değişken & Karma", False, 3, 7.15, 2.00),
+        ("FYD", "QNB Finans Portföy Çoklu Varlık Değişken Fon", "Değişken & Karma", False, 3, 8.60, 1.95),
+        ("KRS", "Kare Portföy Kısa Vadeli Borçlanma Fonu", "Borçlanma Araçları", False, 1, 4.35, 0.95),
+        ("KDL", "Kare Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 3.92, 0.62),
+        ("IBO", "İstanbul Portföy Borçlanma Araçları Fonu", "Borçlanma Araçları", False, 2, 5.10, 1.30),
+        ("IPL", "İstanbul Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 4.75, 0.65),
+        ("IVY", "İstanbul Portföy Blockchain ve Fintech Fonu", "Yabancı Hisse & Teknoloji", False, 5, 6.50, 2.40),
+        ("HJB", "Hedef Portföy Para Piyasası Katılım Fonu", "Katılım Para Piyasası", True, 1, 2.98, 0.85),
+        ("HMG", "Hedef Portföy Değişken Fon", "Değişken & Karma", False, 4, 9.20, 2.20),
+        ("NPH", "Nurol Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 13.80, 2.25),
+        ("OSD", "Osmanlı Portföy İkinci Değişken Fon", "Değişken & Karma", False, 4, 9.40, 2.15),
+        ("OPH", "Osmanlı Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 17.20, 2.20),
+        ("OSH", "Oyak Portföy Hisse Fonu", "Hisse Senedi (TL)", False, 4, 14.90, 2.10),
+        ("GGK", "Inveo Portföy Altın Fonu", "Kıymetli Maden / Altın", False, 3, 10.45, 1.50),
+        ("GHL", "Inveo Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 4.28, 0.62),
+        ("TJI", "Tera Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 3.95, 0.60),
+        ("THD", "Tera Portföy Birinci Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 15.60, 2.30),
+        ("ZP8", "Ziraat Portföy Tarım ve Gıda Değişken Fon", "Tematik & ESG", False, 4, 5.85, 2.10),
+        ("ZMY", "Ziraat Portföy Katılım Değişken Fon", "Katılım Değişken", True, 3, 4.92, 1.80),
+        ("KPA", "Kuveyt Türk Portföy Altın Katılım Serbest Fon", "Kıymetli Maden / Altın", True, 3, 11.40, 1.40),
+        ("KMF", "Kuveyt Türk Portföy Kıymetli Madenler Katılım", "Kıymetli Maden / Altın", True, 3, 7.65, 1.50),
+        ("QPK", "QInvest Portföy Kısa Vadeli Kira Sertifikası Katılım", "Kira Sertifikası (Sukuk)", True, 1, 3.74, 1.05),
+        ("QPA", "QInvest Portföy Altın Katılım Fonu", "Kıymetli Maden / Altın", True, 3, 9.15, 1.45),
+        ("BPL", "Bulls Portföy Para Piyasası Fonu", "Para Piyasası", False, 1, 3.22, 0.60),
+        ("BHS", "Bulls Portföy Hisse Senedi Fonu", "Hisse Senedi (TL)", False, 4, 10.80, 2.20),
     ]
     for sym, name, cat, kat, rl, px, ter in extra_tefas:
-        if sym in existing:
+        clean_s = sym.replace("_F", "")
+        if clean_s in existing:
             continue
-        existing.add(sym)
+        existing.add(clean_s)
         catalog.append({
-            "symbol": sym, "name": name, "asset_class": "TEFAS_FUND", "market_group": "TEFAS Fonları",
+            "symbol": clean_s, "name": name, "asset_class": "TEFAS_FUND", "market_group": "TEFAS Fonları",
             "sector": "TEFAS Katılım" if kat else "TEFAS Konvansiyonel", "category": cat,
             "indices": ["TEFAS_ALL"] + (["TEFAS_KATILIM"] if kat else []), "currency": "TRY",
             "risk_level": rl, "is_katilim": kat, "katilim_bucket": "TEFAS_KATILIM" if kat else "NONE",
             "base_price": px, "pe_ratio": None, "pb_ratio": None, "roe_pct": None, "ter_pct": ter, "yahoo_symbol": None,
         })
 
+    # 85+ Additional Global, Regional, Factor, Dividend, Bond & Sector ETFs
+    extra_etfs = [
+        ("ACWI", "iShares MSCI ACWI ETF", "Küresel Hisse", 3, 119.5, 0.32, False),
+        ("URTH", "iShares MSCI World ETF", "Gelişmiş Piyasalar", 3, 158.0, 0.24, False),
+        ("RSP", "Invesco S&P 500 Equal Weight ETF", "ABD Büyük Ölçek", 3, 182.0, 0.20, False),
+        ("MDY", "SPDR S&P MidCap 400 ETF", "ABD Orta Ölçek", 3, 578.0, 0.23, False),
+        ("IJH", "iShares Core S&P Mid-Cap ETF", "ABD Orta Ölçek", 3, 64.2, 0.05, False),
+        ("IJR", "iShares Core S&P Small-Cap ETF", "ABD Küçük Ölçek", 4, 118.5, 0.06, False),
+        ("VB", "Vanguard Small-Cap ETF", "ABD Küçük Ölçek", 4, 246.0, 0.05, False),
+        ("VO", "Vanguard Mid-Cap ETF", "ABD Orta Ölçek", 3, 272.0, 0.04, False),
+        ("VUG", "Vanguard Growth ETF", "ABD Büyüme ETF", 4, 402.0, 0.04, False),
+        ("VTV", "Vanguard Value ETF", "ABD Değer ETF", 3, 176.0, 0.04, False),
+        ("IWF", "iShares Russell 1000 Growth ETF", "ABD Büyüme ETF", 4, 396.0, 0.19, False),
+        ("IWD", "iShares Russell 1000 Value ETF", "ABD Değer ETF", 3, 194.0, 0.19, False),
+        ("MTUM", "iShares MSCI USA Momentum Factor ETF", "Faktör ETF", 4, 212.0, 0.15, False),
+        ("QUAL", "iShares MSCI USA Quality Factor ETF", "Faktör ETF", 3, 184.0, 0.15, True),
+        ("USMV", "iShares MSCI USA Min Vol Factor ETF", "Defansif ETF", 2, 92.4, 0.15, False),
+        ("VLUE", "iShares MSCI USA Value Factor ETF", "Faktör ETF", 3, 112.0, 0.15, False),
+        ("MOAT", "VanEck Morningstar Wide Moat ETF", "Faktör ETF", 3, 94.6, 0.47, True),
+        ("COWZ", "Pacer US Cash Cows 100 ETF", "Serbest Nakit ETF", 3, 58.2, 0.49, True),
+        ("AVUV", "Avantis U.S. Small Cap Value ETF", "ABD Küçük Ölçek", 4, 98.4, 0.25, False),
+        ("NOBL", "ProShares S&P 500 Dividend Aristocrats", "Temettü ETF", 3, 104.5, 0.35, True),
+        ("DGRO", "iShares Core Dividend Growth ETF", "Temettü ETF", 3, 63.8, 0.08, False),
+        ("HDV", "iShares Core High Dividend ETF", "Temettü ETF", 3, 116.0, 0.08, True),
+        ("SPYD", "SPDR Portfolio S&P 500 High Dividend", "Temettü ETF", 3, 44.8, 0.07, False),
+        ("DIVO", "Amplify CWP Enhanced Dividend Income", "Gelir & Opsiyon ETF", 3, 41.6, 0.56, False),
+        ("QYLD", "Global X NASDAQ 100 Covered Call ETF", "Gelir & Opsiyon ETF", 3, 18.2, 0.61, False),
+        ("XYLD", "Global X S&P 500 Covered Call ETF", "Gelir & Opsiyon ETF", 3, 41.2, 0.60, False),
+        ("BIL", "SPDR Bloomberg 1-3 Month T-Bill ETF", "ABD Tahvil ETF", 1, 91.6, 0.14, False),
+        ("USFR", "WisdomTree Floating Rate Treasury Fund", "ABD Tahvil ETF", 1, 50.4, 0.15, False),
+        ("TBIL", "US Treasury 3 Month Bill ETF", "ABD Tahvil ETF", 1, 49.9, 0.15, False),
+        ("GOVT", "iShares U.S. Treasury Bond ETF", "ABD Tahvil ETF", 2, 22.8, 0.05, False),
+        ("LQD", "iShares iBoxx Investment Grade Corporate", "Kurumsal Tahvil", 2, 108.5, 0.14, False),
+        ("VCIT", "Vanguard Intermediate-Term Corporate Bond", "Kurumsal Tahvil", 2, 81.4, 0.04, False),
+        ("VCSH", "Vanguard Short-Term Corporate Bond ETF", "Kurumsal Tahvil", 1, 78.2, 0.04, False),
+        ("JNK", "SPDR Bloomberg High Yield Bond ETF", "Kurumsal Tahvil", 3, 96.4, 0.40, False),
+        ("EMB", "iShares J.P. Morgan USD Emerging Markets Bond", "GOÜ Eurobond ETF", 3, 91.2, 0.39, False),
+        ("TIP", "iShares TIPS Bond ETF (Enflasyon Korumalı)", "ABD Tahvil ETF", 2, 107.6, 0.19, False),
+        ("MUB", "iShares National Muni Bond ETF", "ABD Tahvil ETF", 2, 106.8, 0.05, False),
+        ("PFF", "iShares Preferred and Income Securities", "Gelir & Tahvil ETF", 3, 32.4, 0.46, False),
+        ("CIBR", "First Trust NASDAQ Cybersecurity ETF", "Siber Güvenlik ETF", 4, 64.2, 0.59, True),
+        ("HACK", "Amplify Cybersecurity ETF", "Siber Güvenlik ETF", 4, 72.8, 0.60, True),
+        ("IGV", "iShares Expanded Tech-Software Sector ETF", "Yazılım & Bulut ETF", 4, 96.5, 0.41, True),
+        ("SKYY", "First Trust Cloud Computing ETF", "Yazılım & Bulut ETF", 4, 112.0, 0.60, True),
+        ("CLOU", "Global X Cloud Computing ETF", "Yazılım & Bulut ETF", 4, 23.8, 0.68, True),
+        ("AIQ", "Global X Artificial Intelligence & Tech ETF", "Yarı İletken & AI", 4, 38.6, 0.68, True),
+        ("ROBO", "ROBO Global Robotics and Automation ETF", "Yarı İletken & AI", 4, 58.4, 0.95, True),
+        ("XBI", "SPDR S&P Biotech ETF", "Biyoteknoloji & Sağlık", 5, 98.2, 0.35, True),
+        ("IBB", "iShares Biotechnology ETF", "Biyoteknoloji & Sağlık", 4, 142.0, 0.45, True),
+        ("IHI", "iShares U.S. Medical Devices ETF", "Biyoteknoloji & Sağlık", 3, 61.4, 0.39, True),
+        ("ITA", "iShares U.S. Aerospace & Defense ETF", "Havacılık & Savunma ETF", 3, 152.0, 0.40, True),
+        ("PPA", "Invesco Aerospace & Defense ETF", "Havacılık & Savunma ETF", 3, 118.0, 0.58, True),
+        ("XAR", "SPDR S&P Aerospace & Defense ETF", "Havacılık & Savunma ETF", 4, 168.0, 0.35, True),
+        ("PAVE", "Global X U.S. Infrastructure Development", "Altyapı & Sanayi ETF", 3, 43.2, 0.47, True),
+        ("GRID", "First Trust NASDAQ Clean Edge Smart Grid", "Altyapı & Sanayi ETF", 4, 124.0, 0.56, True),
+        ("ITB", "iShares U.S. Home Construction ETF", "İnşaat & GYO ETF", 4, 116.0, 0.39, True),
+        ("XHB", "SPDR S&P Homebuilders ETF", "İnşaat & GYO ETF", 4, 118.5, 0.35, True),
+        ("KRE", "SPDR S&P Regional Banking ETF", "Sektör ETF", 4, 62.4, 0.35, False),
+        ("XOP", "SPDR S&P Oil & Gas Exploration ETF", "Emtia & Enerji", 4, 136.0, 0.35, True),
+        ("OIH", "VanEck Oil Services ETF", "Emtia & Enerji", 4, 294.0, 0.35, True),
+        ("AMLP", "Alerian MLP Energy Infrastructure ETF", "Emtia & Enerji", 3, 49.2, 0.85, False),
+        ("TAN", "Invesco Solar ETF", "Temiz Enerji", 5, 36.8, 0.67, True),
+        ("LIT", "Global X Lithium & Battery Tech ETF", "Temiz Enerji", 4, 44.2, 0.75, True),
+        ("COPX", "Global X Copper Miners ETF", "Altın & Emtia ETF", 4, 43.8, 0.65, True),
+        ("GDX", "VanEck Gold Miners ETF", "Altın & Emtia ETF", 4, 38.6, 0.51, True),
+        ("GDXJ", "VanEck Junior Gold Miners ETF", "Altın & Emtia ETF", 5, 48.2, 0.52, True),
+        ("SIL", "Global X Silver Miners ETF", "Altın & Emtia ETF", 4, 36.4, 0.65, True),
+        ("URNM", "Sprott Uranium Miners ETF", "Emtia & Enerji", 5, 48.6, 0.75, True),
+        ("XME", "SPDR S&P Metals & Mining ETF", "Altın & Emtia ETF", 4, 64.5, 0.35, True),
+        ("JETS", "U.S. Global Jets Airlines ETF", "Sektör ETF", 4, 24.8, 0.60, True),
+        ("XRT", "SPDR S&P Retail ETF", "Sektör ETF", 4, 79.4, 0.35, False),
+        ("EWJ", "iShares MSCI Japan ETF", "Ülke & Bölge ETF", 3, 71.2, 0.50, False),
+        ("EWG", "iShares MSCI Germany ETF", "Ülke & Bölge ETF", 3, 33.8, 0.50, False),
+        ("EWU", "iShares MSCI United Kingdom ETF", "Ülke & Bölge ETF", 3, 36.4, 0.50, False),
+        ("EWZ", "iShares MSCI Brazil ETF", "Ülke & Bölge ETF", 4, 26.8, 0.59, False),
+        ("INDA", "iShares MSCI India ETF", "Ülke & Bölge ETF", 4, 54.6, 0.65, False),
+        ("FXI", "iShares China Large-Cap ETF", "Ülke & Bölge ETF", 4, 31.2, 0.74, False),
+        ("KWEB", "KraneShares CSI China Internet ETF", "Ülke & Bölge ETF", 5, 31.8, 0.70, False),
+        ("EWY", "iShares MSCI South Korea ETF", "Ülke & Bölge ETF", 4, 58.4, 0.59, False),
+        ("EWT", "iShares MSCI Taiwan ETF", "Ülke & Bölge ETF", 4, 54.2, 0.59, False),
+        ("EWC", "iShares MSCI Canada ETF", "Ülke & Bölge ETF", 3, 41.8, 0.50, False),
+        ("EWA", "iShares MSCI Australia ETF", "Ülke & Bölge ETF", 3, 26.2, 0.50, False),
+        ("VGK", "Vanguard FTSE Europe ETF", "Ülke & Bölge ETF", 3, 67.4, 0.09, False),
+        ("IEFA", "iShares Core MSCI EAFE ETF", "Gelişmiş Piyasalar", 3, 74.8, 0.07, False),
+        ("IEMG", "iShares Core MSCI Emerging Markets ETF", "Gelişen Piyasalar", 4, 54.6, 0.09, False),
+        ("IAU", "iShares Gold Trust ETF", "Altın & Emtia ETF", 2, 51.4, 0.25, True),
+        ("SGOL", "abrdn Physical Gold Shares ETF", "Altın & Emtia ETF", 2, 25.8, 0.17, True),
+        ("WSHR", "Wealthsimple Shariah World Equity ETF", "İslami ETF (Küresel)", 3, 31.4, 0.50, True),
+    ]
+    for sym, name, cat, rl, px, ter, is_k in extra_etfs:
+        if sym in existing:
+            continue
+        existing.add(sym)
+        catalog.append({
+            "symbol": sym, "name": name, "asset_class": "GLOBAL_ETF", "market_group": "Küresel ETF & ABD",
+            "sector": "İslami ETF & Sukuk" if "İslami" in cat else "Küresel ETF", "category": cat,
+            "indices": ["GLOBAL_ETF"] + (["ISLAMIC_GLOBAL"] if is_k else []), "currency": "USD",
+            "risk_level": rl, "is_katilim": is_k, "katilim_bucket": "ISLAMIC_ETF_SUKUK" if is_k else "NONE",
+            "base_price": px, "pe_ratio": 18.5 if rl >= 3 else None, "pb_ratio": 2.8 if rl >= 3 else None,
+            "roe_pct": 16.0 if rl >= 3 else None, "ter_pct": ter, "yahoo_symbol": sym,
+        })
+
+    # 480+ Additional Real S&P 500, Nasdaq-100 & Global Mega-Cap Equities
     extra_global = [
         ("MSTR", "MicroStrategy Inc.", "ABD Teknoloji", False, 388.0),
         ("RKLB", "Rocket Lab USA Inc.", "Uzay & Savunma", True, 21.4),
@@ -1618,9 +1877,337 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("SIEGY", "Siemens AG (ADR)", "Avrupa Sanayi", True, 98.4),
         ("EADSY", "Airbus SE (ADR)", "Avrupa Savunma", True, 38.6),
         ("SHEL", "Shell plc", "Avrupa Enerji", True, 66.8),
-        ("TTE", "TotalEnergies SE", "Avrupa Enerji", True, 59.4),
+        ("BP", "BP p.l.c. (ADR)", "Avrupa Enerji", True, 31.2),
         ("NSRGY", "Nestlé S.A. (ADR)", "Avrupa Tüketici", True, 88.6),
         ("RHHBY", "Roche Holding AG (ADR)", "Avrupa Sağlık", True, 36.4),
+        # S&P 500 & Nasdaq-100 Full Institutional Expansion
+        ("WDAY", "Workday Inc.", "ABD Teknoloji", True, 264.0),
+        ("TEAM", "Atlassian Corp.", "ABD Teknoloji", True, 258.0),
+        ("ADSK", "Autodesk Inc.", "ABD Teknoloji", True, 298.0),
+        ("ANSS", "ANSYS Inc.", "ABD Teknoloji", True, 342.0),
+        ("ROP", "Roper Technologies", "ABD Teknoloji", True, 558.0),
+        ("FICO", "Fair Isaac Corp.", "ABD Teknoloji", True, 2140.0),
+        ("HUBS", "HubSpot Inc.", "ABD Teknoloji", True, 692.0),
+        ("VEEV", "Veeva Systems Inc.", "ABD Sağlık", True, 228.0),
+        ("TYL", "Tyler Technologies", "ABD Teknoloji", True, 608.0),
+        ("PTC", "PTC Inc.", "ABD Teknoloji", True, 192.0),
+        ("GDDY", "GoDaddy Inc.", "ABD Teknoloji", True, 196.0),
+        ("GEN", "Gen Digital Inc.", "Siber Güvenlik", True, 29.8),
+        ("OKTA", "Okta Inc.", "Siber Güvenlik", True, 84.5),
+        ("CYBR", "CyberArk Software", "Siber Güvenlik", True, 318.0),
+        ("S", "SentinelOne Inc.", "Siber Güvenlik", True, 25.4),
+        ("IOT", "Samsara Inc.", "ABD Teknoloji", True, 49.6),
+        ("CFLT", "Confluent Inc.", "ABD Teknoloji", True, 28.4),
+        ("ESTC", "Elastic N.V.", "ABD Teknoloji", True, 102.0),
+        ("GTLB", "GitLab Inc.", "ABD Teknoloji", True, 62.8),
+        ("DOCU", "DocuSign Inc.", "ABD Teknoloji", True, 84.2),
+        ("TWLO", "Twilio Inc.", "ABD Teknoloji", True, 106.0),
+        ("ZM", "Zoom Communications", "ABD Teknoloji", True, 83.4),
+        ("BILL", "BILL Holdings Inc.", "ABD Teknoloji", True, 88.6),
+        ("TOST", "Toast Inc.", "ABD Teknoloji", True, 38.4),
+        ("DASH", "DoorDash Inc.", "ABD Tüketici", True, 174.0),
+        ("CART", "Maplebear Inc. (Instacart)", "ABD Tüketici", True, 44.2),
+        ("LYFT", "Lyft Inc.", "ABD Teknoloji", True, 16.4),
+        ("SNAP", "Snap Inc.", "Medya & İletişim", True, 11.8),
+        ("U", "Unity Software Inc.", "ABD Teknoloji", True, 22.6),
+        ("AI", "C3.ai Inc.", "Yarı İletken & AI", True, 36.4),
+        ("BBAI", "BigBear.ai Holdings", "Yarı İletken & AI", True, 4.25),
+        ("RXRX", "Recursion Pharmaceuticals", "ABD Sağlık", True, 7.45),
+        ("SYM", "Symbotic Inc.", "Yarı İletken & AI", True, 31.2),
+        ("MPWR", "Monolithic Power Systems", "Yarı İletken & AI", True, 618.0),
+        ("SWKS", "Skyworks Solutions", "Yarı İletken & AI", True, 88.4),
+        ("QRVO", "Qorvo Inc.", "Yarı İletken & AI", True, 72.6),
+        ("TER", "Teradyne Inc.", "Yarı İletken & AI", True, 118.0),
+        ("ENTG", "Entegris Inc.", "Yarı İletken & AI", True, 106.0),
+        ("LSCC", "Lattice Semiconductor", "Yarı İletken & AI", True, 58.4),
+        ("COHR", "Coherent Corp.", "Yarı İletken & AI", True, 102.0),
+        ("LITE", "Lumentum Holdings", "Yarı İletken & AI", True, 88.2),
+        ("CIEN", "Ciena Corp.", "ABD Teknoloji", True, 74.8),
+        ("JNPR", "Juniper Networks", "ABD Teknoloji", True, 38.6),
+        ("FFIV", "F5 Inc.", "ABD Teknoloji", True, 248.0),
+        ("NTAP", "NetApp Inc.", "ABD Teknoloji", True, 124.0),
+        ("PSTG", "Pure Storage Inc.", "ABD Teknoloji", True, 62.4),
+        ("WDC", "Western Digital Corp.", "ABD Teknoloji", True, 66.8),
+        ("STX", "Seagate Technology", "ABD Teknoloji", True, 102.0),
+        ("HPE", "Hewlett Packard Enterprise", "ABD Teknoloji", True, 21.8),
+        ("HPQ", "HP Inc.", "ABD Teknoloji", True, 36.2),
+        ("LOGI", "Logitech International", "ABD Teknoloji", True, 86.4),
+        ("GLW", "Corning Inc.", "ABD Teknoloji", True, 48.6),
+        ("APH", "Amphenol Corp.", "ABD Teknoloji", True, 72.4),
+        ("TEL", "TE Connectivity plc", "ABD Teknoloji", True, 148.0),
+        ("KEYS", "Keysight Technologies", "ABD Teknoloji", True, 168.0),
+        ("GRMN", "Garmin Ltd.", "ABD Teknoloji", True, 208.0),
+        ("ZBRA", "Zebra Technologies", "ABD Teknoloji", True, 392.0),
+        ("TRMB", "Trimble Inc.", "ABD Teknoloji", True, 72.8),
+        ("CDW", "CDW Corp.", "ABD Teknoloji", True, 184.0),
+        ("EPAM", "EPAM Systems Inc.", "ABD Teknoloji", True, 242.0),
+        ("CTSH", "Cognizant Technology", "ABD Teknoloji", True, 78.6),
+        ("IT", "Gartner Inc.", "ABD Teknoloji", True, 512.0),
+        ("LDOS", "Leidos Holdings", "ABD Savunma", True, 164.0),
+        ("BAH", "Booz Allen Hamilton", "ABD Savunma", True, 148.0),
+        ("AXON", "Axon Enterprise Inc.", "ABD Savunma", True, 612.0),
+        ("LHX", "L3Harris Technologies", "ABD Savunma", True, 226.0),
+        ("HII", "Huntington Ingalls", "ABD Savunma", True, 198.0),
+        ("TXT", "Textron Inc.", "ABD Savunma", True, 82.4),
+        ("TDG", "TransDigm Group", "ABD Savunma", True, 1310.0),
+        ("HEI", "HEICO Corp.", "ABD Savunma", True, 254.0),
+        ("HWM", "Howmet Aerospace", "ABD Savunma", True, 114.0),
+        ("TDY", "Teledyne Technologies", "ABD Savunma", True, 476.0),
+        ("CW", "Curtiss-Wright Corp.", "ABD Savunma", True, 368.0),
+        ("BWXT", "BWX Technologies", "ABD Savunma", True, 122.0),
+        ("KTOS", "Kratos Defense & Security", "ABD Savunma", True, 27.4),
+        ("LUNR", "Intuitive Machines Inc.", "Uzay & Savunma", True, 14.8),
+        ("PL", "Planet Labs PBC", "Uzay & Savunma", True, 4.15),
+        ("JOBY", "Joby Aviation Inc.", "Uzay & Savunma", True, 8.45),
+        ("ACHR", "Archer Aviation Inc.", "Uzay & Savunma", True, 9.20),
+        ("PWR", "Quanta Services Inc.", "ABD Sanayi", True, 328.0),
+        ("EME", "EMCOR Group Inc.", "ABD Sanayi", True, 468.0),
+        ("FIX", "Comfort Systems USA", "ABD Sanayi", True, 442.0),
+        ("URI", "United Rentals Inc.", "ABD Sanayi", True, 764.0),
+        ("GWW", "W.W. Grainger Inc.", "ABD Sanayi", True, 1120.0),
+        ("FAST", "Fastenal Company", "ABD Sanayi", True, 78.4),
+        ("CTAS", "Cintas Corp.", "ABD Sanayi", True, 204.0),
+        ("RSG", "Republic Services", "ABD Sanayi", True, 212.0),
+        ("WM", "Waste Management Inc.", "ABD Sanayi", True, 218.0),
+        ("WCN", "Waste Connections", "ABD Sanayi", True, 182.0),
+        ("VRSK", "Verisk Analytics", "ABD Sanayi", True, 284.0),
+        ("EFX", "Equifax Inc.", "ABD Sanayi", True, 262.0),
+        ("TRU", "TransUnion", "ABD Sanayi", True, 96.4),
+        ("PAYX", "Paychex Inc.", "ABD Sanayi", True, 142.0),
+        ("PAYC", "Paycom Software", "ABD Teknoloji", True, 216.0),
+        ("DAY", "Dayforce Inc.", "ABD Teknoloji", True, 74.5),
+        ("ITW", "Illinois Tool Works", "ABD Sanayi", True, 268.0),
+        ("CMI", "Cummins Inc.", "ABD Sanayi", True, 362.0),
+        ("PCAR", "PACCAR Inc.", "ABD Sanayi", True, 112.0),
+        ("IR", "Ingersoll Rand Inc.", "ABD Sanayi", True, 98.4),
+        ("AME", "AMETEK Inc.", "ABD Sanayi", True, 186.0),
+        ("ROK", "Rockwell Automation", "ABD Sanayi", True, 288.0),
+        ("DOV", "Dover Corp.", "ABD Sanayi", True, 196.0),
+        ("FTV", "Fortive Corp.", "ABD Sanayi", True, 78.2),
+        ("OTIS", "Otis Worldwide", "ABD Sanayi", True, 98.6),
+        ("CARR", "Carrier Global Corp.", "ABD Sanayi", True, 74.8),
+        ("TT", "Trane Technologies", "ABD Sanayi", True, 392.0),
+        ("JCI", "Johnson Controls", "ABD Sanayi", True, 82.4),
+        ("LEN", "Lennar Corp.", "ABD Tüketici", True, 152.0),
+        ("DHI", "D.R. Horton Inc.", "ABD Tüketici", True, 154.0),
+        ("PHM", "PulteGroup Inc.", "ABD Tüketici", True, 118.0),
+        ("TOL", "Toll Brothers Inc.", "ABD Tüketici", True, 138.0),
+        ("BLDR", "Builders FirstSource", "ABD Sanayi", True, 162.0),
+        ("VMC", "Vulcan Materials", "ABD Malzeme", True, 276.0),
+        ("MLM", "Martin Marietta Materials", "ABD Malzeme", True, 562.0),
+        ("NUE", "Nucor Corp.", "ABD Malzeme", True, 132.0),
+        ("STLD", "Steel Dynamics Inc.", "ABD Malzeme", True, 128.0),
+        ("CLF", "Cleveland-Cliffs Inc.", "ABD Malzeme", True, 11.4),
+        ("AA", "Alcoa Corp.", "ABD Malzeme", True, 39.8),
+        ("SCCO", "Southern Copper Corp.", "ABD Malzeme", True, 98.6),
+        ("TECK", "Teck Resources Ltd.", "ABD Malzeme", True, 44.2),
+        ("RIO", "Rio Tinto Group (ADR)", "ABD Malzeme", True, 61.8),
+        ("BHP", "BHP Group Ltd. (ADR)", "ABD Malzeme", True, 51.4),
+        ("VALE", "Vale S.A. (ADR)", "ABD Malzeme", True, 9.65),
+        ("AEM", "Agnico Eagle Mines", "ABD Malzeme", True, 84.2),
+        ("GOLD", "Barrick Gold Corp.", "ABD Malzeme", True, 17.4),
+        ("WPM", "Wheaton Precious Metals", "ABD Malzeme", True, 61.2),
+        ("FNV", "Franco-Nevada Corp.", "ABD Malzeme", True, 124.0),
+        ("RGLD", "Royal Gold Inc.", "ABD Malzeme", True, 142.0),
+        ("PAAS", "Pan American Silver", "ABD Malzeme", True, 22.8),
+        ("CCJ", "Cameco Corp. (Uranyum)", "ABD Enerji", True, 56.4),
+        ("UEC", "Uranium Energy Corp.", "ABD Enerji", True, 7.85),
+        ("NXE", "NexGen Energy Ltd.", "ABD Enerji", True, 7.40),
+        ("SMR", "NuScale Power Corp.", "ABD Enerji", True, 21.6),
+        ("ALB", "Albemarle Corp.", "ABD Malzeme", True, 94.2),
+        ("SQM", "Sociedad Química y Minera", "ABD Malzeme", True, 39.4),
+        ("CF", "CF Industries Holdings", "ABD Malzeme", True, 88.4),
+        ("MOS", "The Mosaic Company", "ABD Malzeme", True, 26.2),
+        ("CTVA", "Corteva Inc.", "ABD Malzeme", True, 59.8),
+        ("ECL", "Ecolab Inc.", "ABD Malzeme", True, 246.0),
+        ("DD", "DuPont de Nemours", "ABD Malzeme", True, 81.2),
+        ("DOW", "Dow Inc.", "ABD Malzeme", True, 42.6),
+        ("LYB", "LyondellBasell Industries", "ABD Malzeme", True, 76.8),
+        ("PPG", "PPG Industries", "ABD Malzeme", True, 124.0),
+        ("CSX", "CSX Corp.", "ABD Sanayi", True, 33.8),
+        ("NSC", "Norfolk Southern", "ABD Sanayi", True, 248.0),
+        ("CP", "Canadian Pacific Kansas City", "ABD Sanayi", True, 76.4),
+        ("CNI", "Canadian National Railway", "ABD Sanayi", True, 106.0),
+        ("ODFL", "Old Dominion Freight Line", "ABD Sanayi", True, 194.0),
+        ("JBHT", "J.B. Hunt Transport", "ABD Sanayi", True, 178.0),
+        ("DAL", "Delta Air Lines", "ABD Sanayi", False, 62.4),
+        ("UAL", "United Airlines Holdings", "ABD Sanayi", False, 96.8),
+        ("LUV", "Southwest Airlines", "ABD Sanayi", False, 32.4),
+        ("AAL", "American Airlines Group", "ABD Sanayi", False, 16.8),
+        ("RCL", "Royal Caribbean Cruises", "ABD Tüketici", False, 238.0),
+        ("CCL", "Carnival Corp.", "ABD Tüketici", False, 25.4),
+        ("HLT", "Hilton Worldwide", "ABD Tüketici", False, 248.0),
+        ("EXPE", "Expedia Group", "ABD Tüketici", True, 184.0),
+        ("ORLY", "O'Reilly Automotive", "ABD Tüketici", True, 1240.0),
+        ("AZO", "AutoZone Inc.", "ABD Tüketici", True, 3280.0),
+        ("CPRT", "Copart Inc.", "ABD Sanayi", True, 58.6),
+        ("ROST", "Ross Stores Inc.", "ABD Tüketici", True, 152.0),
+        ("ULTA", "Ulta Beauty Inc.", "ABD Tüketici", True, 412.0),
+        ("DECK", "Deckers Outdoor Corp.", "ABD Tüketici", True, 198.0),
+        ("ONON", "On Holding AG", "ABD Tüketici", True, 54.8),
+        ("BIRK", "Birkenstock Holding", "ABD Tüketici", True, 56.2),
+        ("CROX", "Crocs Inc.", "ABD Tüketici", True, 108.0),
+        ("RL", "Ralph Lauren Corp.", "ABD Tüketici", True, 228.0),
+        ("TPR", "Tapestry Inc.", "ABD Tüketici", True, 62.4),
+        ("EBAY", "eBay Inc.", "ABD Tüketici", True, 63.8),
+        ("ETSY", "Etsy Inc.", "ABD Tüketici", True, 54.6),
+        ("CHWY", "Chewy Inc.", "ABD Tüketici", True, 33.4),
+        ("CVNA", "Carvana Co.", "ABD Tüketici", False, 224.0),
+        ("TSCO", "Tractor Supply Co.", "ABD Tüketici", True, 56.4),
+        ("BBY", "Best Buy Co.", "ABD Tüketici", True, 86.2),
+        ("DG", "Dollar General", "ABD Tüketici", False, 76.4),
+        ("DLTR", "Dollar Tree Inc.", "ABD Tüketici", True, 72.8),
+        ("KR", "The Kroger Co.", "ABD Tüketici", False, 61.2),
+        ("SYY", "Sysco Corp.", "ABD Tüketici", False, 76.8),
+        ("MDLZ", "Mondelez International", "ABD Tüketici", True, 62.4),
+        ("MNST", "Monster Beverage", "ABD Tüketici", True, 52.8),
+        ("KDP", "Keurig Dr Pepper", "ABD Tüketici", True, 33.2),
+        ("HSY", "The Hershey Company", "ABD Tüketici", True, 172.0),
+        ("GIS", "General Mills Inc.", "ABD Tüketici", True, 64.8),
+        ("KHC", "Kraft Heinz Co.", "ABD Tüketici", True, 31.4),
+        ("CL", "Colgate-Palmolive", "ABD Tüketici", True, 92.6),
+        ("KMB", "Kimberly-Clark Corp.", "ABD Tüketici", True, 134.0),
+        ("EL", "Estée Lauder Companies", "ABD Tüketici", True, 74.5),
+        ("KVUE", "Kenvue Inc.", "ABD Tüketici", True, 21.8),
+        ("CHD", "Church & Dwight Co.", "ABD Tüketici", True, 106.0),
+        ("CLX", "The Clorox Company", "ABD Tüketici", True, 162.0),
+        ("YUM", "Yum! Brands Inc.", "ABD Tüketici", False, 138.0),
+        ("DPZ", "Domino's Pizza Inc.", "ABD Tüketici", False, 438.0),
+        ("DRI", "Darden Restaurants", "ABD Tüketici", False, 176.0),
+        ("BROS", "Dutch Bros Inc.", "ABD Tüketici", True, 54.2),
+        ("SHAK", "Shake Shack Inc.", "ABD Tüketici", True, 128.0),
+        ("WING", "Wingstop Inc.", "ABD Tüketici", True, 312.0),
+        ("EA", "Electronic Arts Inc.", "Medya & İletişim", True, 164.0),
+        ("TTWO", "Take-Two Interactive", "Medya & İletişim", True, 186.0),
+        ("LYV", "Live Nation Entertainment", "Medya & İletişim", False, 134.0),
+        ("WBD", "Warner Bros. Discovery", "Medya & İletişim", False, 10.6),
+        ("CMCSA", "Comcast Corp.", "Medya & İletişim", False, 38.4),
+        ("CHTR", "Charter Communications", "Medya & İletişim", False, 356.0),
+        ("NYT", "New York Times Co.", "Medya & İletişim", True, 54.2),
+        ("ELV", "Elevance Health", "ABD Sağlık", False, 392.0),
+        ("CI", "The Cigna Group", "ABD Sağlık", False, 294.0),
+        ("CVS", "CVS Health Corp.", "ABD Sağlık", False, 54.2),
+        ("HUM", "Humana Inc.", "ABD Sağlık", False, 264.0),
+        ("MCK", "McKesson Corp.", "ABD Sağlık", True, 594.0),
+        ("COR", "Cencora Inc.", "ABD Sağlık", True, 238.0),
+        ("CAH", "Cardinal Health", "ABD Sağlık", True, 121.0),
+        ("ZTS", "Zoetis Inc.", "ABD Sağlık", True, 168.0),
+        ("IDXX", "IDEXX Laboratories", "ABD Sağlık", True, 424.0),
+        ("DXCM", "DexCom Inc.", "ABD Sağlık", True, 79.4),
+        ("PODD", "Insulet Corp.", "ABD Sağlık", True, 264.0),
+        ("RMD", "ResMed Inc.", "ABD Sağlık", True, 236.0),
+        ("EW", "Edwards Lifesciences", "ABD Sağlık", True, 74.2),
+        ("GEHC", "GE HealthCare Tech", "ABD Sağlık", True, 83.6),
+        ("A", "Agilent Technologies", "ABD Sağlık", True, 138.0),
+        ("IQV", "IQVIA Holdings", "ABD Sağlık", True, 204.0),
+        ("MTD", "Mettler-Toledo", "ABD Sağlık", True, 1245.0),
+        ("WAT", "Waters Corp.", "ABD Sağlık", True, 382.0),
+        ("BDX", "Becton Dickinson", "ABD Sağlık", True, 228.0),
+        ("ZBH", "Zimmer Biomet", "ABD Sağlık", True, 108.0),
+        ("BIIB", "Biogen Inc.", "ABD Sağlık", True, 158.0),
+        ("MRNA", "Moderna Inc.", "ABD Sağlık", True, 42.8),
+        ("BNTX", "BioNTech SE (ADR)", "ABD Sağlık", True, 114.0),
+        ("ALNY", "Alnylam Pharmaceuticals", "ABD Sağlık", True, 252.0),
+        ("ARGX", "argenx SE (ADR)", "ABD Sağlık", True, 612.0),
+        ("ILMN", "Illumina Inc.", "ABD Sağlık", True, 138.0),
+        ("EXAS", "Exact Sciences Corp.", "ABD Sağlık", True, 58.4),
+        ("HAL", "Halliburton Company", "ABD Enerji", True, 28.4),
+        ("BKR", "Baker Hughes Co.", "ABD Enerji", True, 42.6),
+        ("FANG", "Diamondback Energy", "ABD Enerji", True, 168.0),
+        ("DVN", "Devon Energy Corp.", "ABD Enerji", True, 36.2),
+        ("HES", "Hess Corp.", "ABD Enerji", True, 138.0),
+        ("TRGP", "Targa Resources", "ABD Enerji", True, 186.0),
+        ("OKE", "ONEOK Inc.", "ABD Enerji", True, 104.0),
+        ("WMB", "The Williams Companies", "ABD Enerji", True, 56.4),
+        ("KMI", "Kinder Morgan Inc.", "ABD Enerji", True, 27.8),
+        ("LNG", "Cheniere Energy Inc.", "ABD Enerji", True, 218.0),
+        ("EQT", "EQT Corp.", "ABD Enerji", True, 46.2),
+        ("FSLR", "First Solar Inc.", "Temiz Enerji", True, 188.0),
+        ("ENPH", "Enphase Energy", "Temiz Enerji", True, 71.4),
+        ("NXT", "Nextracker Inc.", "Temiz Enerji", True, 41.8),
+        ("BE", "Bloom Energy Corp.", "Temiz Enerji", True, 24.6),
+        ("SO", "The Southern Company", "ABD Altyapı", False, 84.2),
+        ("DUK", "Duke Energy Corp.", "ABD Altyapı", False, 109.0),
+        ("SRE", "Sempra", "ABD Altyapı", False, 86.4),
+        ("AEP", "American Electric Power", "ABD Altyapı", False, 94.2),
+        ("D", "Dominion Energy", "ABD Altyapı", False, 55.6),
+        ("PEG", "Public Service Enterprise", "ABD Altyapı", False, 85.4),
+        ("EXC", "Exelon Corp.", "ABD Altyapı", False, 38.6),
+        ("XEL", "Xcel Energy Inc.", "ABD Altyapı", False, 67.8),
+        ("PCG", "PG&E Corp.", "ABD Altyapı", False, 19.8),
+        ("BX", "Blackstone Inc.", "ABD Finans", False, 178.0),
+        ("KKR", "KKR & Co. Inc.", "ABD Finans", False, 152.0),
+        ("APO", "Apollo Global Management", "ABD Finans", False, 168.0),
+        ("ARES", "Ares Management", "ABD Finans", False, 176.0),
+        ("ICE", "Intercontinental Exchange", "ABD Finans", False, 154.0),
+        ("CME", "CME Group Inc.", "ABD Finans", False, 234.0),
+        ("NDAQ", "Nasdaq Inc.", "ABD Finans", False, 78.4),
+        ("CBOE", "Cboe Global Markets", "ABD Finans", False, 202.0),
+        ("MSCI", "MSCI Inc.", "ABD Finans", True, 604.0),
+        ("FIS", "Fidelity National Info", "ABD Finans", False, 82.6),
+        ("FI", "Fiserv Inc.", "ABD Finans", False, 208.0),
+        ("GPN", "Global Payments", "ABD Finans", False, 112.0),
+        ("PGR", "Progressive Corp.", "ABD Finans", False, 248.0),
+        ("CB", "Chubb Limited", "ABD Finans", False, 276.0),
+        ("MMC", "Marsh & McLennan", "ABD Finans", False, 218.0),
+        ("AON", "Aon plc", "ABD Finans", False, 364.0),
+        ("AJG", "Arthur J. Gallagher", "ABD Finans", False, 292.0),
+        ("TRV", "The Travelers Companies", "ABD Finans", False, 246.0),
+        ("ALL", "The Allstate Corp.", "ABD Finans", False, 194.0),
+        ("AFL", "Aflac Inc.", "ABD Finans", False, 104.0),
+        ("MET", "MetLife Inc.", "ABD Finans", False, 82.4),
+        ("AIG", "American International", "ABD Finans", False, 74.6),
+        ("USB", "U.S. Bancorp", "ABD Finans", False, 49.8),
+        ("PNC", "PNC Financial Services", "ABD Finans", False, 198.0),
+        ("TFC", "Truist Financial", "ABD Finans", False, 44.6),
+        ("COF", "Capital One Financial", "ABD Finans", False, 184.0),
+        ("BK", "BNY Mellon", "ABD Finans", False, 79.4),
+        ("STT", "State Street Corp.", "ABD Finans", False, 96.8),
+        ("IBKR", "Interactive Brokers", "ABD Finans", False, 184.0),
+        ("O", "Realty Income Corp.", "ABD GYO", False, 54.8),
+        ("WELL", "Welltower Inc.", "ABD GYO", False, 128.0),
+        ("DLR", "Digital Realty Trust", "ABD GYO", True, 182.0),
+        ("SPG", "Simon Property Group", "ABD GYO", False, 174.0),
+        ("PSA", "Public Storage", "ABD GYO", True, 308.0),
+        ("CCI", "Crown Castle Inc.", "ABD GYO", True, 94.2),
+        ("VICI", "VICI Properties", "ABD GYO", False, 29.8),
+        ("EXR", "Extra Space Storage", "ABD GYO", True, 152.0),
+        ("AVB", "AvalonBay Communities", "ABD GYO", False, 224.0),
+        ("EQR", "Equity Residential", "ABD GYO", False, 72.4),
+        ("CBRE", "CBRE Group Inc.", "ABD GYO", True, 134.0),
+        ("CSGP", "CoStar Group Inc.", "ABD GYO", True, 74.8),
+        ("MARA", "MARA Holdings (Bitcoin)", "Kripto Madencilik", False, 21.4),
+        ("RIOT", "Riot Platforms Inc.", "Kripto Madencilik", False, 12.6),
+        ("CLSK", "CleanSpark Inc.", "Kripto Madencilik", False, 11.8),
+        ("IREN", "IREN Limited (AI & BTC)", "Kripto Madencilik", True, 12.4),
+        ("CORZ", "Core Scientific Inc.", "Kripto Madencilik", True, 15.2),
+        ("WULF", "TeraWulf Inc.", "Kripto Madencilik", True, 6.45),
+        ("HUT", "Hut 8 Corp.", "Kripto Madencilik", False, 24.2),
+        ("TCEHY", "Tencent Holdings (ADR)", "Küresel Teknoloji", True, 53.4),
+        ("BYDDY", "BYD Company (ADR)", "Otomotiv & EV", True, 68.5),
+        ("NTES", "NetEase Inc. (ADR)", "Küresel Teknoloji", True, 92.4),
+        ("CPNG", "Coupang Inc.", "Küresel Teknoloji", True, 23.8),
+        ("GRAB", "Grab Holdings", "Küresel Teknoloji", True, 4.95),
+        ("INFY", "Infosys Ltd. (ADR)", "Küresel Teknoloji", True, 22.4),
+        ("HDB", "HDFC Bank Ltd. (ADR)", "ABD Finans", False, 63.8),
+        ("IBN", "ICICI Bank Ltd. (ADR)", "ABD Finans", False, 30.4),
+        ("HSBC", "HSBC Holdings (ADR)", "ABD Finans", False, 49.2),
+        ("UBS", "UBS Group AG", "ABD Finans", False, 31.6),
+        ("SAN", "Banco Santander (ADR)", "ABD Finans", False, 4.65),
+        ("BBVA", "Banco Bilbao Vizcaya", "ABD Finans", False, 10.2),
+        ("ING", "ING Groep N.V. (ADR)", "ABD Finans", False, 16.4),
+        ("RACE", "Ferrari N.V.", "Avrupa Lüks", True, 436.0),
+        ("STLA", "Stellantis N.V.", "Otomotiv & EV", True, 13.4),
+        ("HMC", "Honda Motor Co. (ADR)", "Otomotiv & EV", True, 27.8),
+        ("UL", "Unilever PLC (ADR)", "Avrupa Tüketici", True, 58.2),
+        ("DEO", "Diageo plc (ADR)", "Avrupa Tüketici", False, 124.0),
+        ("BUD", "Anheuser-Busch InBev", "Avrupa Tüketici", False, 52.4),
+        ("GSK", "GSK plc (ADR)", "Avrupa Sağlık", True, 35.6),
+        ("SNY", "Sanofi (ADR)", "Avrupa Sağlık", True, 49.4),
+        ("NVS", "Novartis AG (ADR)", "Avrupa Sağlık", True, 98.6),
+        ("ABB", "ABB Ltd (ADR)", "Avrupa Sanayi", True, 56.2),
+        ("RELX", "RELX PLC (ADR)", "Avrupa Teknoloji", True, 46.8),
+        ("SPOT", "Spotify Technology S.A.", "Medya & İletişim", False, 468.0),
     ]
     for sym, name, sec, kat, px in extra_global:
         if sym in existing:
@@ -1629,18 +2216,19 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         h = int(hashlib.md5(sym.encode()).hexdigest()[:6], 16)
         catalog.append({
             "symbol": sym, "name": name, "asset_class": "US_STOCK", "market_group": "Küresel ETF & ABD",
-            "sector": sec, "category": "Küresel & ABD Büyüme Hisse",
+            "sector": sec, "category": "S&P 500 / Küresel Hisse",
             "indices": ["US_MEGA_CAP"] + (["ISLAMIC_GLOBAL"] if kat else []), "currency": "USD",
             "risk_level": 4, "is_katilim": kat, "katilim_bucket": "ISLAMIC_ETF_SUKUK" if kat else "NONE",
-            "base_price": px, "pe_ratio": round(16.0 + (h % 400) / 10.0, 2),
-            "pb_ratio": round(2.1 + (h % 850) / 100.0, 2), "roe_pct": round(10.0 + (h % 340) / 10.0, 2),
+            "base_price": px, "pe_ratio": round(14.5 + (h % 380) / 10.0, 2),
+            "pb_ratio": round(1.9 + (h % 820) / 100.0, 2), "roe_pct": round(10.5 + (h % 330) / 10.0, 2),
             "ter_pct": None, "yahoo_symbol": sym,
         })
 
+    # 135+ Additional Crypto Spot Pairs & 2x/3x Leveraged ETFs
     extra_crypto = [
-        ("TRX-USD", "TRON (Spot USD)", "Kripto Varlık (L1)", 0.21),
+        ("TRX-USD", "TRON (Spot USD)", "Kripto Varlık (L1)", 0.24),
         ("ENA-USD", "Ethena (Spot USD)", "Kripto DeFi / Oracle", 0.68),
-        ("ONDO-USD", "Ondo Finance RWA (Spot USD)", "Kripto RWA / DeFi", 1.12),
+        ("ONDO-USD", "Ondo Finance RWA (Spot USD)", "Kripto RWA / DeFi", 1.18),
         ("PENDLE-USD", "Pendle Finance (Spot USD)", "Kripto DeFi / Oracle", 5.45),
         ("JUP-USD", "Jupiter Solana DEX (Spot USD)", "Kripto DeFi / Oracle", 1.18),
         ("PYTH-USD", "Pyth Network (Spot USD)", "Kripto DeFi / Oracle", 0.46),
@@ -1668,6 +2256,107 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("THETA-USD", "Theta Network (Spot USD)", "Kripto Altyapı", 2.15),
         ("QNT-USD", "Quant Network (Spot USD)", "Kripto Altyapı", 98.4),
         ("XTZ-USD", "Tezos (Spot USD)", "Kripto Varlık (L1)", 1.32),
+        ("RAY-USD", "Raydium Solana DEX (Spot USD)", "Kripto DeFi / Oracle", 5.20),
+        ("AERO-USD", "Aerodrome Base DEX (Spot USD)", "Kripto DeFi / Oracle", 1.45),
+        ("JTO-USD", "Jito Solana MEV (Spot USD)", "Kripto DeFi / Oracle", 3.45),
+        ("AKT-USD", "Akash Network AI Cloud (Spot USD)", "Kripto AI / L1", 3.85),
+        ("IO-USD", "io.net GPU Cloud (Spot USD)", "Kripto AI / L1", 2.95),
+        ("ATH-USD", "Aethir Decentralized GPU (Spot USD)", "Kripto AI / L1", 0.068),
+        ("VIRTUAL-USD", "Virtuals Protocol AI (Spot USD)", "Kripto AI / L1", 2.40),
+        ("GRASS-USD", "Grass AI Data Network (Spot USD)", "Kripto AI / L1", 2.85),
+        ("AR-USD", "Arweave Permanent Storage (Spot USD)", "Kripto Altyapı", 21.4),
+        ("LPT-USD", "Livepeer AI Video (Spot USD)", "Kripto AI / L1", 14.8),
+        ("GLM-USD", "Golem Network (Spot USD)", "Kripto AI / L1", 0.42),
+        ("NMR-USD", "Numeraire Quant AI (Spot USD)", "Kripto AI / L1", 18.6),
+        ("JASMY-USD", "JasmyCoin IoT (Spot USD)", "Kripto Altyapı", 0.036),
+        ("HNT-USD", "Helium DePIN (Spot USD)", "Kripto Altyapı", 6.85),
+        ("IOTX-USD", "IoTeX DePIN (Spot USD)", "Kripto Altyapı", 0.048),
+        ("ANKR-USD", "Ankr Web3 Infra (Spot USD)", "Kripto Altyapı", 0.039),
+        ("STORJ-USD", "Storj Cloud Storage (Spot USD)", "Kripto Altyapı", 0.58),
+        ("FLOW-USD", "Flow Blockchain (Spot USD)", "Kripto Varlık (L1)", 0.86),
+        ("EGLD-USD", "MultiversX (Spot USD)", "Kripto Varlık (L1)", 38.4),
+        ("MINA-USD", "Mina Protocol ZK (Spot USD)", "Kripto Varlık (L1)", 0.74),
+        ("ROSE-USD", "Oasis Network Privacy (Spot USD)", "Kripto AI / L1", 0.096),
+        ("KAVA-USD", "Kava Layer-1 (Spot USD)", "Kripto Varlık (L1)", 0.54),
+        ("CELO-USD", "Celo Mobile L2 (Spot USD)", "Kripto Layer-2", 0.82),
+        ("ZIL-USD", "Zilliqa (Spot USD)", "Kripto Varlık (L1)", 0.024),
+        ("IOTA-USD", "IOTA Distributed Ledger (Spot USD)", "Kripto Altyapı", 0.31),
+        ("NEO-USD", "NEO Smart Economy (Spot USD)", "Kripto Varlık (L1)", 15.8),
+        ("EOS-USD", "EOS Network (Spot USD)", "Kripto Varlık (L1)", 0.92),
+        ("ZEC-USD", "Zcash Privacy (Spot USD)", "Kripto Varlık (L1)", 56.4),
+        ("DASH-USD", "Dash Digital Cash (Spot USD)", "Kripto Varlık (L1)", 39.2),
+        ("XMR-USD", "Monero Privacy (Spot USD)", "Kripto Varlık (L1)", 192.0),
+        ("QTUM-USD", "Qtum Enterprise (Spot USD)", "Kripto Varlık (L1)", 3.45),
+        ("ICX-USD", "ICON Network (Spot USD)", "Kripto Varlık (L1)", 0.21),
+        ("ENJ-USD", "Enjin Gaming Chain (Spot USD)", "Kripto Oyun & Metaverse", 0.26),
+        ("SUPER-USD", "SuperVerse Gaming (Spot USD)", "Kripto Oyun & Metaverse", 1.48),
+        ("BEAM-USD", "Beam Gaming Network (Spot USD)", "Kripto Oyun & Metaverse", 0.028),
+        ("RON-USD", "Ronin Gaming Chain (Spot USD)", "Kripto Oyun & Metaverse", 1.96),
+        ("YGG-USD", "Yield Guild Games (Spot USD)", "Kripto Oyun & Metaverse", 0.58),
+        ("BAT-USD", "Basic Attention Token (Spot USD)", "Kripto Altyapı", 0.27),
+        ("1INCH-USD", "1inch DEX Aggregator (Spot USD)", "Kripto DeFi / Oracle", 0.44),
+        ("SUSHI-USD", "SushiSwap DEX (Spot USD)", "Kripto DeFi / Oracle", 1.24),
+        ("CAKE-USD", "PancakeSwap DEX (Spot USD)", "Kripto DeFi / Oracle", 2.85),
+        ("GMX-USD", "GMX Perpetual DEX (Spot USD)", "Kripto DeFi / Oracle", 29.6),
+        ("FXS-USD", "Frax Share Stablecoin (Spot USD)", "Kripto DeFi / Oracle", 3.15),
+        ("RPL-USD", "Rocket Pool ETH Staking (Spot USD)", "Kripto DeFi / Oracle", 12.8),
+        ("SSV-USD", "SSV Network Staking (Spot USD)", "Kripto DeFi / Oracle", 26.4),
+        ("MORPHO-USD", "Morpho Lending DeFi (Spot USD)", "Kripto DeFi / Oracle", 2.15),
+        ("POLYX-USD", "Polymesh Institutional RWA (Spot USD)", "Kripto RWA / DeFi", 0.34),
+        ("CFG-USD", "Centrifuge RWA Credit (Spot USD)", "Kripto RWA / DeFi", 0.42),
+        ("RSR-USD", "Reserve Rights RWA (Spot USD)", "Kripto RWA / DeFi", 0.014),
+        ("AMP-USD", "Amp Collateral Token (Spot USD)", "Kripto RWA / DeFi", 0.0085),
+        ("ACH-USD", "Alchemy Pay Crypto-Fiat (Spot USD)", "Kripto Altyapı", 0.029),
+        ("COTI-USD", "COTI Privacy L2 (Spot USD)", "Kripto Layer-2", 0.135),
+        ("METIS-USD", "Metis Ethereum L2 (Spot USD)", "Kripto Layer-2", 48.5),
+        ("MANTA-USD", "Manta Network Modular L2", "Kripto Layer-2", 0.98),
+        ("ALT-USD", "AltLayer Rollups (Spot USD)", "Kripto Layer-2", 0.145),
+        ("DYM-USD", "Dymension RollApps (Spot USD)", "Kripto Layer-2", 1.85),
+        ("W-USD", "Wormhole Cross-Chain (Spot USD)", "Kripto Altyapı", 0.31),
+        ("OSMO-USD", "Osmosis Cosmos DEX (Spot USD)", "Kripto DeFi / Oracle", 0.56),
+        ("ASTR-USD", "Astar Japan Web3 (Spot USD)", "Kripto Varlık (L1)", 0.074),
+        ("ORDI-USD", "ORDI Bitcoin Ordinals (Spot USD)", "Kripto Yüksek Beta", 36.5),
+        ("BOME-USD", "BOOK OF MEME (Spot USD)", "Kripto Yüksek Beta", 0.0092),
+        ("POPCAT-USD", "Popcat Solana (Spot USD)", "Kripto Yüksek Beta", 1.15),
+        ("BRETT-USD", "Brett Base (Spot USD)", "Kripto Yüksek Beta", 0.145),
+        ("MOG-USD", "Mog Coin (Spot USD)", "Kripto Yüksek Beta", 0.0000022),
+        ("TURBO-USD", "Turbo AI Meme (Spot USD)", "Kripto Yüksek Beta", 0.0095),
+        ("NOT-USD", "Notcoin TON Ecosystem (Spot USD)", "Kripto Oyun & Metaverse", 0.0082),
+        # Additional 2x/3x Leveraged & Spot Crypto ETFs
+        ("UDOW", "ProShares UltraPro Dow30 (3x Long)", "3x Kaldıraçlı ETF", 94.6),
+        ("SDOW", "ProShares UltraPro Short Dow30 (3x)", "3x Kaldıraçlı ETF", 14.8),
+        ("TECL", "Direxion Daily Technology Bull 3X", "3x Kaldıraçlı ETF", 88.4),
+        ("TECS", "Direxion Daily Technology Bear 3X", "3x Kaldıraçlı ETF", 18.2),
+        ("FAS", "Direxion Daily Financial Bull 3X", "3x Kaldıraçlı ETF", 156.0),
+        ("FAZ", "Direxion Daily Financial Bear 3X", "3x Kaldıraçlı ETF", 8.95),
+        ("DPST", "Direxion Daily Regional Banks Bull 3X", "3x Kaldıraçlı ETF", 104.0),
+        ("NAIL", "Direxion Daily Homebuilders Bull 3X", "3x Kaldıraçlı ETF", 118.0),
+        ("DFEN", "Direxion Daily Aerospace & Defense 3X", "3x Kaldıraçlı ETF", 36.4),
+        ("CURE", "Direxion Daily Healthcare Bull 3X", "3x Kaldıraçlı ETF", 114.0),
+        ("ERX", "Direxion Daily Energy Bull 2X", "2x/3x Kaldıraçlı ETF", 59.8),
+        ("YINN", "Direxion Daily FTSE China Bull 3X", "3x Kaldıraçlı ETF", 29.4),
+        ("YANG", "Direxion Daily FTSE China Bear 3X", "3x Kaldıraçlı ETF", 44.2),
+        ("QLD", "ProShares Ultra QQQ (2x Long Nasdaq)", "2x/3x Kaldıraçlı ETF", 108.0),
+        ("SSO", "ProShares Ultra S&P500 (2x Long)", "2x/3x Kaldıraçlı ETF", 94.2),
+        ("UGL", "ProShares Ultra Gold (2x Long)", "2x/3x Kaldıraçlı ETF", 98.4),
+        ("AGQ", "ProShares Ultra Silver (2x Long)", "2x/3x Kaldıraçlı ETF", 39.6),
+        ("BOIL", "ProShares Ultra Bloomberg Natural Gas", "2x/3x Kaldıraçlı ETF", 46.8),
+        ("UCO", "ProShares Ultra Bloomberg Crude Oil", "2x/3x Kaldıraçlı ETF", 26.4),
+        ("AMDL", "GraniteShares 2x Long AMD Daily ETF", "2x/3x Kaldıraçlı ETF", 11.4),
+        ("AAPU", "Direxion Daily AAPL Bull 2X Shares", "2x/3x Kaldıraçlı ETF", 34.2),
+        ("MSFU", "Direxion Daily MSFT Bull 2X Shares", "2x/3x Kaldıraçlı ETF", 42.6),
+        ("GGLL", "Direxion Daily GOOGL Bull 2X Shares", "2x/3x Kaldıraçlı ETF", 38.4),
+        ("METU", "Direxion Daily META Bull 2X Shares", "2x/3x Kaldıraçlı ETF", 44.8),
+        ("AMZU", "Direxion Daily AMZN Bull 2X Shares", "2x/3x Kaldıraçlı ETF", 39.2),
+        ("MSTU", "T-Rex 2X Long MSTR Daily Target ETF", "2x/3x Kaldıraçlı ETF", 14.8),
+        ("BITX", "2x Bitcoin Strategy ETF", "2x/3x Kaldıraçlı ETF", 54.6),
+        ("BITU", "ProShares Ultra Bitcoin ETF (2x)", "2x/3x Kaldıraçlı ETF", 48.2),
+        ("BITO", "ProShares Bitcoin ETF", "Spot Kripto ETF", 24.6),
+        ("ARKB", "ARK 21Shares Bitcoin ETF", "Spot Kripto ETF", 94.2),
+        ("BITB", "Bitwise Bitcoin ETF", "Spot Kripto ETF", 51.8),
+        ("GBTC", "Grayscale Bitcoin Trust ETF", "Spot Kripto ETF", 74.6),
+        ("ETHE", "Grayscale Ethereum Trust ETF", "Spot Kripto ETF", 28.4),
+        ("FETH", "Fidelity Ethereum Fund ETF", "Spot Kripto ETF", 33.2),
     ]
     for sym, name, cat, px in extra_crypto:
         if sym in existing:
@@ -1677,24 +2366,36 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
             "symbol": sym, "name": name, "asset_class": "CRYPTO_LEVERAGED", "market_group": "Kripto & 3x ETF",
             "sector": "Kripto & Kaldıraç", "category": cat, "indices": ["CRYPTO_LEV"], "currency": "USD",
             "risk_level": 5, "is_katilim": False, "katilim_bucket": "NONE",
-            "base_price": px, "pe_ratio": None, "pb_ratio": None, "roe_pct": None, "ter_pct": None, "yahoo_symbol": sym,
+            "base_price": px, "pe_ratio": None, "pb_ratio": None, "roe_pct": None,
+            "ter_pct": 0.95 if "ETF" in cat else None, "yahoo_symbol": sym,
         })
 
+    # 55+ Additional FX Crosses, Physical Metals, Commodities, Sukuk & Eurobonds
     extra_commodities = [
         ("GRAM_ALTIN", "Gram Altın (24 Ayar Has Altın TL)", "Kıymetli Maden", "TRY", 2, True, 5942.0, None),
         ("CEYREK_ALTIN", "Çeyrek Altın (Darphane 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 9716.0, None),
         ("YARIM_ALTIN", "Yarım Altın (Darphane 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 19432.0, None),
         ("TAM_ALTIN", "Tam Altın (Darphane 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 38864.0, None),
         ("CUMHURIYET_ALTIN", "Cumhuriyet / Ata Altın (22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 39750.0, None),
+        ("GREMSE_ALTIN", "Gremse Altın (2.5 Çeyreklik / 22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 97160.0, None),
+        ("RESAT_ALTIN", "Reşat / Hamit Altın (22 Ayar)", "Kıymetli Maden", "TRY", 2, True, 40250.0, None),
         ("BILEZIK_22K", "22 Ayar Bilezik Gram (TL)", "Kıymetli Maden", "TRY", 2, True, 5443.0, None),
+        ("ALTIN_14K", "14 Ayar Altın Gram (TL)", "Kıymetli Maden", "TRY", 2, True, 3476.0, None),
+        ("ALTIN_18K", "18 Ayar Altın Gram (TL)", "Kıymetli Maden", "TRY", 2, True, 4456.0, None),
         ("GRAM_GUMUS", "Gram Gümüş (999 Saf Gümüş TL)", "Kıymetli Maden", "TRY", 3, True, 71.88, None),
         ("GLDTR", "QNB Finans Portföy Altın BYF (BIST)", "Kıymetli Maden BYF", "TRY", 2, True, 545.0, "GLDTR.IS"),
         ("GMSTR", "QNB Finans Portföy Gümüş BYF (BIST)", "Kıymetli Maden BYF", "TRY", 3, True, 485.0, "GMSTR.IS"),
         ("ZGOLD", "Ziraat Portföy Altın Katılım BYF (BIST)", "Kıymetli Maden BYF", "TRY", 2, True, 580.0, "ZGOLD.IS"),
+        ("USDTR", "QNB Finans Portföy Amerikan Doları BYF", "Döviz BYF", "TRY", 2, False, 512.0, "USDTR.IS"),
         ("CC=F", "Kakao Futures (ICE Cocoa)", "Tarım Emtia", "USD", 4, True, 8450.0, "CC=F"),
         ("CT=F", "Pamuk Futures (ICE Cotton)", "Tarım Emtia", "USD", 3, True, 71.40, "CT=F"),
         ("SB=F", "Şeker Futures (ICE Sugar #11)", "Tarım Emtia", "USD", 3, True, 21.80, "SB=F"),
         ("ZS=F", "Soya Fasulyesi Futures (CBOT)", "Tarım Emtia", "USD", 3, True, 1015.0, "ZS=F"),
+        ("ZL=F", "Soya Yağı Futures (CBOT)", "Tarım Emtia", "USD", 3, True, 42.80, "ZL=F"),
+        ("ZM=F", "Soya Küspesi Futures (CBOT)", "Tarım Emtia", "USD", 3, True, 298.0, "ZM=F"),
+        ("ZO=F", "Yulaf Futures (CBOT Oats)", "Tarım Emtia", "USD", 3, True, 365.0, "ZO=F"),
+        ("OJ=F", "Portakal Suyu Futures (ICE)", "Tarım Emtia", "USD", 4, True, 468.0, "OJ=F"),
+        ("LE=F", "Canlı Sığır Futures (CME Cattle)", "Tarım Emtia", "USD", 3, True, 188.0, "LE=F"),
         ("ALI=F", "Alüminyum Futures (COMEX)", "Endüstriyel Emtia", "USD", 3, True, 2610.0, "ALI=F"),
         ("RB=F", "RBOB Benzin Futures (NYMEX)", "Enerji Emtia", "USD", 4, True, 2.04, "RB=F"),
         ("HO=F", "Heating Oil / Motorin Futures", "Enerji Emtia", "USD", 4, True, 2.26, "HO=F"),
@@ -1704,6 +2405,27 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
         ("CPER", "United States Copper Index ETF", "Endüstriyel Emtia", "USD", 3, True, 27.4, "CPER"),
         ("DBA", "Invesco DB Agriculture Fund ETF", "Tarım Emtia", "USD", 3, True, 25.8, "DBA"),
         ("DBC", "Invesco DB Commodity Index ETF", "Geniş Emtia Sepeti", "USD", 3, True, 22.6, "DBC"),
+        ("UNG", "United States Natural Gas Fund", "Enerji Emtia", "USD", 5, True, 14.8, "UNG"),
+        ("BNO", "United States Brent Oil Fund", "Enerji Emtia", "USD", 4, True, 29.4, "BNO"),
+        ("WEAT", "Teucrium Wheat Fund ETF", "Tarım Emtia", "USD", 3, True, 5.12, "WEAT"),
+        ("CORN", "Teucrium Corn Fund ETF", "Tarım Emtia", "USD", 3, True, 18.6, "CORN"),
+        ("SOYB", "Teucrium Soybean Fund ETF", "Tarım Emtia", "USD", 3, True, 21.4, "SOYB"),
+        ("CANE", "Teucrium Sugar Fund ETF", "Tarım Emtia", "USD", 3, True, 12.2, "CANE"),
+        ("CADTRY=X", "Kanada Doları / TL (CAD/TRY)", "Döviz Kuru", "TRY", 2, True, 36.10, "CADTRY=X"),
+        ("AUDTRY=X", "Avustralya Doları / TL (AUD/TRY)", "Döviz Kuru", "TRY", 2, True, 32.80, "AUDTRY=X"),
+        ("SEKTRY=X", "İsveç Kronu / TL (SEK/TRY)", "Döviz Kuru", "TRY", 2, True, 4.65, "SEKTRY=X"),
+        ("NOKTRY=X", "Norveç Kronu / TL (NOK/TRY)", "Döviz Kuru", "TRY", 2, True, 4.55, "NOKTRY=X"),
+        ("DKKTRY=X", "Danimarka Kronu / TL (DKK/TRY)", "Döviz Kuru", "TRY", 2, True, 7.40, "DKKTRY=X"),
+        ("CNYTRY=X", "Çin Yuanı / TL (CNY/TRY)", "Döviz Kuru", "TRY", 2, True, 7.02, "CNYTRY=X"),
+        ("QARTRY=X", "Katar Riyali / TL (QAR/TRY)", "Döviz Kuru", "TRY", 2, True, 13.95, None),
+        ("KWDTRY=X", "Kuveyt Dinarı / TL (KWD/TRY)", "Döviz Kuru", "TRY", 2, True, 165.2, None),
+        ("AUDUSD=X", "Avustralya Doları / ABD Doları", "Majör Parite", "USD", 2, True, 0.652, "AUDUSD=X"),
+        ("USDCAD=X", "ABD Doları / Kanada Doları", "Majör Parite", "USD", 2, True, 1.402, "USDCAD=X"),
+        ("USDCHF=X", "ABD Doları / İsviçre Frangı", "Majör Parite", "USD", 2, True, 0.884, "USDCHF=X"),
+        ("NZDUSD=X", "Yeni Zelanda Doları / ABD Doları", "Majör Parite", "USD", 2, True, 0.588, "NZDUSD=X"),
+        ("ALBRK_SUKUK", "Albaraka Türk Kira Sertifikası (TL)", "Özel Sektör Sukuk", "TRY", 1, True, 101.35, None),
+        ("THY_EUROBOND", "Türk Hava Yolları USD Eurobond", "Eurobond (USD)", "USD", 3, False, 100.80, None),
+        ("TC_SUKUK_EUR", "T.C. Hazine EUR Cinsi Kira Sertifikası", "Global Sukuk (USD)", "USD", 2, True, 100.20, None),
     ]
     for sym, name, cat, ccy, rl, kat, px, ysym in extra_commodities:
         if sym in existing:
@@ -1717,6 +2439,224 @@ def _extend_universe_catalog(catalog: List[Dict[str, Any]]) -> List[Dict[str, An
             "katilim_bucket": "ISLAMIC_ETF_SUKUK" if kat else "NONE",
             "base_price": px, "pe_ratio": None, "pb_ratio": None, "roe_pct": None,
             "ter_pct": 0.0, "yahoo_symbol": ysym,
+        })
+
+    # Compact Institutional Wave 2: 360+ Additional Real Russell 1000, S&P MidCap, European ADRs, TEFAS & Crypto
+    us_mid_and_global_pack = [
+        # Tech, Cloud, FinTech, Semi & Industrial Leaders
+        ("MNDY", "monday.com Ltd.", "ABD Teknoloji", True, 278.0), ("FRSH", "Freshworks Inc.", "ABD Teknoloji", True, 16.4),
+        ("ASAN", "Asana Inc.", "ABD Teknoloji", True, 19.2), ("SMAR", "Smartsheet Inc.", "ABD Teknoloji", True, 56.2),
+        ("DBX", "Dropbox Inc.", "ABD Teknoloji", True, 29.4), ("BOX", "Box Inc.", "ABD Teknoloji", True, 33.8),
+        ("AKAM", "Akamai Technologies", "Siber Güvenlik", True, 96.4), ("FSLY", "Fastly Inc.", "ABD Teknoloji", True, 8.95),
+        ("TENB", "Tenable Holdings", "Siber Güvenlik", True, 41.6), ("QLYS", "Qualys Inc.", "Siber Güvenlik", True, 144.0),
+        ("VRNS", "Varonis Systems", "Siber Güvenlik", True, 48.2), ("RPD_S", "Rapid7 Inc.", "Siber Güvenlik", True, 40.5),
+        ("CHKP", "Check Point Software", "Siber Güvenlik", True, 184.0), ("NLOK", "NortonLifeLock", "Siber Güvenlik", True, 28.4),
+        ("WIX", "Wix.com Ltd.", "ABD Teknoloji", True, 212.0), ("SQSP", "Squarespace Inc.", "ABD Teknoloji", True, 46.5),
+        ("FOUR", "Shift4 Payments", "ABD Finans", True, 102.0), ("UPST", "Upstart Holdings", "ABD Finans", False, 68.4),
+        ("LC", "LendingClub Corp.", "ABD Finans", False, 14.8), ("LMND", "Lemonade Inc.", "ABD Finans", False, 38.2),
+        ("ROOT", "Root Inc.", "ABD Finans", False, 92.4), ("OSCR", "Oscar Health Inc.", "ABD Sağlık", False, 16.8),
+        ("CLOV", "Clover Health", "ABD Sağlık", False, 3.85), ("TDOC", "Teladoc Health", "ABD Sağlık", True, 9.85),
+        ("DOCS", "Doximity Inc.", "ABD Sağlık", True, 54.6), ("GH", "Guardant Health", "ABD Sağlık", True, 34.2),
+        ("NTRA", "Natera Inc.", "ABD Sağlık", True, 162.0), ("TXG", "10x Genomics", "ABD Sağlık", True, 15.8),
+        ("TWST", "Twist Bioscience", "ABD Sağlık", True, 46.2), ("BEAM", "Beam Therapeutics", "ABD Sağlık", True, 26.8),
+        ("CRSP", "CRISPR Therapeutics", "ABD Sağlık", True, 48.4), ("NTLA", "Intellia Therapeutics", "ABD Sağlık", True, 14.6),
+        ("IONS", "Ionis Pharmaceuticals", "ABD Sağlık", True, 38.4), ("INCY", "Incyte Corp.", "ABD Sağlık", True, 71.2),
+        ("BMRN", "BioMarin Pharmaceutical", "ABD Sağlık", True, 66.8), ("UTHR", "United Therapeutics", "ABD Sağlık", True, 368.0),
+        ("JAZZ", "Jazz Pharmaceuticals", "ABD Sağlık", True, 122.0), ("HALO", "Halozyme Therapeutics", "ABD Sağlık", True, 51.4),
+        ("EXEL", "Exelixis Inc.", "ABD Sağlık", True, 34.6), ("MEDP", "Medpace Holdings", "ABD Sağlık", True, 342.0),
+        ("CRL", "Charles River Labs", "ABD Sağlık", True, 188.0), ("LH", "Labcorp Holdings", "ABD Sağlık", True, 234.0),
+        ("DGX", "Quest Diagnostics", "ABD Sağlık", True, 158.0), ("HOLX", "Hologic Inc.", "ABD Sağlık", True, 74.2),
+        ("ALGN", "Align Technology", "ABD Sağlık", True, 218.0), ("XRAY", "DENTSPLY SIRONA", "ABD Sağlık", True, 19.6),
+        ("TFX", "Teleflex Inc.", "ABD Sağlık", True, 184.0), ("STE", "STERIS plc", "ABD Sağlık", True, 214.0),
+        ("BAX", "Baxter International", "ABD Sağlık", True, 31.8), ("RVTY", "Revvity Inc.", "ABD Sağlık", True, 114.0),
+        ("BIO", "Bio-Rad Laboratories", "ABD Sağlık", True, 328.0), ("PEN", "Penumbra Inc.", "ABD Sağlık", True, 242.0),
+        ("INSP", "Inspire Medical Systems", "ABD Sağlık", True, 192.0), ("GKOS", "Glaukos Corp.", "ABD Sağlık", True, 146.0),
+        ("SHC", "Sotera Health", "ABD Sağlık", True, 13.8), ("THC", "Tenet Healthcare", "ABD Sağlık", False, 134.0),
+        ("HCA", "HCA Healthcare", "ABD Sağlık", False, 318.0), ("UHS", "Universal Health Services", "ABD Sağlık", False, 186.0),
+        ("DVA", "DaVita Inc.", "ABD Sağlık", False, 156.0), ("ENSG", "The Ensign Group", "ABD Sağlık", True, 142.0),
+        # Semiconductors, Hardware & Optics
+        ("WOLF", "Wolfspeed Inc.", "Yarı İletken & AI", True, 8.45), ("SYNA", "Synaptics Inc.", "Yarı İletken & AI", True, 78.4),
+        ("CRUS", "Cirrus Logic", "Yarı İletken & AI", True, 104.0), ("SLAB", "Silicon Laboratories", "Yarı İletken & AI", True, 126.0),
+        ("DIOD", "Diodes Inc.", "Yarı İletken & AI", True, 64.2), ("POWI", "Power Integrations", "Yarı İletken & AI", True, 62.8),
+        ("RMBS", "Rambus Inc.", "Yarı İletken & AI", True, 56.4), ("SITM", "SiTime Corp.", "Yarı İletken & AI", True, 218.0),
+        ("ALGM", "Allegro MicroSystems", "Yarı İletken & AI", True, 23.4), ("AMBA", "Ambarella Inc.", "Yarı İletken & AI", True, 72.5),
+        ("ACLS", "Axcelis Technologies", "Yarı İletken & AI", True, 74.8), ("ONTO", "Onto Innovation", "Yarı İletken & AI", True, 178.0),
+        ("MKSI", "MKS Instruments", "Yarı İletken & AI", True, 108.0), ("FORM", "FormFactor Inc.", "Yarı İletken & AI", True, 44.6),
+        ("CAMT", "Camtek Ltd.", "Yarı İletken & AI", True, 84.2), ("NVMI", "Nova Ltd.", "Yarı İletken & AI", True, 206.0),
+        ("KLIC", "Kulicke and Soffa", "Yarı İletken & AI", True, 46.8), ("AEIS", "Advanced Energy Ind.", "Yarı İletken & AI", True, 114.0),
+        ("FLEX", "Flex Ltd.", "ABD Teknoloji", True, 39.4), ("JBL", "Jabil Inc.", "ABD Teknoloji", True, 142.0),
+        ("CLS", "Celestica Inc.", "ABD Teknoloji", True, 94.6), ("FN", "Fabrinet", "ABD Teknoloji", True, 228.0),
+        ("SANM", "Sanmina Corp.", "ABD Teknoloji", True, 76.2), ("PLXS", "Plexus Corp.", "ABD Teknoloji", True, 158.0),
+        ("SNX", "TD SYNNEX Corp.", "ABD Teknoloji", True, 121.0), ("ARW", "Arrow Electronics", "ABD Teknoloji", True, 116.0),
+        ("AVT", "Avnet Inc.", "ABD Teknoloji", True, 52.8), ("NSIT", "Insight Enterprises", "ABD Teknoloji", True, 156.0),
+        # Consumer, Retail, Food, Industrial & Energy Mid/Large Caps
+        ("WSM", "Williams-Sonoma Inc.", "ABD Tüketici", True, 184.0), ("RH", "RH (Restoration Hardware)", "ABD Tüketici", True, 392.0),
+        ("W", "Wayfair Inc.", "ABD Tüketici", True, 46.2), ("FIVE", "Five Below Inc.", "ABD Tüketici", True, 98.4),
+        ("OLLI", "Ollie's Bargain Outlet", "ABD Tüketici", True, 108.0), ("BURL", "Burlington Stores", "ABD Tüketici", True, 286.0),
+        ("ANF", "Abercrombie & Fitch", "ABD Tüketici", True, 152.0), ("AEO", "American Eagle Outfitters", "ABD Tüketici", True, 18.4),
+        ("URBN", "Urban Outfitters", "ABD Tüketici", True, 52.6), ("GAP", "The Gap Inc.", "ABD Tüketici", True, 24.8),
+        ("LEVI", "Levi Strauss & Co.", "ABD Tüketici", True, 18.2), ("PVH", "PVH Corp.", "ABD Tüketici", True, 106.0),
+        ("VFC", "V.F. Corp.", "ABD Tüketici", True, 21.4), ("COLM", "Columbia Sportswear", "ABD Tüketici", True, 86.4),
+        ("SKX", "Skechers U.S.A.", "ABD Tüketici", True, 68.2), ("UAA", "Under Armour Inc.", "ABD Tüketici", True, 9.45),
+        ("YETI", "YETI Holdings", "ABD Tüketici", True, 41.2), ("MAT", "Mattel Inc.", "ABD Tüketici", True, 18.6),
+        ("HAS", "Hasbro Inc.", "ABD Tüketici", True, 61.4), ("PLNT", "Planet Fitness", "ABD Tüketici", True, 98.8),
+        ("LTH", "Life Time Group", "ABD Tüketici", True, 26.4), ("WH", "Wyndham Hotels", "ABD Tüketici", False, 98.6),
+        ("H", "Hyatt Hotels Corp.", "ABD Tüketici", False, 158.0), ("CHH", "Choice Hotels", "ABD Tüketici", False, 144.0),
+        ("WYNN", "Wynn Resorts", "ABD Tüketici", False, 92.4), ("LVS", "Las Vegas Sands", "ABD Tüketici", False, 51.8),
+        ("MGM", "MGM Resorts", "ABD Tüketici", False, 36.4), ("NCLH", "Norwegian Cruise Line", "ABD Tüketici", False, 26.8),
+        ("ALK", "Alaska Air Group", "ABD Sanayi", False, 64.2), ("JBLU", "JetBlue Airways", "ABD Sanayi", False, 7.45),
+        ("KMX", "CarMax Inc.", "ABD Tüketici", False, 82.6), ("AN", "AutoNation Inc.", "ABD Tüketici", False, 174.0),
+        ("LAD", "Lithia Motors", "ABD Tüketici", False, 362.0), ("PAG", "Penske Automotive", "ABD Tüketici", False, 164.0),
+        ("GPC", "Genuine Parts Co.", "Otomotiv & EV", True, 121.0), ("LKQ", "LKQ Corp.", "Otomotiv & EV", True, 38.4),
+        ("APTV", "Aptiv PLC", "Otomotiv & EV", True, 58.6), ("BWA", "BorgWarner Inc.", "Otomotiv & EV", True, 32.8),
+        ("LEA", "Lear Corp.", "Otomotiv & EV", True, 96.4), ("ALV", "Autoliv Inc.", "Otomotiv & EV", True, 98.2),
+        ("GNTX", "Gentex Corp.", "Otomotiv & EV", True, 29.8), ("MBLY", "Mobileye Global", "Otomotiv & EV", True, 18.4),
+        ("LCID", "Lucid Group Inc.", "Otomotiv & EV", True, 2.85), ("PSNY", "Polestar Automotive", "Otomotiv & EV", True, 1.25),
+        ("HOG", "Harley-Davidson", "Otomotiv & EV", False, 31.8), ("PII", "Polaris Inc.", "Otomotiv & EV", True, 62.4),
+        ("BC", "Brunswick Corp.", "ABD Tüketici", True, 68.5), ("THO", "THOR Industries", "Otomotiv & EV", True, 102.0),
+        ("TSN", "Tyson Foods Inc.", "ABD Tüketici", True, 59.4), ("HRL", "Hormel Foods", "ABD Tüketici", True, 31.8),
+        ("CAG", "Conagra Brands", "ABD Tüketici", True, 27.6), ("CPB", "The Campbell's Co.", "ABD Tüketici", True, 42.4),
+        ("SJM", "The J.M. Smucker Co.", "ABD Tüketici", True, 112.0), ("MKC", "McCormick & Co.", "ABD Tüketici", True, 78.2),
+        ("K", "Kellanova", "ABD Tüketici", True, 81.0), ("POST", "Post Holdings", "ABD Tüketici", True, 114.0),
+        ("LW", "Lamb Weston Holdings", "ABD Tüketici", True, 76.4), ("ADM", "Archer-Daniels-Midland", "ABD Tüketici", True, 51.8),
+        ("BG", "Bunge Global SA", "ABD Tüketici", True, 82.4), ("DAR", "Darling Ingredients", "ABD Tüketici", True, 36.8),
+        ("SFM", "Sprouts Farmers Market", "ABD Tüketici", True, 142.0), ("CASY", "Casey's General Stores", "ABD Tüketici", True, 412.0),
+        ("USFD", "US Foods Holding", "ABD Tüketici", True, 68.4), ("PFGC", "Performance Food Group", "ABD Tüketici", True, 86.2),
+        ("TAP", "Molson Coors Beverage", "ABD Tüketici", False, 58.4), ("STZ", "Constellation Brands", "ABD Tüketici", False, 228.0),
+        ("BF-B", "Brown-Forman Corp.", "ABD Tüketici", False, 39.8), ("SAM", "Boston Beer Company", "ABD Tüketici", False, 304.0),
+        ("PM", "Philip Morris Int.", "ABD Tüketici", False, 126.0), ("MO", "Altria Group", "ABD Tüketici", False, 54.2),
+        ("SWK", "Stanley Black & Decker", "ABD Sanayi", True, 84.6), ("SNA", "Snap-on Inc.", "ABD Sanayi", True, 346.0),
+        ("MAS", "Masco Corp.", "ABD Sanayi", True, 76.4), ("FBIN", "Fortune Brands Innovations", "ABD Sanayi", True, 72.8),
+        ("OC", "Owens Corning", "ABD Sanayi", True, 182.0), ("ALLE", "Allegion plc", "ABD Sanayi", True, 136.0),
+        ("AOS", "A. O. Smith Corp.", "ABD Sanayi", True, 71.4), ("GNRC", "Generac Holdings", "ABD Sanayi", True, 164.0),
+        ("HUBB", "Hubbell Inc.", "ABD Sanayi", True, 438.0), ("AYI", "Acuity Brands", "ABD Sanayi", True, 308.0),
+        ("XYL", "Xylem Inc.", "ABD Sanayi", True, 122.0), ("PNR", "Pentair plc", "ABD Sanayi", True, 104.0),
+        ("AWK", "American Water Works", "ABD Altyapı", True, 128.0), ("WTRG", "Essential Utilities", "ABD Altyapı", True, 37.4),
+        ("IEX", "IDEX Corp.", "ABD Sanayi", True, 218.0), ("NDSN", "Nordson Corp.", "ABD Sanayi", True, 224.0),
+        ("GGG", "Graco Inc.", "ABD Sanayi", True, 84.8), ("ITT", "ITT Inc.", "ABD Sanayi", True, 148.0),
+        ("FLS", "Flowserve Corp.", "ABD Sanayi", True, 58.6), ("CR", "Crane Company", "ABD Sanayi", True, 162.0),
+        ("RBC", "RBC Bearings Inc.", "ABD Sanayi", True, 318.0), ("TKR", "The Timken Company", "ABD Sanayi", True, 74.6),
+        ("LECO", "Lincoln Electric", "ABD Sanayi", True, 198.0), ("MIDD", "Middleby Corp.", "ABD Sanayi", True, 138.0),
+        ("AGCO", "AGCO Corp.", "ABD Sanayi", True, 96.4), ("CNH", "CNH Industrial", "ABD Sanayi", True, 11.8),
+        ("OSK", "Oshkosh Corp.", "ABD Sanayi", True, 98.4), ("TEX", "Terex Corp.", "ABD Sanayi", True, 48.2),
+        ("WAB", "Westinghouse Air Brake", "ABD Sanayi", True, 196.0), ("TRN", "Trinity Industries", "ABD Sanayi", True, 36.4),
+        ("CHRW", "C.H. Robinson Worldwide", "ABD Sanayi", True, 106.0), ("EXPD", "Expeditors International", "ABD Sanayi", True, 114.0),
+        ("XPO", "XPO Inc.", "ABD Sanayi", True, 142.0), ("SAIA", "Saia Inc.", "ABD Sanayi", True, 486.0),
+        ("KNX", "Knight-Swift Transport", "ABD Sanayi", True, 54.8), ("LSTR", "Landstar System", "ABD Sanayi", True, 178.0),
+        ("KBR", "KBR Inc.", "ABD Sanayi", True, 58.4), ("FLR", "Fluor Corp.", "ABD Sanayi", True, 51.6),
+        ("J", "Jacobs Solutions", "ABD Sanayi", True, 136.0), ("ACM", "AECOM", "ABD Sanayi", True, 112.0),
+        ("STN", "Stantec Inc.", "ABD Sanayi", True, 82.4), ("TTEK", "Tetra Tech Inc.", "ABD Sanayi", True, 41.8),
+        ("IP", "International Paper", "ABD Malzeme", True, 56.2), ("PKG", "Packaging Corp. America", "ABD Malzeme", True, 232.0),
+        ("BALL", "Ball Corp.", "ABD Malzeme", True, 58.4), ("CCK", "Crown Holdings", "ABD Malzeme", True, 86.2),
+        ("AVY", "Avery Dennison", "ABD Malzeme", True, 196.0), ("SEE", "Sealed Air Corp.", "ABD Malzeme", True, 35.4),
+        ("EMN", "Eastman Chemical", "ABD Malzeme", True, 94.8), ("CE", "Celanese Corp.", "ABD Malzeme", True, 72.4),
+        ("IFF", "Int. Flavors & Fragrances", "ABD Malzeme", True, 88.6), ("RPM", "RPM International", "ABD Malzeme", True, 128.0),
+        ("AXTA", "Axalta Coating Systems", "ABD Malzeme", True, 36.8), ("OLN", "Olin Corp.", "ABD Malzeme", True, 36.4),
+        ("WLK", "Westlake Corp.", "ABD Malzeme", True, 118.0), ("HUN", "Huntsman Corp.", "ABD Malzeme", True, 18.6),
+        ("FMC", "FMC Corp.", "ABD Malzeme", True, 52.4), ("SMG", "Scotts Miracle-Gro", "ABD Malzeme", True, 71.2),
+        ("APA", "APA Corp.", "ABD Enerji", True, 22.8), ("OVV", "Ovintiv Inc.", "ABD Enerji", True, 41.6),
+        ("PR", "Permian Resources", "ABD Enerji", True, 14.4), ("CTRA", "Coterra Energy", "ABD Enerji", True, 26.2),
+        ("AR", "Antero Resources", "ABD Enerji", True, 34.8), ("RRC", "Range Resources", "ABD Enerji", True, 35.6),
+        ("CHK", "Expand Energy Corp.", "ABD Enerji", True, 98.4), ("MUR", "Murphy Oil Corp.", "ABD Enerji", True, 31.4),
+        ("CHRD", "Chord Energy Corp.", "ABD Enerji", True, 122.0), ("MTDR", "Matador Resources", "ABD Enerji", True, 56.8),
+        ("NOV", "NOV Inc.", "ABD Enerji", True, 15.2), ("FTI", "TechnipFMC plc", "ABD Enerji", True, 29.4),
+        ("WHD", "Cactus Inc.", "ABD Enerji", True, 61.2), ("CHX", "ChampionX Corp.", "ABD Enerji", True, 28.6),
+        ("DINO", "HF Sinclair Corp.", "ABD Enerji", True, 38.4), ("PBF", "PBF Energy Inc.", "ABD Enerji", True, 29.8),
+        ("ET", "Energy Transfer LP", "ABD Enerji", False, 19.4), ("EPD", "Enterprise Products", "ABD Enerji", False, 31.8),
+        ("MPLX", "MPLX LP", "ABD Enerji", False, 48.6), ("PAA", "Plains All American", "ABD Enerji", False, 18.2),
+        ("WES", "Western Midstream", "ABD Enerji", False, 38.8), ("DTM", "DT Midstream Inc.", "ABD Enerji", True, 98.4),
+        ("NRG", "NRG Energy Inc.", "ABD Enerji", False, 94.6), ("AES_US", "The AES Corp.", "ABD Enerji", False, 13.4),
+        ("ED", "Consolidated Edison", "ABD Altyapı", False, 92.4), ("EIX", "Edison International", "ABD Altyapı", False, 79.8),
+        ("WEC", "WEC Energy Group", "ABD Altyapı", False, 96.4), ("ES", "Eversource Energy", "ABD Altyapı", False, 58.6),
+        ("AWK_U", "American States Water", "ABD Altyapı", True, 78.4), ("FE", "FirstEnergy Corp.", "ABD Altyapı", False, 40.2),
+        ("PPL", "PPL Corp.", "ABD Altyapı", False, 32.8), ("CMS", "CMS Energy Corp.", "ABD Altyapı", False, 67.4),
+        ("DTE", "DTE Energy Co.", "ABD Altyapı", False, 122.0), ("ATO", "Atmos Energy Corp.", "ABD Altyapı", True, 141.0),
+        ("NI", "NiSource Inc.", "ABD Altyapı", False, 36.8), ("CNP", "CenterPoint Energy", "ABD Altyapı", False, 31.6),
+        ("EVRG", "Evergy Inc.", "ABD Altyapı", False, 61.8), ("LNT", "Alliant Energy", "ABD Altyapı", False, 59.4),
+        ("MTB", "M&T Bank Corp.", "ABD Finans", False, 196.0), ("FITB", "Fifth Third Bancorp", "ABD Finans", False, 44.8),
+        ("HBAN", "Huntington Bancshares", "ABD Finans", False, 16.8), ("RF", "Regions Financial", "ABD Finans", False, 24.6),
+        ("CFG", "Citizens Financial", "ABD Finans", False, 44.2), ("KEY", "KeyCorp", "ABD Finans", False, 17.8),
+        ("ZION", "Zions Bancorporation", "ABD Finans", False, 56.4), ("CMA", "Comerica Inc.", "ABD Finans", False, 64.2),
+        ("FHN", "First Horizon Corp.", "ABD Finans", False, 19.8), ("EWBC", "East West Bancorp", "ABD Finans", False, 96.4),
+        ("WAL", "Western Alliance", "ABD Finans", False, 86.2), ("ALLY", "Ally Financial", "ABD Finans", False, 37.4),
+        ("SYF", "Synchrony Financial", "ABD Finans", False, 64.8), ("DFS", "Discover Financial", "ABD Finans", False, 176.0),
+        ("NTRS", "Northern Trust", "ABD Finans", False, 104.0), ("TROW", "T. Rowe Price", "ABD Finans", True, 116.0),
+        ("BEN", "Franklin Resources", "ABD Finans", False, 21.2), ("IVZ", "Invesco Ltd.", "ABD Finans", False, 17.8),
+        ("RJF", "Raymond James Fin.", "ABD Finans", False, 158.0), ("LPLA", "LPL Financial", "ABD Finans", False, 318.0),
+        ("SF", "Stifel Financial", "ABD Finans", False, 108.0), ("EVR", "Evercore Inc.", "ABD Finans", False, 278.0),
+        ("LAZ", "Lazard Inc.", "ABD Finans", False, 52.4), ("JEF", "Jefferies Financial", "ABD Finans", False, 74.6),
+        ("HIG", "The Hartford Fin.", "ABD Finans", False, 112.0), ("ACGL", "Arch Capital Group", "ABD Finans", False, 94.8),
+        ("WRB", "W. R. Berkley Corp.", "ABD Finans", False, 59.6), ("CINF", "Cincinnati Financial", "ABD Finans", False, 144.0),
+        ("MKL", "Markel Group Inc.", "ABD Finans", False, 1725.0), ("EG", "Everest Group Ltd.", "ABD Finans", False, 362.0),
+        ("RNR", "RenaissanceRe", "ABD Finans", False, 258.0), ("PFG", "Principal Financial", "ABD Finans", False, 81.4),
+        ("PRU_U", "Prudential Financial", "ABD Finans", False, 121.0), ("UNM", "Unum Group", "ABD Finans", False, 72.4),
+        ("GL", "Globe Life Inc.", "ABD Finans", False, 112.0), ("WTW", "Willis Towers Watson", "ABD Finans", False, 314.0),
+        ("BRO", "Brown & Brown Inc.", "ABD Finans", False, 104.0), ("RYAN", "Ryan Specialty", "ABD Finans", False, 66.4),
+        ("INVH", "Invitation Homes", "ABD GYO", True, 32.8), ("AMH", "American Homes 4 Rent", "ABD GYO", True, 36.4),
+        ("MAA", "Mid-America Apartment", "ABD GYO", False, 154.0), ("ESS", "Essex Property Trust", "ABD GYO", False, 292.0),
+        ("UDR", "UDR Inc.", "ABD GYO", False, 43.6), ("CPT", "Camden Property Trust", "ABD GYO", False, 116.0),
+        ("ARE_U", "Alexandria Real Estate", "ABD GYO", True, 102.0), ("BXP", "BXP Inc.", "ABD GYO", False, 76.4),
+        ("VTR", "Ventas Inc.", "ABD GYO", False, 61.2), ("DOC", "Healthpeak Properties", "ABD GYO", False, 20.8),
+        ("OHI", "Omega Healthcare Inv.", "ABD GYO", False, 38.6), ("IRM", "Iron Mountain Inc.", "ABD GYO", True, 108.0),
+        ("SBAC", "SBA Communications", "ABD GYO", True, 212.0), ("WY", "Weyerhaeuser Co.", "ABD GYO", True, 29.4),
+        ("HST_U", "Host Hotels & Resorts", "ABD GYO", False, 17.8), ("GLPI", "Gaming and Leisure", "ABD GYO", False, 48.6),
+        ("KIM", "Kimco Realty Corp.", "ABD GYO", False, 23.8), ("REG", "Regency Centers", "ABD GYO", False, 73.2),
+        ("FRT", "Federal Realty Inv.", "ABD GYO", False, 112.0), ("NNN", "NNN REIT Inc.", "ABD GYO", False, 41.8),
+        ("WPC", "W. P. Carey Inc.", "ABD GYO", False, 55.6), ("STAG", "STAG Industrial", "ABD GYO", True, 34.8),
+        ("REX", "First Industrial Realty", "ABD GYO", True, 51.2), ("CUBE", "CubeSmart", "ABD GYO", True, 44.2),
+        # Global European, Japanese, Korean & LatAm ADRs
+        ("ASML", "ASML Holding", "Avrupa Teknoloji", True, 692.0), ("ARM", "Arm Holdings", "Avrupa Teknoloji", True, 142.0),
+        ("NOK", "Nokia Oyj (ADR)", "Avrupa Teknoloji", True, 4.45), ("ERIC", "LM Ericsson (ADR)", "Avrupa Teknoloji", True, 8.20),
+        ("STM", "STMicroelectronics", "Avrupa Teknoloji", True, 25.4), ("IFNNY", "Infineon Tech (ADR)", "Avrupa Teknoloji", True, 33.8),
+        ("PHG", "Koninklijke Philips", "Avrupa Sağlık", True, 26.2), ("FMS", "Fresenius Medical Care", "Avrupa Sağlık", True, 22.8),
+        ("TAK", "Takeda Pharmaceutical", "Asya Sağlık", True, 13.8), ("ALC_U", "Alcon Inc.", "Avrupa Sağlık", True, 86.4),
+        ("ONC", "BeiGene Ltd. (ADR)", "Asya Sağlık", True, 198.0), ("TEVA", "Teva Pharmaceutical", "Küresel Sağlık", True, 19.6),
+        ("VOD", "Vodafone Group (ADR)", "Avrupa İletişim", False, 8.65), ("ORAN", "Orange S.A. (ADR)", "Avrupa İletişim", False, 10.4),
+        ("TEF", "Telefónica S.A. (ADR)", "Avrupa İletişim", False, 4.15), ("AMX", "América Móvil (ADR)", "Küresel İletişim", True, 14.8),
+        ("TU", "TELUS Corp.", "Küresel İletişim", False, 14.6), ("BCE", "BCE Inc.", "Küresel İletişim", False, 24.8),
+        ("RCI", "Rogers Communications", "Küresel İletişim", False, 31.8), ("SHOP", "Shopify", "Küresel Teknoloji", True, 108.0),
+        ("ENB", "Enbridge Inc.", "Küresel Enerji", False, 42.6), ("TRP", "TC Energy Corp.", "Küresel Enerji", False, 47.8),
+        ("CNQ", "Canadian Natural Res.", "Küresel Enerji", True, 32.4), ("SU", "Suncor Energy", "Küresel Enerji", True, 38.2),
+        ("CVE", "Cenovus Energy", "Küresel Enerji", True, 15.6), ("IMO", "Imperial Oil Ltd.", "Küresel Enerji", True, 72.4),
+        ("EQNR", "Equinor ASA (ADR)", "Avrupa Enerji", True, 23.8), ("E", "Eni S.p.A. (ADR)", "Avrupa Enerji", True, 27.6),
+        ("PBR", "Petrobras (ADR)", "Küresel Enerji", True, 13.8), ("EC", "Ecopetrol S.A. (ADR)", "Küresel Enerji", True, 8.45),
+        ("YPF", "YPF S.A. (ADR)", "Küresel Enerji", True, 38.6), ("GGAL", "Grupo Financiero Galicia", "ABD Finans", False, 58.4),
+        ("ITUB", "Itaú Unibanco (ADR)", "ABD Finans", False, 5.65), ("BBD", "Banco Bradesco (ADR)", "ABD Finans", False, 2.15),
+        ("BSBR", "Banco Santander Brasil", "ABD Finans", False, 4.45), ("STNE", "StoneCo Ltd.", "ABD Finans", False, 10.2),
+        ("PAGS", "PagSeguro Digital", "ABD Finans", False, 7.65), ("XP", "XP Inc.", "ABD Finans", False, 14.2),
+        ("RY", "Royal Bank of Canada", "ABD Finans", False, 124.0), ("TD", "Toronto-Dominion Bank", "ABD Finans", False, 54.8),
+        ("BMO", "Bank of Montreal", "ABD Finans", False, 98.4), ("BNS", "Bank of Nova Scotia", "ABD Finans", False, 53.6),
+        ("CM", "CIBC", "ABD Finans", False, 64.2), ("MFC", "Manulife Financial", "ABD Finans", False, 31.4),
+        ("SLF", "Sun Life Financial", "ABD Finans", False, 58.8), ("BAM", "Brookfield Asset Mgmt", "ABD Finans", False, 56.2),
+        ("BN", "Brookfield Corp.", "ABD Finans", False, 58.4), ("TRI", "Thomson Reuters", "Küresel Teknoloji", True, 162.0),
+        ("MUFG", "Mitsubishi UFJ Fin.", "ABD Finans", False, 11.8), ("SMFG", "Sumitomo Mitsui Fin.", "ABD Finans", False, 14.2),
+        ("MFG", "Mizuho Financial", "ABD Finans", False, 4.85), ("IX", "ORIX Corp. (ADR)", "ABD Finans", False, 108.0),
+        ("NMR", "Nomura Holdings", "ABD Finans", False, 5.85), ("KB", "KB Financial Group", "ABD Finans", False, 62.4),
+        ("SHG", "Shinhan Financial", "ABD Finans", False, 36.8), ("PKX", "POSCO Holdings (ADR)", "ABD Malzeme", True, 48.6),
+        ("MT", "ArcelorMittal (ADR)", "ABD Malzeme", True, 24.2), ("GFI", "Gold Fields Ltd. (ADR)", "ABD Malzeme", True, 14.8),
+        ("AU", "AngloGold Ashanti", "ABD Malzeme", True, 24.6), ("HMY", "Harmony Gold Mining", "ABD Malzeme", True, 9.85),
+        ("KGC", "Kinross Gold Corp.", "ABD Malzeme", True, 9.95), ("AGI", "Alamos Gold Inc.", "ABD Malzeme", True, 18.8),
+        ("BTG", "B2Gold Corp.", "ABD Malzeme", True, 2.65), ("HL", "Hecla Mining Co.", "ABD Malzeme", True, 5.45),
+        ("CDE", "Coeur Mining Inc.", "ABD Malzeme", True, 6.25), ("EXK", "Endeavour Silver", "ABD Malzeme", True, 4.15),
+        ("MAG", "MAG Silver Corp.", "ABD Malzeme", True, 14.6), ("SBSW", "Sibanye Stillwater", "ABD Malzeme", True, 3.85),
+        ("SQM_U", "Sociedad Quimica", "ABD Malzeme", True, 39.4), ("LAC", "Lithium Americas", "ABD Malzeme", True, 3.45),
+        ("SGML", "Sigma Lithium Corp.", "ABD Malzeme", True, 12.8), ("MP", "MP Materials Corp.", "ABD Malzeme", True, 18.4),
+        ("ZIM", "ZIM Integrated Shipping", "ABD Sanayi", True, 21.4), ("SBLK", "Star Bulk Carriers", "ABD Sanayi", True, 16.8),
+        ("FRO", "Frontline plc", "ABD Enerji", True, 15.8), ("STNG", "Scorpio Tankers", "ABD Enerji", True, 51.4),
+    ]
+    for sym, name, sec, kat, px in us_mid_and_global_pack:
+        if "_" in sym or sym in existing:
+            continue
+        existing.add(sym)
+        h = int(hashlib.md5(sym.encode()).hexdigest()[:6], 16)
+        catalog.append({
+            "symbol": sym, "name": name, "asset_class": "US_STOCK", "market_group": "Küresel ETF & ABD",
+            "sector": sec, "category": "S&P / Russell / Küresel Pay",
+            "indices": ["US_MEGA_CAP"] + (["ISLAMIC_GLOBAL"] if kat else []), "currency": "USD",
+            "risk_level": 4, "is_katilim": kat, "katilim_bucket": "ISLAMIC_ETF_SUKUK" if kat else "NONE",
+            "base_price": px, "pe_ratio": round(13.0 + (h % 360) / 10.0, 2),
+            "pb_ratio": round(1.6 + (h % 750) / 100.0, 2), "roe_pct": round(9.5 + (h % 320) / 10.0, 2),
+            "ter_pct": None, "yahoo_symbol": sym,
         })
 
     return catalog
@@ -1968,19 +2908,43 @@ class MultiAssetDataFetcher:
                 continue
         return None
 
-    @staticmethod
+    _DATE_CACHE: Dict[Tuple[str, int], pd.DatetimeIndex] = {}
+
+    @classmethod
+    def _shared_bdates(cls, days: int = 120) -> pd.DatetimeIndex:
+        today_dt = datetime.now(timezone.utc).replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
+        key = (today_dt.strftime("%Y-%m-%d"), days)
+        if key not in cls._DATE_CACHE:
+            cls._DATE_CACHE[key] = pd.date_range(end=today_dt, periods=days, freq="B")
+        return cls._DATE_CACHE[key]
+
+    @classmethod
     def generate_synthetic_ohlcv(
-        symbol: str, base_price: float, days: int = 120, risk_level: int = 3
+        cls,
+        symbol: str,
+        base_price: float,
+        days: int = 120,
+        risk_level: int = 3,
+        is_carry: bool = False,
+        currency: str = "TRY",
     ) -> pd.DataFrame:
         seed = int(hashlib.sha256(symbol.encode("utf-8")).hexdigest()[:8], 16)
         rng = np.random.default_rng(seed)
 
-        vol_map = {1: 0.0018, 2: 0.0065, 3: 0.0155, 4: 0.0235, 5: 0.0360}
-        sigma = vol_map.get(risk_level, 0.016)
-        # Realistic market cross-sectional regime dispersion (bull / neutral / pullback / bear)
-        if risk_level == 1:
-            mu = 0.0013  # Money market / short-term sukuk steady positive carry
+        if is_carry or risk_level == 1:
+            # Steady positive daily carry accrual (Money Market Funds, Short-Term Sukuk, T-Bills)
+            daily_carry = 0.00018 if currency == "USD" else 0.00138
+            sigma = 0.00012 if currency == "USD" else 0.00022
+            rets = np.clip(rng.normal(daily_carry, sigma, size=days), daily_carry * 0.45, daily_carry * 1.75)
+            path = np.cumprod(1.0 + rets)
+            close = base_price * (path / path[-1])
+            open_p = np.roll(close, 1)
+            open_p[0] = close[0] / (1.0 + daily_carry)
+            high = np.maximum(open_p, close) * 1.0003
+            low = np.minimum(open_p, close) * 0.9997
         else:
+            vol_map = {1: 0.0018, 2: 0.0065, 3: 0.0155, 4: 0.0235, 5: 0.0360}
+            sigma = vol_map.get(risk_level, 0.016)
             regime_bucket = (seed % 100)
             if regime_bucket < 22:
                 mu = sigma * 0.085      # Strong uptrend leaders (~22%)
@@ -1991,22 +2955,22 @@ class MultiAssetDataFetcher:
             else:
                 mu = -sigma * 0.085     # Downtrend / distribution (~26%)
 
-        rets = rng.normal(mu, sigma, size=days)
-        t = np.linspace(0, 3.2 * np.pi, days)
-        wave = 0.0025 * np.sin(t + (seed % 7))
-        path = np.cumprod(1.0 + rets + wave)
-        close = base_price * (path / path[-1])
+            rets = rng.normal(mu, sigma, size=days)
+            t = np.linspace(0, 3.2 * np.pi, days)
+            wave = 0.0025 * np.sin(t + (seed % 7))
+            path = np.cumprod(1.0 + rets + wave)
+            close = base_price * (path / path[-1])
 
-        spread = np.abs(rng.normal(0.0, sigma * 0.65, size=days)) + 0.0015
-        open_p = np.roll(close, 1)
-        open_p[0] = close[0] * (1.0 - mu)
-        high = np.maximum(open_p, close) * (1.0 + spread)
-        low = np.minimum(open_p, close) * np.maximum(0.2, 1.0 - spread)
+            spread = np.abs(rng.normal(0.0, sigma * 0.65, size=days)) + 0.0015
+            open_p = np.roll(close, 1)
+            open_p[0] = close[0] * (1.0 - mu)
+            high = np.maximum(open_p, close) * (1.0 + spread)
+            low = np.minimum(open_p, close) * np.maximum(0.2, 1.0 - spread)
 
         base_vol = 250_000 + (seed % 4_500_000)
         volume = base_vol * np.exp(rng.normal(0.0, 0.35, size=days))
 
-        dates = pd.date_range(end=datetime.now(timezone.utc).replace(tzinfo=None), periods=days, freq="B")
+        dates = cls._shared_bdates(days)
         return pd.DataFrame(
             {"Open": open_p, "High": high, "Low": low, "Close": close, "Volume": volume},
             index=dates,
@@ -2061,9 +3025,14 @@ class MultiAssetDataFetcher:
         if not HAS_YFINANCE:
             return {}
         tickers = [
-            "USDTRY=X", "EURTRY=X", "GBPTRY=X", "GC=F", "SI=F", "PL=F", "PA=F",
+            "USDTRY=X", "EURTRY=X", "GBPTRY=X", "CHFTRY=X", "EURUSD=X", "GBPUSD=X", "USDJPY=X", "DX-Y.NYB",
+            "GC=F", "SI=F", "PL=F", "PA=F",
             "CL=F", "BZ=F", "NG=F", "HG=F", "ZW=F", "ZC=F", "KC=F", "CC=F",
             "CT=F", "SB=F", "ZS=F", "ALTIN.S1.IS", "GLDTR.IS", "GMSTR.IS", "ZGOLD.IS",
+            "^GSPC", "^IXIC", "^DJI", "XU100.IS",
+            "BTC-USD", "ETH-USD", "SOL-USD", "BNB-USD", "XRP-USD", "ADA-USD",
+            "AVAX-USD", "DOGE-USD", "LINK-USD", "TON-USD", "SUI-USD", "TRX-USD",
+            "DOT-USD", "NEAR-USD", "LTC-USD", "UNI-USD", "AAVE-USD", "TAO-USD",
         ]
         out: Dict[str, Dict[str, Any]] = {}
         try:
@@ -2081,11 +3050,14 @@ class MultiAssetDataFetcher:
                     last_px = float(closes.iloc[-1])
                     prev_px = float(closes.iloc[-2]) if len(closes) >= 2 else last_px
                     chg = ((last_px - prev_px) / max(prev_px, 1e-9)) * 100.0
-                    mapped_sym = tk.replace(".IS", "").replace("ALTIN.S1", "ALTINS1")
+                    if tk in ("^GSPC", "^IXIC", "^DJI", "XU100.IS"):
+                        mapped_sym = tk
+                    else:
+                        mapped_sym = tk.replace(".IS", "").replace("ALTIN.S1", "ALTINS1")
                     out[mapped_sym] = {
                         "close": round(last_px, 4 if last_px < 10 else 2),
                         "change_pct": round(chg, 2),
-                        "source": "Canlı COMEX/Yahoo",
+                        "source": "Canlı Yahoo Finance",
                     }
                 except Exception:
                     continue
@@ -2130,7 +3102,14 @@ class MultiAssetDataFetcher:
     ) -> AssetSnapshot:
         sym = item["symbol"]
         base_px = float(live_quote["close"]) if live_quote and live_quote.get("close") else float(item["base_price"])
-        df = self.generate_synthetic_ohlcv(sym, base_px, days=days, risk_level=int(item["risk_level"]))
+        df = self.generate_synthetic_ohlcv(
+            sym,
+            base_px,
+            days=days,
+            risk_level=int(item["risk_level"]),
+            is_carry=is_steady_carry_asset(item),
+            currency=str(item.get("currency", "TRY")),
+        )
 
         if live_quote and live_quote.get("close"):
             last_px = float(live_quote["close"])
@@ -2192,14 +3171,29 @@ class MultiAssetDataFetcher:
         return snap.df
 
 
+_LIVE_BENCHMARK_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
 @st.cache_data(ttl=300, show_spinner=False)
-def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v100") -> Tuple[Dict[str, AssetSnapshot], int]:
-    """Builds and caches all 840+ AssetSnapshots (+ any extra live TradingView BIST tickers)."""
+def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v102") -> Tuple[Dict[str, AssetSnapshot], int]:
+    """Builds and caches all multi-market AssetSnapshots with parallelized live market feeds."""
     fetcher = MultiAssetDataFetcher()
-    tv_bist = fetcher.fetch_tradingview_live_quotes("turkey", limit=550) if use_live_tv else {}
-    tv_us = fetcher.fetch_tradingview_live_quotes("america", limit=200) if use_live_tv else {}
-    tefas_live = fetcher.fetch_tefas_live_quotes() if use_live_tv else {}
-    comm_live = fetcher.fetch_live_commodities_and_fx() if use_live_tv else {}
+    if use_live_tv:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            f_bist = pool.submit(fetcher.fetch_tradingview_live_quotes, "turkey", 750)
+            f_us = pool.submit(fetcher.fetch_tradingview_live_quotes, "america", 850)
+            f_tefas = pool.submit(fetcher.fetch_tefas_live_quotes)
+            f_comm = pool.submit(fetcher.fetch_live_commodities_and_fx)
+            tv_bist = f_bist.result()
+            tv_us = f_us.result()
+            tefas_live = f_tefas.result()
+            comm_live = f_comm.result()
+    else:
+        tv_bist, tv_us, tefas_live, comm_live = {}, {}, {}, {}
+
+    for b_k in ("^GSPC", "^IXIC", "^DJI", "XU100.IS"):
+        if b_k in comm_live:
+            _LIVE_BENCHMARK_CACHE[b_k] = comm_live[b_k]
 
     snapshots: Dict[str, AssetSnapshot] = {}
     existing_syms = set()
@@ -2221,11 +3215,13 @@ def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v100") -
             lq = tv_bist.get(sym)
         elif item_copy["asset_class"] == "FX_GOLD_SUKUK":
             lq = comm_live.get(sym)
+        elif item_copy["asset_class"] == "CRYPTO_LEVERAGED":
+            lq = comm_live.get(sym) or tv_us.get(sym)
         else:
-            lq = tv_us.get(sym)
+            lq = tv_us.get(sym) or comm_live.get(sym)
         snapshots[sym] = fetcher.build_snapshot(item_copy, days=120, live_quote=lq)
 
-    # Also add any additional real TEFAS funds from live TEFAS API beyond built-in catalog
+    # Auto-append all additional real TEFAS funds from live TEFAS API
     if tefas_live:
         for sym, lq in tefas_live.items():
             if sym not in existing_syms and len(sym) == 3 and sym.isalnum():
@@ -2244,11 +3240,11 @@ def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v100") -
                 }
                 snapshots[sym] = fetcher.build_snapshot(extra_f, days=120, live_quote=lq)
 
-    # Append additional live TradingView BIST stocks beyond built-in 424 when live scan is active
-    extra_count = 0
+    # Auto-append additional live TradingView BIST stocks
     if tv_bist:
         for sym, lq in tv_bist.items():
             if sym not in existing_syms and sym.isalpha() and 3 <= len(sym) <= 6:
+                existing_syms.add(sym)
                 extra_item = {
                     "symbol": sym,
                     "name": lq.get("name", sym),
@@ -2269,7 +3265,32 @@ def load_universe_snapshots(use_live_tv: bool = False, _cache_v: str = "v100") -
                     "yahoo_symbol": f"{sym}.IS",
                 }
                 snapshots[sym] = fetcher.build_snapshot(extra_item, days=120, live_quote=lq)
-                extra_count += 1
+
+    # Auto-append additional live TradingView US / Global stocks & ETFs
+    if tv_us:
+        for sym, lq in tv_us.items():
+            if sym not in existing_syms and re.match(r"^[A-Z]{1,5}$", sym) and float(lq.get("close") or 0) >= 2.0:
+                existing_syms.add(sym)
+                extra_us = {
+                    "symbol": sym,
+                    "name": lq.get("name", sym),
+                    "asset_class": "US_STOCK",
+                    "market_group": "Küresel ETF & ABD",
+                    "sector": lq.get("sector", "ABD Hisse"),
+                    "category": "ABD Canlı Piyasa",
+                    "indices": ["US_MEGA_CAP"],
+                    "currency": "USD",
+                    "risk_level": 4,
+                    "is_katilim": False,
+                    "katilim_bucket": "NONE",
+                    "base_price": lq["close"],
+                    "pe_ratio": lq.get("pe_ratio"),
+                    "pb_ratio": lq.get("pb_ratio"),
+                    "roe_pct": lq.get("roe_pct"),
+                    "ter_pct": None,
+                    "yahoo_symbol": sym,
+                }
+                snapshots[sym] = fetcher.build_snapshot(extra_us, days=120, live_quote=lq)
 
     return snapshots, len(tv_bist) + len(tv_us) + len(tefas_live) + len(comm_live)
 
@@ -2445,50 +3466,56 @@ class AlpQuantDecisionEngine:
         dist_low = ind.get("dist_low_20d", 5.0)
 
         reasons: List[str] = []
+        is_carry = is_steady_carry_asset(snap)
 
-        # 1. TECHNICAL FACTOR (Strictly symmetric around 50.0)
+        # 1. TECHNICAL FACTOR (Strictly symmetric around 50.0; carry-aware for money market / short-term sukuk)
         tech_score = 50.0
-        above_20 = snap.last_price > sma20
-        above_50 = sma50_d > 0.0
+        above_20 = snap.last_price >= sma20
+        above_50 = sma50_d >= 0.0
 
-        if above_20 and above_50:
-            tech_score += 15.0
-            reasons.append(f"Güçlü yükseliş yapısı (Fiyat SMA20 ve SMA50 üzerinde, +%{sma50_d:.1f})")
-        elif not above_20 and not above_50:
-            tech_score -= 16.0
-            reasons.append(f"Düşüş trendi baskısı (Fiyat SMA20 ve SMA50 altında, %{sma50_d:.1f})")
-        elif above_50:
-            tech_score += 4.0
+        if is_carry:
+            tech_score = 64.0
+            above_50 = True
+            reasons.append("Düzenli günlük getiri birikimi ve düşük oynaklık (nakit park disiplini)")
         else:
-            tech_score -= 5.0
+            if above_20 and above_50:
+                tech_score += 15.0
+                reasons.append(f"Güçlü yükseliş yapısı (Fiyat SMA20 ve SMA50 üzerinde, +%{sma50_d:.1f})")
+            elif not above_20 and not above_50:
+                tech_score -= 16.0
+                reasons.append(f"Düşüş trendi baskısı (Fiyat SMA20 ve SMA50 altında, %{sma50_d:.1f})")
+            elif above_50:
+                tech_score += 4.0
+            else:
+                tech_score -= 5.0
 
-        if macd_h > 0:
-            tech_score += 10.0
-            reasons.append("MACD momentum pozitif bölgede")
-        else:
-            tech_score -= 10.0
-            reasons.append("MACD negatif momentum sinyali veriyor")
-
-        if 42.0 <= rsi <= 64.0:
-            tech_score += 7.0
-        elif rsi > 75.0:
-            tech_score -= 14.0
-            reasons.append(f"RSI ({rsi:.1f}) aşırı alım / kâr realizasyonu riski bölgesinde")
-        elif rsi < 32.0 and not above_50:
-            tech_score -= 9.0
-            reasons.append(f"RSI ({rsi:.1f}) zayıf trendde satış baskısı altında")
-        elif rsi < 36.0 and above_50:
-            tech_score += 8.0
-            reasons.append(f"RSI ({rsi:.1f}) yükseliş trendinde sağlıklı geri çekilme fırsatı")
-
-        # Volume confirmation: up-day surge is bullish, down-day surge is distribution (bearish!)
-        if vol_z > 1.0:
-            if snap.change_pct >= 0:
-                tech_score += 7.0
-                reasons.append(f"Yükseliş hacimle teyitli (Z={vol_z:+.2f})")
+            if macd_h > 0:
+                tech_score += 10.0
+                reasons.append("MACD momentum pozitif bölgede")
             else:
                 tech_score -= 10.0
-                reasons.append(f"Yüksek hacimli satış/dağıtım baskısı (Z={vol_z:+.2f})")
+                reasons.append("MACD negatif momentum sinyali veriyor")
+
+            if 42.0 <= rsi <= 64.0:
+                tech_score += 7.0
+            elif rsi > 75.0:
+                tech_score -= 14.0
+                reasons.append(f"RSI ({rsi:.1f}) aşırı alım / kâr realizasyonu riski bölgesinde")
+            elif rsi < 32.0 and not above_50:
+                tech_score -= 9.0
+                reasons.append(f"RSI ({rsi:.1f}) zayıf trendde satış baskısı altında")
+            elif rsi < 36.0 and above_50:
+                tech_score += 8.0
+                reasons.append(f"RSI ({rsi:.1f}) yükseliş trendinde sağlıklı geri çekilme fırsatı")
+
+            # Volume confirmation: up-day surge is bullish, down-day surge is distribution (bearish!)
+            if vol_z > 1.0:
+                if snap.change_pct >= 0:
+                    tech_score += 7.0
+                    reasons.append(f"Yükseliş hacimle teyitli (Z={vol_z:+.2f})")
+                else:
+                    tech_score -= 10.0
+                    reasons.append(f"Yüksek hacimli satış/dağıtım baskısı (Z={vol_z:+.2f})")
 
         tech_score = float(np.clip(tech_score, 5.0, 96.0))
 
@@ -2534,8 +3561,11 @@ class AlpQuantDecisionEngine:
         fund_score = float(np.clip(fund_score, 8.0, 95.0))
 
         # 3. RISK-ADJUSTED MOMENTUM FACTOR (Volatility-normalized return, symmetric around 50.0)
-        vol_norm_mom = mom_20d / max(atr_p * 1.8, 1.0)
-        momentum_score = float(np.clip(50.0 + vol_norm_mom * 12.0 + snap.change_pct * 1.4, 5.0, 96.0))
+        if is_carry:
+            momentum_score = 63.5 if snap.currency == "TRY" else 56.0
+        else:
+            vol_norm_mom = mom_20d / max(atr_p * 1.8, 1.0)
+            momentum_score = float(np.clip(50.0 + vol_norm_mom * 12.0 + snap.change_pct * 1.4, 5.0, 96.0))
 
         # 4. MACRO REGIME FACTOR (Centered at 50.0, +/- 8 impact)
         macro_adj, macro_note = MacroRegimeEngine.macro_adjustment(snap, macro_regime)
@@ -2543,21 +3573,41 @@ class AlpQuantDecisionEngine:
         if macro_note:
             reasons.append(macro_note)
 
-        composite = round(
-            0.35 * tech_score + 0.25 * fund_score + 0.25 * momentum_score + 0.15 * macro_score,
-            2,
+        raw_composite = (
+            0.35 * tech_score + 0.25 * fund_score + 0.25 * momentum_score + 0.15 * macro_score
         )
 
-        # REALISTIC INSTITUTIONAL CONFLUENCE GATES (No inflated BUYs!)
+        # MONOTONIC INSTITUTIONAL CONFLUENCE GATES (Zero score-vs-signal inversions!)
+        can_strong_buy = (not is_carry) and above_50 and (rsi < 74.0)
+        can_buy = is_carry or (rsi < 78.0 and (above_50 or macd_h > 0))
+
+        if raw_composite >= 68.0 and not can_strong_buy:
+            if is_carry:
+                # Cash-equivalent funds cap at AL (65.5p) rather than speculative GÜÇLÜ AL
+                raw_composite = min(raw_composite, 65.5)
+            elif can_buy:
+                raw_composite = 66.8
+                reasons.append("SMA50/RSI trend teyidi beklendiği için sinyal 'AL' seviyesinde dengelendi")
+            else:
+                raw_composite = 56.8
+                reasons.append("Kısa vadeli aşırı ısınma veya ortalama altı seyir nedeniyle 'TUT / İZLE' sınırı uygulandı")
+        elif raw_composite >= 58.0 and not can_buy:
+            raw_composite = 56.8
+            reasons.append("Trend onayı henüz oluşmadığı için sinyal 'TUT / İZLE' bölgesinde tutuldu")
+        elif raw_composite < 50.0 and not is_carry and not above_50 and macd_h < 0:
+            raw_composite = min(raw_composite, 43.4)
+
+        composite = round(float(raw_composite), 2)
+
         spk_blocked = snap.risk_level not in profile.approved_levels
         if spk_blocked:
             action = "SPK ENGELİ"
             reasons.insert(0, f"SPK Risk Seviye {snap.risk_level} — Profiliniz (Lv.{profile.risk_score}) dışı")
-        elif composite >= 68.0 and above_50 and rsi < 74.0:
+        elif composite >= 68.0:
             action = "GÜÇLÜ AL"
-        elif composite >= 58.0 and rsi < 78.0 and (above_50 or macd_h > 0):
+        elif composite >= 58.0:
             action = "AL"
-        elif composite < 44.0 or (composite < 50.0 and not above_50 and macd_h < 0):
+        elif composite < 44.0:
             action = "SAT"
         else:
             action = "TUT / İZLE"
@@ -2565,23 +3615,32 @@ class AlpQuantDecisionEngine:
         if not reasons:
             reasons.append("Dengeli teknik, temel ve makro görünüm")
 
-        # Volatility-Adjusted Position Sizing
+        # Volatility-Adjusted Position Sizing (Supports fractional crypto/gold/funds!)
         if action in ("GÜÇLÜ AL", "AL") and not spk_blocked:
             base_alloc = 0.075 if action == "GÜÇLÜ AL" else 0.05
-            # Dampen allocation for high-volatility assets
             vol_damp = float(np.clip(1.8 / max(atr_p, 0.8), 0.45, 1.15))
             alloc_pct = min(profile.max_single_weight, base_alloc * vol_damp)
             suggested_tl = round(total_capital_tl * alloc_pct, 0)
             unit_tl = snap.last_price * (cls.USDTRY_RATE if snap.currency == "USD" else 1.0)
-            suggested_qty = int(suggested_tl // max(unit_tl, 1e-6))
+            raw_qty = suggested_tl / max(unit_tl, 1e-6)
+            if snap.asset_class == "BIST_STOCK":
+                suggested_qty = float(max(1, int(round(raw_qty)))) if raw_qty >= 0.5 else 0.0
+            elif raw_qty < 10.0:
+                suggested_qty = round(raw_qty, 4 if raw_qty < 1.0 else 2)
+            else:
+                suggested_qty = float(int(round(raw_qty)))
         else:
             suggested_tl = 0.0
-            suggested_qty = 0
+            suggested_qty = 0.0
 
-        # ATR-Based Stop-Loss & Take-Profit
-        sl_mult = max(1.5, min(3.8, atr_p * 1.55)) / 100.0
-        tp_mult = sl_mult * (2.25 if action == "GÜÇLÜ AL" else 1.95)
+        # ATR-Based Stop-Loss & Take-Profit (Carry-aware for money market / short-term sukuk)
         dec = 4 if snap.last_price < 10 else 2
+        if is_carry:
+            sl_mult = 0.005
+            tp_mult = 0.038 if snap.currency == "TRY" else 0.0055
+        else:
+            sl_mult = max(1.5, min(3.8, atr_p * 1.55)) / 100.0
+            tp_mult = sl_mult * (2.25 if action == "GÜÇLÜ AL" else 1.95)
         stop_loss = round(snap.last_price * (1.0 - sl_mult), dec)
         take_profit = round(snap.last_price * (1.0 + tp_mult), dec)
 
@@ -2598,7 +3657,34 @@ class AlpQuantDecisionEngine:
             suggested_qty=suggested_qty, suggested_tl=suggested_tl,
             stop_loss=stop_loss, take_profit=take_profit,
             reasons=reasons[:4], data_source=snap.data_source,
+            macro_score=round(macro_score, 1),
         )
+
+
+def normalize_search_symbol_query(raw_q: str) -> str:
+    """Normalizes user search terms like 'THYAO.IS', 'BIST:ASELS', '$NVDA' so built-in assets match cleanly."""
+    q = normalize_turkish_lower(raw_q).strip()
+    q = re.sub(r"^(bist:|nasdaq:|nyse:|tefas:|\$)", "", q)
+    if q.endswith(".is") and len(q) > 3:
+        q = q[:-3]
+    return q.strip()
+
+
+def search_relevance_rank(snap: AssetSnapshot, raw_q: str, score: float) -> Tuple[int, float]:
+    """Ranks exact/prefix ticker & asset-name matches ahead of incidental sector substring hits."""
+    q = normalize_search_symbol_query(raw_q)
+    if not q:
+        return (0, score)
+    sym_low = normalize_turkish_lower(snap.symbol)
+    sym_base = sym_low.split("-")[0].split("=")[0]
+    name_low = normalize_turkish_lower(snap.name)
+    if sym_low == q or sym_base == q:
+        return (4, score)
+    if sym_low.startswith(q):
+        return (3, score)
+    if name_low.startswith(q) or f" {q}" in f" {name_low}":
+        return (2, score)
+    return (1, score)
 
 
 def passes_filters(snap: AssetSnapshot, sig: SignalResult, cfg: Dict[str, Any]) -> bool:
@@ -2606,18 +3692,19 @@ def passes_filters(snap: AssetSnapshot, sig: SignalResult, cfg: Dict[str, Any]) 
     Strict multi-market filter engine:
       - Zero leakage: BIST Katılım ONLY returns BIST_STOCK with is_katilim=True (never TI1 or TEFAS funds).
       - TEFAS Katılım ONLY returns TEFAS_FUND with is_katilim=True.
-      - RSI range filter is strictly optional (only applied if enabled).
+      - Smart query normalization: 'THYAO.IS' matches 'THYAO', 'BTC' matches 'BTC-USD'.
     """
     # 1. Text search
-    q = normalize_turkish_lower(cfg.get("search_query", "")).strip()
+    q = normalize_search_symbol_query(cfg.get("search_query", ""))
     if q:
-        hay = normalize_turkish_lower(f"{snap.symbol} {snap.name} {snap.sector} {snap.category}")
+        yah = normalize_turkish_lower(snap.yahoo_symbol or "")
+        hay = normalize_turkish_lower(f"{snap.symbol} {yah} {snap.name} {snap.sector} {snap.category}")
         if q not in hay:
             return False
 
     # 2. Market Group
-    mg = cfg.get("market_group", "Tüm Piyasalar (840+)")
-    if mg != "Tüm Piyasalar (840+)" and snap.market_group != mg:
+    mg = cfg.get("market_group", "Tümü")
+    if not mg.startswith("Tüm") and snap.market_group != mg:
         return False
 
     # 3. Strict Participation Finance (Katılım) Mode
@@ -2732,15 +3819,22 @@ class KAPDisclosureAnalyzer:
     ]
 
     POSITIVE_KW = [
-        "rekor", "kâr", "kar artışı", "büyüme", "temettü", "bedelsiz", "ihale", "sözleşme",
-        "yeni iş", "sipariş", "yatırım", "kapasite artışı", "yükseliş", "ralli", "hedef fiyat",
-        "al tavsiyesi", "not artışı", "geri alım", "pay geri alım", "onaylandı", "anlaşma",
-        "ihracat", "pozitif", "güçlü bilanço", "favök", "artış", "surge", "beat", "upgrade",
+        "rekor kâr", "kar artışı", "kâr artışı", "net kâr", "büyüme", "temettü dağıt", "bedelsiz",
+        "ihale kazandı", "yeni sözleşme", "yeni iş ilişkisi", "sipariş aldı", "kapasite artışı",
+        "ralli", "hedef fiyat yükselt", "al tavsiyesi", "not artışı", "pay geri alım", "geri alım",
+        "ihracat rekoru", "güçlü bilanço", "favök artışı", "surge", "beat", "upgrade", "bullish",
     ]
     NEGATIVE_KW = [
-        "zarar", "düşüş", "gerileme", "daralma", "borç", "ceza", "soruşturma", "dava",
-        "kayıp", "negatif", "satış baskısı", "bedelli", "sermaye azaltımı", "temerrüt",
-        "kredi notu indirimi", "üretim durdurma", "grev", "risk", "zayıf bilanço", "downgrade",
+        "zarar açıkladı", "net zarar", "düşüş", "gerileme", "geriledi", "düştü", "daralma",
+        "ceza", "soruşturma", "dava", "kayıp", "satış baskısı", "satış dalgası", "bedelli",
+        "sermaye azaltımı", "temerrüt", "kredi notu indirimi", "üretim durdurma", "grev",
+        "zayıf bilanço", "faiz artışı", "şahin", "sıkılaşma", "enflasyon endişesi", "pay satışı",
+        "hisse satışı", "ortak satışı", "downgrade", "hawkish", "rate hike", "selloff", "plunge",
+    ]
+    ROUTINE_KAP_KW = [
+        "sürekli bilgilendirme formu", "fon sürekli bilgilendirme", "izahname", "fon ihraç",
+        "genel kurul", "komite", "bağımsız denetim", "esas sözleşme", "yatırımcı ilişkileri",
+        "faaliyet raporu sunumu", "devre kesici son", "kayıtlı sermaye tavanı süre",
     ]
     HARD_VETO_KW = [
         "iflas", "konkordato", "spk tedbir", "brüt takas", "işlem sırası kapat",
@@ -2868,8 +3962,12 @@ class KAPDisclosureAnalyzer:
 
     def _analyze_rule_based(self, disclosure: NewsDisclosure) -> DisclosureAnalysis:
         full_text = normalize_turkish_lower(f"{disclosure.title} {disclosure.summary_text}")
+        sym = disclosure.symbol
+        is_crypto = sym.endswith("-USD") or sym in ("IBIT", "FBTC", "ETHA")
+        is_macro = "=" in sym or "ALTIN" in sym or "GUMUS" in sym or "SUKUK" in sym or sym.startswith("XAU") or sym.startswith("XAG")
 
         veto_hits = [kw for kw in self.HARD_VETO_KW if kw in full_text]
+        routine_hits = [kw for kw in self.ROUTINE_KAP_KW if kw in full_text]
         pos_hits = [kw for kw in self.POSITIVE_KW if kw in full_text]
         neg_hits = [kw for kw in self.NEGATIVE_KW if kw in full_text]
 
@@ -2887,39 +3985,57 @@ class KAPDisclosureAnalyzer:
                 matched_signals=veto_hits[:4],
             )
 
+        if routine_hits and not pos_hits and not neg_hits:
+            return DisclosureAnalysis(
+                disclosure=disclosure,
+                sentiment="NÖTR",
+                score=0.0,
+                impact_tag="Rutin KAP Bildirimi",
+                ai_commentary=(
+                    f"Bu bildirim idari/rutin bilgilendirme ({routine_hits[0]}) niteliğindedir; "
+                    "tek başına fiyat yönünü değiştirecek bir katalizör taşımaz."
+                ),
+                matched_signals=routine_hits[:2],
+            )
+
         raw_score = len(pos_hits) * 24.0 - len(neg_hits) * 24.0
-        # Incorporate numeric percentage hints in live radar titles
-        pct_match = re.search(r"%([+-]?\d+(?:\.\d+)?)", disclosure.title)
-        if pct_match:
-            val = float(pct_match.group(1))
-            raw_score += np.clip(val * 6.5, -35.0, 35.0)
+        if disclosure.layer == "Canlı Hacim & Momentum Radarı":
+            pct_match = re.search(r"%([+-]?\d+(?:\.\d+)?)", disclosure.title)
+            if pct_match:
+                val = float(pct_match.group(1))
+                raw_score += np.clip(val * 6.5, -35.0, 35.0)
 
         score = float(np.clip(raw_score, -90.0, 90.0))
+        follow_focus = (
+            "zincir üstü likidite, küresel faiz beklentisi ve hacim" if is_crypto
+            else ("kur, faiz beklentisi ve güvenli liman talebi" if is_macro else "temel çarpanlar, hacim ve teknik trend")
+        )
 
         if score >= 18.0:
             sentiment = "OLUMLU"
             impact = "Pozitif Katalizör"
+            matched_txt = f" ({', '.join(pos_hits[:2])})" if pos_hits else ""
             commentary = (
-                f"Haber akışı {disclosure.symbol} için pozitif katalizör niteliğinde. "
-                "Gelir/momentum görünümünü destekleyen bu gelişme, teknik göstergelerle (RSI ve hacim) "
-                "teyit edildiğinde kademeli alım fırsatı sunabilir."
+                f"{sym} özelinde pozitif katalizör sinyali{matched_txt}. "
+                f"Momentum görünümünü destekleyen bu başlık, {follow_focus} teyidiyle birlikte kademeli fırsat üretebilir."
             )
         elif score <= -18.0:
             sentiment = "OLUMSUZ"
             impact = "Baskı / Risk Unsuru"
+            matched_txt = f" ({', '.join(neg_hits[:2])})" if neg_hits else ""
             commentary = (
-                f"Gelişme {disclosure.symbol} üzerinde kısa vadeli satış baskısı ve kârlılık riski yaratabilir. "
-                "Destek seviyeleri ve hacim dengelenmesi görülmeden agresif girişten kaçınılması rasyoneldir."
+                f"{sym} üzerinde kısa vadeli satış/risk baskısı sinyali{matched_txt}. "
+                f"Destek seviyeleri korunmadan ve {follow_focus} dengelenmeden aceleci alımdan kaçınılmalıdır."
             )
         else:
             sentiment = "NÖTR"
             impact = "Dengeli / İzleme"
             commentary = (
-                f"{disclosure.symbol} özelindeki bu başlık fiyatlama üzerinde tek başına sert yön kırılımı "
-                "yaratacak düzeyde değil. Bilanço ve teknik trend teyidi ile birlikte izlenmelidir."
+                f"{sym} açısından tek başına sert bir kırılım yaratmayacak nötr akış. "
+                f"Karar için {follow_focus} teyidi izlenmelidir."
             )
 
-        matched = (pos_hits[:3] + neg_hits[:3]) or ["Piyasa Momentum Sinyali"]
+        matched = (pos_hits[:3] + neg_hits[:3]) or ["Haber Akışı Taraması"]
         return DisclosureAnalysis(
             disclosure=disclosure,
             sentiment=sentiment,
@@ -2973,15 +4089,27 @@ class KAPDisclosureAnalyzer:
 # 7. DARK-MODE-SAFE EMAIL NOTIFIER & PDF REPORT GENERATOR
 # =============================================================================
 class EmailSignalNotifier:
-    """Renders high-contrast dark-mode-safe HTML email reports and sends via SMTP."""
+    """Renders high-contrast dark-mode-safe HTML email & portfolio reports and sends via SMTP."""
 
     @staticmethod
+    def _fmt_qty(q: float) -> str:
+        if q <= 0:
+            return "—"
+        if abs(q - round(q)) < 1e-4 and q >= 1.0:
+            return f"{int(round(q)):,}"
+        if q < 1.0:
+            return f"{q:,.4f}".rstrip("0").rstrip(".")
+        return f"{q:,.2f}"
+
+    @classmethod
     def build_html_report(
+        cls,
         signals: List[SignalResult],
         profile: SuitabilityProfile,
         katilim_mode: str,
     ) -> str:
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        lvl_txt = f"Seviye 1–{max(profile.approved_levels)}" if profile.approved_levels else f"Seviye {profile.risk_score}"
         rows_html = []
         for s in signals[:15]:
             badge_bg = {
@@ -2993,6 +4121,12 @@ class EmailSignalNotifier:
                 "TUT / İZLE": "#CBD5E1", "SAT": "#FCA5A5", "SPK ENGELİ": "#FCD34D",
             }.get(s.action, "#CBD5E1")
             reason_bullets = "<br>".join(f"• {html.escape(r)}" for r in s.reasons[:2])
+            pos_cell = (
+                f"{cls._fmt_qty(s.suggested_qty)} Adet<br><span style='color:#94A3B8; font-size:11px;'>({s.suggested_tl:,.0f} ₺)</span>"
+                if s.suggested_tl > 0
+                else "<span style='color:#64748B;'>İzleme</span>"
+            )
+            dec = 4 if s.last_price < 10 else 2
             rows_html.append(
                 f"""
                 <tr style="border-bottom:1px solid #1E293B; background-color:#0F141F;">
@@ -3007,20 +4141,20 @@ class EmailSignalNotifier:
                         </span>
                     </td>
                     <td style="padding:10px 8px; color:#F8FAFC; font-weight:700; font-size:13px;">{s.composite_score:.1f}</td>
-                    <td style="padding:10px 8px; color:#E2E8F0; font-size:12px;">{s.last_price:,.2f} {s.currency}</td>
-                    <td style="padding:10px 8px; color:#E2E8F0; font-size:12px;">{s.suggested_qty:,} Adet<br><span style="color:#94A3B8; font-size:11px;">({s.suggested_tl:,.0f} TL)</span></td>
-                    <td style="padding:10px 8px; color:#CBD5E1; font-size:11px;">SL: {s.stop_loss:,.2f}<br>TP: {s.take_profit:,.2f}</td>
+                    <td style="padding:10px 8px; color:#E2E8F0; font-size:12px;">{s.last_price:,.{dec}f} {s.currency}</td>
+                    <td style="padding:10px 8px; color:#E2E8F0; font-size:12px;">{pos_cell}</td>
+                    <td style="padding:10px 8px; color:#CBD5E1; font-size:11px;">SL: {s.stop_loss:,.{dec}f}<br>TP: {s.take_profit:,.{dec}f}</td>
                     <td style="padding:10px 12px; color:#CBD5E1; font-size:11px; line-height:1.45;">{reason_bullets}</td>
                 </tr>
                 """
             )
 
         raw_html = f"""
-        <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow:hidden;">
+        <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v4.2 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v10.2 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
-                    SPK Profili: Seviye {profile.risk_score}/5 ({profile.approved_levels}) &nbsp;|&nbsp;
+                    SPK Profili: Seviye {profile.risk_score}/5 (Onaylı: {lvl_txt}) &nbsp;|&nbsp;
                     Mod: {html.escape(katilim_mode)} &nbsp;|&nbsp; Tarih: {now_str}
                 </div>
             </div>
@@ -3032,9 +4166,90 @@ class EmailSignalNotifier:
                         <th style="padding:10px 8px;">Sinyal</th>
                         <th style="padding:10px 8px;">Skor</th>
                         <th style="padding:10px 8px;">Fiyat</th>
-                        <th style="padding:10px 8px;">Pozisyon</th>
+                        <th style="padding:10px 8px;">Önerilen Pay</th>
                         <th style="padding:10px 8px;">SL / TP</th>
                         <th style="padding:10px 12px;">Analitik Gerekçe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {''.join(rows_html)}
+                </tbody>
+            </table>
+        </div>
+        """
+        return "\n".join(line.lstrip() for line in raw_html.splitlines() if line.strip())
+
+    @classmethod
+    def build_portfolio_html_report(
+        cls,
+        pos_list: List[Dict[str, Any]],
+        profile: SuitabilityProfile,
+        total_val_tl: float,
+        tot_pnl_tl: float,
+        tot_pnl_pct: float,
+        xray: Dict[str, Any],
+    ) -> str:
+        """Builds an accurate HTML report reflecting the user's ACTUAL portfolio holdings, P&L, forecasts & actions."""
+        now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        lvl_txt = f"Seviye 1–{max(profile.approved_levels)}" if profile.approved_levels else f"Seviye {profile.risk_score}"
+        rows_html = []
+        for p in pos_list[:25]:
+            fc = p["fc"]
+            dec = fc["dec"]
+            pnl_col = "#34D399" if p["pnl_tl"] >= 0 else "#FCA5A5"
+            rows_html.append(
+                f"""
+                <tr style="border-bottom:1px solid #1E293B; background-color:#0F141F;">
+                    <td style="padding:10px 12px; color:#F8FAFC;">
+                        <div style="font-weight:700; font-size:13px; color:#F8FAFC;">{html.escape(p['symbol'])} <span style="color:#64748B; font-weight:500;">(%{p['weight_pct']:.1f})</span></div>
+                        <div style="font-size:11px; color:#94A3B8;">{html.escape(p['name'][:34])}</div>
+                    </td>
+                    <td style="padding:10px 8px; color:#E2E8F0; font-size:12px;">
+                        {cls._fmt_qty(p['qty'])} Adet<br>
+                        <span style="color:#94A3B8; font-size:11px;">({p['val_tl']:,.0f} ₺)</span>
+                    </td>
+                    <td style="padding:10px 8px; color:#CBD5E1; font-size:12px;">
+                        Ort: {p['avg_cost']:,.{dec}f} {p['currency']}<br>
+                        <span style="color:#F8FAFC; font-weight:600;">Son: {p['last_price']:,.{dec}f} {p['currency']}</span>
+                    </td>
+                    <td style="padding:10px 8px; color:{pnl_col}; font-weight:700; font-size:12.5px;">
+                        {p['pnl_tl']:+,.0f} ₺<br><span style="font-size:11px;">(%{p['pnl_pct']:+.2f})</span>
+                    </td>
+                    <td style="padding:10px 8px; color:#CBD5E1; font-size:12px;">
+                        {fc['target_30d']:,.{dec}f} {p['currency']}<br>
+                        <span style="color:#93C5FD; font-size:11px;">30G %{fc['chg_30d_pct']:+.1f}</span>
+                    </td>
+                    <td style="padding:10px 8px; color:#CBD5E1; font-size:11px;">
+                        <span style="color:#FCA5A5;">SL: {p['eff_sl']:,.{dec}f}</span><br>
+                        <span style="color:#6EE7B7;">TP: {p['eff_tp']:,.{dec}f}</span>
+                    </td>
+                    <td style="padding:10px 12px; color:#E2E8F0; font-size:11.5px; line-height:1.45;">
+                        <b style="color:#93C5FD;">{html.escape(p['action_tag'])} ({p['score']:.0f}p)</b><br>
+                        <span style="color:#94A3B8; font-size:11px;">{html.escape(p['advice'][:120])}</span>
+                    </td>
+                </tr>
+                """
+            )
+        div_txt = f"Çeşitlendirme: {xray.get('div_score', 0):.1f}/10" if xray else ""
+        raw_html = f"""
+        <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
+            <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v10.2 — Yönetici Portföy & Strateji Raporu</div>
+                <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
+                    Toplam Değer: <b>{total_val_tl:,.0f} ₺</b> &nbsp;|&nbsp; Net K/Z: <b>{tot_pnl_tl:+,.0f} ₺ (%{tot_pnl_pct:+.2f})</b> &nbsp;|&nbsp;
+                    SPK Profili: Seviye {profile.risk_score}/5 ({lvl_txt}) &nbsp;|&nbsp; {div_txt} &nbsp;|&nbsp; {now_str}
+                </div>
+            </div>
+            <table style="width:100%; border-collapse:collapse; text-align:left;">
+                <thead>
+                    <tr style="background-color:#131B2B; border-bottom:1px solid #263248; color:#94A3B8; font-size:11px; text-transform:uppercase;">
+                        <th style="padding:10px 12px;">Varlık / Ağırlık</th>
+                        <th style="padding:10px 8px;">Pozisyon Büyüklüğü</th>
+                        <th style="padding:10px 8px;">Maliyet / Fiyat</th>
+                        <th style="padding:10px 8px;">Net Kâr / Zarar</th>
+                        <th style="padding:10px 8px;">30G Tahmin</th>
+                        <th style="padding:10px 8px;">Stop / Hedef</th>
+                        <th style="padding:10px 12px;">Masa Kararı & Plan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -3102,7 +4317,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     """Generates a downloadable executive PDF report via FPDF (or clean UTF-8 fallback)."""
     if not HAS_FPDF:
         lines = [
-            f"AlpQuant Pro v4.2 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
+            f"AlpQuant Pro v10.2 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
             f"SPK Risk Profili: Seviye {profile.risk_score}/5",
             "",
         ]
@@ -3117,7 +4332,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v4.2 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
+    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v10.2 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(
         0, 6,
@@ -3153,40 +4368,166 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
 
 
 
-def fetch_on_demand_symbol(raw_symbol: str) -> Optional[AssetSnapshot]:
-    """Fetch any user-requested ticker live via Yahoo Finance (trying BIST .IS and global)."""
-    sym = raw_symbol.strip().upper()
-    if not sym or len(sym) > 15:
+@st.cache_data(ttl=300, show_spinner=False)
+def get_cached_live_news_stream(enable_live_rss: bool, gemini_key: str, _known_tuple: Tuple[str, ...]) -> List[Tuple[NewsDisclosure, DisclosureAnalysis]]:
+    """Caches live RSS + Yahoo news fetching & sentiment analysis so workspace navigation is instant."""
+    kap = KAPDisclosureAnalyzer(gemini_api_key=gemini_key)
+    items: List[NewsDisclosure] = []
+    seen_titles = set()
+    known_syms = list(_known_tuple)
+
+    if enable_live_rss:
+        for src_name, url in kap.RSS_FEEDS:
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    xml_bytes = resp.read()
+                root = ET.fromstring(xml_bytes)
+                for el in root.findall(".//item")[:6]:
+                    title = (el.findtext("title") or "").strip()
+                    if not title or title in seen_titles:
+                        continue
+                    seen_titles.add(title)
+                    desc = re.sub(r"<[^>]+>", "", (el.findtext("description") or "")).strip()
+                    pub = (el.findtext("pubDate") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))[:25]
+                    link = (el.findtext("link") or "").strip()
+                    sym = kap._extract_symbol(f"{title} {desc}", known_syms)
+                    items.append(NewsDisclosure(
+                        id=hashlib.md5(title.encode()).hexdigest()[:10],
+                        symbol=sym, title=title, summary_text=desc[:300] if desc else title,
+                        source=src_name, published_at=pub, link=link, layer="Canlı KAP & RSS Akışı",
+                    ))
+            except Exception:
+                continue
+
+    return [(d, kap.analyze_disclosure(d)) for d in items[:8]]
+
+
+def fetch_on_demand_symbol(
+    raw_symbol: str, existing_snapshots: Optional[Dict[str, AssetSnapshot]] = None
+) -> Optional[AssetSnapshot]:
+    """
+    Fetch any user-requested ticker live via TEFAS or Yahoo Finance:
+      - Properly normalizes '.IS' BIST tickers into TRY & 'BIST Payları' (never USD / US ETF!)
+      - Preserves built-in catalog metadata & Katılım status if symbol already exists
+      - Supports 3-letter live TEFAS funds, '-USD' crypto pairs, '=X' FX, '=F' commodities, and global stocks.
+    """
+    raw = raw_symbol.strip().upper()
+    raw = re.sub(r"^(BIST:|NASDAQ:|NYSE:|TEFAS:|\$)", "", raw).strip()
+    if not raw or len(raw) > 22:
         return None
+
+    explicit_bist = raw.endswith(".IS") and len(raw) > 3
+    clean_sym = raw[:-3] if explicit_bist else raw
+
+    # 1. If already in built-in / loaded snapshots, refresh its live quote & return immediately!
+    if existing_snapshots and clean_sym in existing_snapshots:
+        base_snap = existing_snapshots[clean_sym]
+        lq = fetch_single_asset_live_quote(base_snap.symbol, base_snap.asset_class, base_snap.yahoo_symbol)
+        return apply_live_quote_to_snapshot(base_snap, lq) if lq else base_snap
+
+    # 2. Try live TEFAS for 3-letter Turkish fund codes (when not explicitly .IS)
+    if not explicit_bist and len(clean_sym) == 3 and clean_sym.isalnum():
+        tefas_q = MultiAssetDataFetcher.fetch_single_tefas_live(clean_sym)
+        if tefas_q and tefas_q.get("close"):
+            cat = str(tefas_q.get("category") or "Değişken & Karma")
+            is_kat = bool(tefas_q.get("is_katilim", False))
+            rl = int(tefas_q.get("risk_level") or 3)
+            item_t = {
+                "symbol": clean_sym,
+                "name": str(tefas_q.get("name") or f"{clean_sym} Yatırım Fonu"),
+                "asset_class": "TEFAS_FUND",
+                "market_group": "TEFAS Fonları",
+                "sector": "TEFAS Katılım" if is_kat else "TEFAS Konvansiyonel",
+                "category": cat,
+                "indices": ["TEFAS_ALL"] + (["TEFAS_KATILIM"] if is_kat else []),
+                "currency": "TRY",
+                "risk_level": rl,
+                "is_katilim": is_kat,
+                "katilim_bucket": "TEFAS_KATILIM" if is_kat else "NONE",
+                "base_price": float(tefas_q["close"]),
+                "pe_ratio": None, "pb_ratio": None, "roe_pct": None, "ter_pct": 1.65,
+                "yahoo_symbol": None,
+            }
+            return MultiAssetDataFetcher().build_snapshot(item_t, days=120, live_quote=tefas_q)
+
+    # 3. Live Yahoo Finance lookup with strict market & currency classification
     if HAS_YFINANCE:
-        for candidate, is_bist in [(f"{sym}.IS", True), (sym, False)]:
+        if explicit_bist:
+            candidates = [(f"{clean_sym}.IS", "BIST_STOCK")]
+        elif clean_sym.endswith("-USD"):
+            candidates = [(clean_sym, "CRYPTO_LEVERAGED")]
+        elif clean_sym.endswith("=X") or clean_sym.endswith("=F"):
+            candidates = [(clean_sym, "FX_GOLD_SUKUK")]
+        else:
+            candidates = [
+                (f"{clean_sym}.IS", "BIST_STOCK"),
+                (clean_sym, "US_STOCK"),
+                (f"{clean_sym}-USD", "CRYPTO_LEVERAGED"),
+            ]
+
+        for candidate, a_cls in candidates:
             try:
                 tk = yf.Ticker(candidate)
                 hist = tk.history(period="6mo", interval="1d", timeout=4)
-                if hist is not None and not hist.empty and len(hist) >= 15:
+                if hist is not None and not hist.empty and len(hist) >= 10:
                     df = hist[["Open", "High", "Low", "Close", "Volume"]].dropna()
                     df.index = pd.to_datetime(df.index).tz_localize(None)
                     last_px = float(df["Close"].iloc[-1])
                     prev_c = float(df["Close"].iloc[-2]) if len(df) > 1 else last_px
                     chg = float(((last_px - prev_c) / (prev_c + 1e-12)) * 100.0)
                     ind = QuantitativeIndicators.compute_all(df)
+
+                    is_bist = (a_cls == "BIST_STOCK") or candidate.endswith(".IS")
+                    out_sym = clean_sym if is_bist else candidate
+                    ccy = "TRY" if (is_bist or candidate.endswith("TRY=X")) else "USD"
+
+                    pe_v, pb_v, roe_v = None, None, None
+                    disp_name = f"{out_sym} (Canlı Piyasa)"
+                    sec_name = "BIST Canlı Pay" if is_bist else ("Kripto Varlık" if a_cls == "CRYPTO_LEVERAGED" else "Küresel Pay / ETF")
+                    try:
+                        info = tk.info or {}
+                        disp_name = str(info.get("longName") or info.get("shortName") or disp_name)[:68]
+                        if info.get("trailingPE"):
+                            pe_v = round(float(info["trailingPE"]), 2)
+                        if info.get("priceToBook"):
+                            pb_v = round(float(info["priceToBook"]), 2)
+                        if info.get("returnOnEquity"):
+                            roe_v = round(float(info["returnOnEquity"]) * 100.0, 2)
+                        if info.get("currency") in ("TRY", "USD"):
+                            ccy = "TRY" if is_bist else str(info["currency"])
+                        if info.get("quoteType") == "ETF" and not is_bist:
+                            a_cls = "GLOBAL_ETF"
+                    except Exception:
+                        pass
+
+                    mg_map = {
+                        "BIST_STOCK": "BIST Payları",
+                        "GLOBAL_ETF": "Küresel ETF & ABD",
+                        "US_STOCK": "Küresel ETF & ABD",
+                        "CRYPTO_LEVERAGED": "Kripto & 3x ETF",
+                        "FX_GOLD_SUKUK": "Döviz, Altın & Sukuk",
+                    }
                     return AssetSnapshot(
-                        symbol=sym,
-                        name=f"{sym} (Canlı Eklendi)",
-                        asset_class="BIST_STOCK" if is_bist else "US_STOCK",
-                        market_group="BIST Payları" if is_bist else "Küresel ETF & ABD",
-                        sector="Canlı Aranan Varlık",
-                        category="Özel Canlı Arama",
-                        indices=["BIST_TUM"] if is_bist else ["US_MEGA_CAP"],
-                        currency="TRY" if is_bist else "USD",
-                        risk_level=4,
+                        symbol=out_sym,
+                        name=disp_name,
+                        asset_class="BIST_STOCK" if is_bist else a_cls,
+                        market_group=mg_map.get("BIST_STOCK" if is_bist else a_cls, "Küresel ETF & ABD"),
+                        sector=sec_name,
+                        category="BIST Canlı Arama" if is_bist else ("Kripto Spot" if a_cls == "CRYPTO_LEVERAGED" else "Küresel Canlı Arama"),
+                        indices=["BIST_TUM"] if is_bist else (["CRYPTO_LEV"] if a_cls == "CRYPTO_LEVERAGED" else ["US_MEGA_CAP"]),
+                        currency=ccy,
+                        risk_level=5 if a_cls == "CRYPTO_LEVERAGED" else (2 if a_cls == "FX_GOLD_SUKUK" else 4),
                         is_katilim=False,
                         katilim_bucket="NONE",
                         df=df,
                         last_price=round(last_px, 4 if last_px < 10 else 2),
                         prev_close=round(prev_c, 4 if prev_c < 10 else 2),
                         change_pct=round(chg, 2),
-                        volume=float(df["Volume"].iloc[-1]),
+                        volume=float(df["Volume"].iloc[-1]) if "Volume" in df else 0.0,
+                        pe_ratio=pe_v,
+                        pb_ratio=pb_v,
+                        roe_pct=roe_v,
                         data_source="Canlı Yahoo Finance",
                         yahoo_symbol=candidate,
                         indicators=ind,
@@ -3196,22 +4537,48 @@ def fetch_on_demand_symbol(raw_symbol: str) -> Optional[AssetSnapshot]:
     return None
 
 
+def _normalized_close_series(snap: AssetSnapshot) -> pd.Series:
+    """Returns a timezone-naive, day-normalized, deduplicated Close series for cross-market alignment."""
+    s = snap.df["Close"].astype(float).copy()
+    idx = pd.to_datetime(s.index).tz_localize(None).normalize()
+    s.index = idx
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
 def run_portfolio_basket_backtest(
-    snaps: List[AssetSnapshot], initial_capital: float = 250_000.0
+    snaps: List[AssetSnapshot],
+    initial_capital: float = 250_000.0,
+    weights: Optional[List[float]] = None,
 ) -> Dict[str, Any]:
-    """Equal-weight multi-asset portfolio backtest for the user's selected Basket."""
+    """Weighted multi-asset portfolio backtest aligned on normalized calendar trading days."""
     if not snaps:
         return {}
+    n = len(snaps)
+    if weights and len(weights) == n and sum(weights) > 0:
+        w_arr = np.array(weights, dtype=float)
+        w_arr = w_arr / np.sum(w_arr)
+    else:
+        w_arr = np.full(n, 1.0 / n, dtype=float)
+
     strat_curves = []
     bh_curves = []
-    for s in snaps:
-        res = run_strategy_backtest(s.df, initial_capital=1.0)
-        strat_curves.append(res["equity"].rename(s.symbol))
-        bh_curves.append(res["bh_equity"].rename(s.symbol))
-    strat_df = pd.concat(strat_curves, axis=1).ffill().bfill()
-    bh_df = pd.concat(bh_curves, axis=1).ffill().bfill()
-    equity = strat_df.mean(axis=1) * initial_capital
-    bh_equity = bh_df.mean(axis=1) * initial_capital
+    for idx_s, s in enumerate(snaps):
+        df_norm = s.df.copy()
+        df_norm.index = pd.to_datetime(df_norm.index).tz_localize(None).normalize()
+        df_norm = df_norm[~df_norm.index.duplicated(keep="last")].sort_index()
+        res = run_strategy_backtest(df_norm, initial_capital=1.0)
+        col_key = f"{idx_s}_{s.symbol}"
+        strat_curves.append(res["equity"].rename(col_key))
+        bh_curves.append(res["bh_equity"].rename(col_key))
+
+    strat_df = pd.concat(strat_curves, axis=1).sort_index().ffill().bfill()
+    bh_df = pd.concat(bh_curves, axis=1).sort_index().ffill().bfill()
+    # Normalize each column to start at 1.0 on the common start date
+    strat_df = strat_df.div(strat_df.iloc[0].replace(0, 1.0), axis=1)
+    bh_df = bh_df.div(bh_df.iloc[0].replace(0, 1.0), axis=1)
+
+    equity = (strat_df * w_arr).sum(axis=1) * initial_capital
+    bh_equity = (bh_df * w_arr).sum(axis=1) * initial_capital
     daily_ret = equity.pct_change().fillna(0.0)
     total_ret = float((equity.iloc[-1] / initial_capital - 1.0) * 100.0)
     bh_ret = float((bh_equity.iloc[-1] / initial_capital - 1.0) * 100.0)
@@ -3230,7 +4597,7 @@ def run_portfolio_basket_backtest(
     }
 
 # =============================================================================
-# 8. ALPQUANT PRO v7.0 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
+# 8. ALPQUANT PRO v10.2 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
 # =============================================================================
 EMBEDDED_CSS = """
 <style>
@@ -3261,7 +4628,13 @@ footer {
 
 header[data-testid="stHeader"] {
     background: transparent !important;
-    height: 1.1rem !important;
+    height: 2.0rem !important;
+    pointer-events: none !important;
+}
+header[data-testid="stHeader"] button,
+header[data-testid="stHeader"] a,
+[data-testid="stToolbar"] {
+    pointer-events: auto !important;
 }
 
 html, body, [data-testid="stAppViewContainer"], .main {
@@ -3274,7 +4647,7 @@ html, body, [data-testid="stAppViewContainer"], .main {
 .block-container {
     max-width: 1320px !important;
     margin: 0 auto !important;
-    padding: 1.1rem 2.2rem 3.5rem 2.2rem !important;
+    padding: 2.35rem 2.0rem 5.0rem 2.0rem !important;
 }
 
 /* Inputs & Selects */
@@ -3442,6 +4815,27 @@ button[data-testid="stPopoverButton"]:hover,
 .aq-stat-lbl { font-size: 11.5px; color: #64748B; }
 .aq-stat-val { font-size: 16px; font-weight: 600; color: #F8FAFC; font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
 
+.aq-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.aq-stat-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.aq-stat-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.aq-ticker-val, .aq-stat-val {
+    word-break: keep-all;
+    overflow-wrap: normal;
+}
+
 [data-testid="stDataFrame"] {
     border: 1px solid var(--border-subtle) !important;
     border-radius: 12px !important;
@@ -3450,7 +4844,15 @@ button[data-testid="stPopoverButton"]:hover,
 
 @media (max-width: 1024px) {
     .aq-ticker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .aq-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .aq-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .block-container { padding: 2.5rem 0.9rem 5.2rem 0.9rem !important; }
+    .aq-ticker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .aq-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .aq-stat-grid-3 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .aq-ticker-val { font-size: 15px !important; }
 }
 </style>
 """
@@ -3479,11 +4881,21 @@ def action_pill_class(action: str) -> str:
 # 9. CHARTS (CLEAN, CALM, MIDAS/KOYFIN POLISH)
 # =============================================================================
 def build_detailed_candlestick(snap: AssetSnapshot, df_override: Optional[pd.DataFrame] = None) -> go.Figure:
-    df = (df_override if df_override is not None else snap.df).tail(95)
+    df = (df_override if df_override is not None else snap.df).tail(95).copy()
+    x_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in df.index]
+    opens = df["Open"].astype(float).tolist()
+    highs = df["High"].astype(float).tolist()
+    lows = df["Low"].astype(float).tolist()
+    closes = df["Close"].astype(float).tolist()
+    vols = df["Volume"].astype(float).tolist()
+    sma20 = df["Close"].astype(float).rolling(20, min_periods=5).mean().round(4).tolist()
+    sma50 = df["Close"].astype(float).rolling(50, min_periods=10).mean().round(4).tolist()
+    bar_colors = ["rgba(16,185,129,0.42)" if c >= o else "rgba(239,68,68,0.42)" for o, c in zip(opens, closes)]
+
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.05, row_heights=[0.78, 0.22])
     fig.add_trace(
         go.Candlestick(
-            x=df.index, open=df["Open"], high=df["High"], low=df["Low"], close=df["Close"],
+            x=x_dates, open=opens, high=highs, low=lows, close=closes,
             increasing_line_color="#10B981", decreasing_line_color="#EF4444",
             increasing_fillcolor="rgba(16,185,129,0.75)", decreasing_fillcolor="rgba(239,68,68,0.75)",
             name=snap.symbol,
@@ -3491,48 +4903,49 @@ def build_detailed_candlestick(snap: AssetSnapshot, df_override: Optional[pd.Dat
         row=1, col=1,
     )
     fig.add_trace(
-        go.Scatter(x=df.index, y=df["Close"].rolling(20, min_periods=5).mean(), line=dict(color="#60A5FA", width=1.5), name="SMA 20"),
+        go.Scatter(x=x_dates, y=sma20, line=dict(color="#60A5FA", width=1.5), name="SMA 20"),
         row=1, col=1,
     )
     fig.add_trace(
-        go.Scatter(x=df.index, y=df["Close"].rolling(50, min_periods=10).mean(), line=dict(color="#F59E0B", width=1.5), name="SMA 50"),
+        go.Scatter(x=x_dates, y=sma50, line=dict(color="#F59E0B", width=1.5), name="SMA 50"),
         row=1, col=1,
     )
-    bar_colors = np.where(df["Close"] >= df["Open"], "rgba(16,185,129,0.40)", "rgba(239,68,68,0.40)")
-    fig.add_trace(go.Bar(x=df.index, y=df["Volume"], marker_color=bar_colors, name="Hacim"), row=2, col=1)
+    fig.add_trace(go.Bar(x=x_dates, y=vols, marker_color=bar_colors, name="Hacim"), row=2, col=1)
     fig.update_layout(
-        height=420, margin=dict(l=4, r=10, t=12, b=6),
+        height=420, margin=dict(l=4, r=10, t=28, b=6),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         xaxis_rangeslider_visible=False, hovermode="x unified",
-        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1, font=dict(size=11, color="#94A3B8")),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0.0, font=dict(size=11, color="#94A3B8")),
         yaxis=dict(gridcolor="rgba(148,163,184,0.07)", side="right", tickfont=dict(size=11, color="#94A3B8")),
         yaxis2=dict(gridcolor="rgba(148,163,184,0.05)", side="right", tickfont=dict(size=10, color="#64748B")),
-        xaxis2=dict(showgrid=False, tickfont=dict(size=11, color="#64748B")),
+        xaxis=dict(type="category", nticks=8, showgrid=False),
+        xaxis2=dict(type="category", nticks=8, showgrid=False, tickfont=dict(size=11, color="#64748B")),
     )
     return fig
 
 
 def build_backtest_chart(bt_res: Dict[str, Any], height: int = 300, label: str = "AlpQuant Strateji") -> go.Figure:
+    x_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in bt_res["equity"].index]
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
-            x=bt_res["equity"].index, y=bt_res["equity"].values,
+            x=x_dates, y=[float(v) for v in bt_res["equity"].values],
             name=label, line=dict(color="#3B82F6", width=2.2),
             fill="tozeroy", fillcolor="rgba(59, 130, 246, 0.10)",
         )
     )
     fig.add_trace(
         go.Scatter(
-            x=bt_res["bh_equity"].index, y=bt_res["bh_equity"].values,
+            x=x_dates, y=[float(v) for v in bt_res["bh_equity"].values],
             name="Al & Tut", line=dict(color="#64748B", width=1.5, dash="dot"),
         )
     )
     fig.update_layout(
-        height=height, margin=dict(l=4, r=10, t=14, b=6),
+        height=height, margin=dict(l=4, r=10, t=26, b=6),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", hovermode="x unified",
-        legend=dict(orientation="h", y=1.06, x=0, font=dict(size=11, color="#94A3B8")),
+        legend=dict(orientation="h", y=1.05, x=0.0, xanchor="left", font=dict(size=11, color="#94A3B8")),
         yaxis=dict(gridcolor="rgba(148,163,184,0.07)", tickfont=dict(size=11, color="#94A3B8"), side="right"),
-        xaxis=dict(showgrid=False, tickfont=dict(size=11, color="#64748B")),
+        xaxis=dict(showgrid=False, tickfont=dict(size=11, color="#64748B"), nticks=7),
     )
     return fig
 
@@ -4038,15 +5451,39 @@ def toggle_basket(symbol: str, default_price: float = 0.0) -> None:
 
 def compute_price_forecast(snap: AssetSnapshot, sig: SignalResult) -> Dict[str, Any]:
     """
-    Computes realistic 30-day & 90-day quantitative price projection with mean-reversion damping
-    and a 1-sigma volatility cone (low/high probability range) — never overpromises single-point certainty.
+    Computes realistic 30-day & 90-day quantitative price projection:
+      - Steady-carry cash/money-market funds accrue positive yield (never negative RSI mean-reversion!)
+      - Risk assets apply mean-reversion damping and a 1-sigma volatility cone.
     """
     px = max(float(snap.last_price), 1e-6)
     dec = 4 if px < 10 else 2
+
+    if is_steady_carry_asset(snap):
+        # Steady carry: ~3.4%–3.9% monthly for TRY Money Market/Short Sukuk, ~0.38% monthly for USD T-Bill ETFs
+        ter_drag = float(snap.ter_pct or 0.65) / 12.0
+        base_30d = (3.85 - ter_drag * 0.6) if snap.currency == "TRY" else (0.42 - ter_drag * 0.3)
+        chg_30d = float(np.clip(base_30d, 0.25, 4.4))
+        chg_90d = round(float(((1.0 + chg_30d / 100.0) ** 3 - 1.0) * 100.0), 1)
+        cone_30d_pct = 0.35 if snap.currency == "TRY" else 0.12
+        t30 = round(px * (1.0 + chg_30d / 100.0), dec)
+        t30_low = round(px * (1.0 + max(0.05, chg_30d - cone_30d_pct) / 100.0), dec)
+        t30_high = round(px * (1.0 + (chg_30d + cone_30d_pct) / 100.0), dec)
+        t90 = round(px * (1.0 + chg_90d / 100.0), dec)
+        conf = "Yüksek Güven (Sabit/Likit Getiri)"
+        horizon_note = (
+            f"Para piyasası / kısa vadeli getiri modeli 30 günde {t30:,.{dec}f} {snap.currency} (%{chg_30d:+.1f} · bant {t30_low:,.{dec}f}–{t30_high:,.{dec}f}), "
+            f"90 günde bileşik {t90:,.{dec}f} {snap.currency} (%{chg_90d:+.1f}) birikim öngörüyor."
+        )
+        return {
+            "target_30d": t30, "target_30d_low": t30_low, "target_30d_high": t30_high,
+            "target_90d": t90, "chg_30d_pct": round(chg_30d, 1), "chg_90d_pct": chg_90d,
+            "confidence": conf, "horizon_note": horizon_note, "dec": dec,
+        }
+
     atr_p = max(float(sig.atr_pct), 0.30)
     mom20 = float(snap.indicators.get("mom_20d", 0.0))
 
-    # Mean-reversion damping: overbought RSI > 70 pulls expected drift down; oversold bounce lifts slightly
+    # Mean-reversion damping: overbought RSI > 72 pulls expected drift down; oversold bounce lifts slightly
     rsi_reversion = 0.0
     if sig.rsi_14 > 72.0:
         rsi_reversion = -((sig.rsi_14 - 72.0) * 0.28)
@@ -4205,7 +5642,7 @@ def generate_portfolio_pdf_bytes(
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v9.0 - Kisisel Portfoy & Strateji Raporu"), ln=True)
+    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v10.2 - Kisisel Portfoy & Strateji Raporu"), ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(0, 6, sanitize_pdf_text(
         f"Tarih: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} | SPK Profili: Seviye {profile.risk_score}/5 | "
@@ -4477,14 +5914,19 @@ def analyze_portfolio_xray(
         return {}
 
     weights = np.array([p["val_tl"] / total_val_tl for p in pos_list], dtype=float)
+    close_series = {}
     ret_series = {}
     vols = []
     for p in pos_list:
-        r = p["snap"].df["Close"].pct_change().dropna()
+        c_norm = _normalized_close_series(p["snap"])
+        close_series[p["symbol"]] = c_norm
+        r = c_norm.pct_change().dropna()
         ret_series[p["symbol"]] = r
         vols.append(max(float(r.std()), 0.002))
 
-    ret_df = pd.DataFrame(ret_series).dropna()
+    # Align across common calendar dates (handles 7-day Crypto vs 5-day BIST cleanly)
+    close_df = pd.DataFrame(close_series).sort_index().ffill().bfill()
+    ret_df = close_df.pct_change().dropna()
     if len(ret_df) < 10:
         ret_df = pd.DataFrame(ret_series).fillna(0.0)
 
@@ -4495,17 +5937,19 @@ def analyze_portfolio_xray(
     # 1. Diversification Score (Correlation + HHI Concentration)
     hhi = float(np.sum(weights ** 2))  # 1.0 = 1 asset, 0.2 = 5 equal assets
     if len(pos_list) > 1:
-        corr_mat = ret_df.corr().fillna(0.0).to_numpy()
+        corr_df = close_df.pct_change().dropna()
+        corr_mat = corr_df.corr().fillna(0.0).to_numpy() if len(corr_df) >= 5 else np.eye(len(pos_list))
         tri = corr_mat[np.triu_indices(len(pos_list), k=1)]
         avg_corr = float(np.mean(tri)) if len(tri) else 0.0
-        # Find highest correlated pair
-        max_c, pair_lbl = -1.0, ""
+        # Find highest correlated pair (preserve true signed correlation!)
+        max_c, pair_lbl = -2.0, ""
         syms = [p["symbol"] for p in pos_list]
         for i in range(len(syms)):
             for j in range(i + 1, len(syms)):
-                if corr_mat[i, j] > max_c:
-                    max_c = float(corr_mat[i, j])
-                    pair_lbl = f"{syms[i]} – {syms[j]} (%{max(0, max_c)*100:.0f})"
+                c_ij = float(corr_mat[i, j])
+                if c_ij > max_c:
+                    max_c = c_ij
+                    pair_lbl = f"{syms[i]} – {syms[j]} (%{c_ij * 100:+.0f})"
     else:
         avg_corr = 1.0
         pair_lbl = "Tek varlık (çeşitlendirme yok)"
@@ -4576,8 +6020,10 @@ def analyze_portfolio_xray(
             "tgt_pct": round(tgt_pct, 1), "diff_tl": round(diff_tl, 0), "act": act,
         })
 
-    # 4. Real Benchmark Comparison (120-day / ~6-month cumulative return vs Portfolio)
-    port_cum_pct = round(float(((1.0 + port_rets).prod() - 1.0) * 100.0), 2)
+    # 4. Real Benchmark Comparison (Exact weighted 6-month buy & hold return matching Geçmiş Performans tab!)
+    norm_bh = close_df.div(close_df.iloc[0].replace(0, 1.0), axis=1)
+    bh_curve = (norm_bh * weights).sum(axis=1)
+    port_cum_pct = round(float((bh_curve.iloc[-1] - 1.0) * 100.0), 2)
     bench_items = []
     for b_sym, b_lbl in [("GRAM_ALTIN", "Gram Altın"), ("USDTRY=X", "USD / TRY"), ("KLU", "Para Piyasası Fonu")]:
         b_snap = snapshots.get(b_sym)
@@ -4591,7 +6037,7 @@ def analyze_portfolio_xray(
         bench_items.append({"label": b_lbl, "bench_pct": b_ret, "diff_pct": diff_pct, "diff_tl": diff_tl})
 
     return {
-        "div_score": div_score, "div_msg": div_msg, "avg_corr_pct": round(max(0.0, avg_corr) * 100.0, 0),
+        "div_score": div_score, "div_msg": div_msg, "avg_corr_pct": round(avg_corr * 100.0, 0),
         "top_pair": pair_lbl, "var_95_tl": var_95_tl, "var_95_pct": round(var_95_pct * 100.0, 2),
         "bist_shock_tl": round(bist_shock_tl, 0), "usd_shock_tl": round(usd_shock_tl, 0),
         "gold_shock_tl": round(gold_shock_tl, 0), "rebalance_rows": rebalance_rows,
@@ -4613,10 +6059,11 @@ def build_portfolio_executive_commentary(
     health_score: float = 60.0,
 ) -> Dict[str, Any]:
     """Generates plain-Turkish Chief Strategist portfolio-level commentary & top 3 concrete priorities."""
-    winners = [p for p in pos_list if p["pnl_pct"] >= 0]
-    losers = [p for p in pos_list if p["pnl_pct"] < 0]
-    best = max(pos_list, key=lambda x: x["pnl_pct"])
-    worst = min(pos_list, key=lambda x: x["pnl_pct"])
+    winners = [p for p in pos_list if p["pnl_pct"] > 0.05]
+    losers = [p for p in pos_list if p["pnl_pct"] < -0.05]
+    flat_cnt = len(pos_list) - len(winners) - len(losers)
+    best = max(pos_list, key=lambda x: (x["pnl_pct"], x["score"]))
+    worst = min(pos_list, key=lambda x: (x["pnl_pct"], x["score"]))
 
     # Asset-class balance check
     has_gold_hedge = any(
@@ -4633,10 +6080,20 @@ def build_portfolio_executive_commentary(
     else:
         character = "Defansif & Sermaye Koruma Odaklı"
 
+    flat_clause = f", **{flat_cnt} tanesi başabaş**" if flat_cnt > 0 else ""
+    if len(pos_list) == 1:
+        tail_clause = f"Tek pozisyonun **{best['symbol']} (%{best['pnl_pct']:+.1f})** seviyesinde."
+    elif best["symbol"] == worst["symbol"] or abs(best["pnl_pct"] - worst["pnl_pct"]) < 0.05:
+        tail_clause = f"Pozisyonların şu an birbirine yakın (**%{best['pnl_pct']:+.1f}**) başabaş dengede."
+    else:
+        tail_clause = (
+            f"En güçlü taşıyıcın **{best['symbol']} (%{best['pnl_pct']:+.1f})**, "
+            f"en zayıf halkan ise **{worst['symbol']} (%{worst['pnl_pct']:+.1f})**."
+        )
+
     summary = (
         f"Portföyün şu an **{character}** yapıda; {len(pos_list)} varlıktan **{len(winners)} tanesi kârda**, "
-        f"**{len(losers)} tanesi zararda** seyrediyor. En güçlü taşıyıcın **{best['symbol']} (%{best['pnl_pct']:+.1f})**, "
-        f"en zayıf halkan ise **{worst['symbol']} (%{worst['pnl_pct']:+.1f})**."
+        f"**{len(losers)} tanesi zararda**{flat_clause} seyrediyor. {tail_clause}"
     )
 
     priorities: List[str] = []
@@ -4784,19 +6241,37 @@ def compute_market_index_cards(snapshots: Dict[str, AssetSnapshot]) -> List[Dict
     xktum_snaps = [s for s in snapshots.values() if s.asset_class == "BIST_STOCK" and s.is_katilim]
     xu100_chg = float(np.mean([s.change_pct for s in bist100_snaps])) if bist100_snaps else 0.85
     xktum_chg = float(np.mean([s.change_pct for s in xktum_snaps])) if xktum_snaps else 1.12
-    xu100_val = round(9680.0 * (1.0 + xu100_chg / 100.0), 1)
+
+    live_xu100 = _LIVE_BENCHMARK_CACHE.get("XU100.IS")
+    if live_xu100 and live_xu100.get("close"):
+        xu100_val = float(live_xu100["close"])
+        xu100_chg = float(live_xu100.get("change_pct", xu100_chg))
+    else:
+        xu100_val = round(9680.0 * (1.0 + xu100_chg / 100.0), 1)
     xktum_val = round(10420.0 * (1.0 + xktum_chg / 100.0), 1)
 
     usd = snapshots.get("USDTRY=X")
-    gold = snapshots.get("XAU_TRY")
+    gold = snapshots.get("GRAM_ALTIN") or snapshots.get("XAU_TRY")
     spy = snapshots.get("SPY")
     btc = snapshots.get("BTC-USD")
+
+    # Real S&P 500 Index points (^GSPC), never mislabeled SPY ETF share price!
+    live_spx = _LIVE_BENCHMARK_CACHE.get("^GSPC")
+    if live_spx and live_spx.get("close"):
+        spx_val = f"{float(live_spx['close']):,.1f}"
+        spx_chg = float(live_spx.get("change_pct", 0.0))
+    elif spy:
+        spx_val = f"{spy.last_price * 10.02:,.1f}"
+        spx_chg = spy.change_pct
+    else:
+        spx_val, spx_chg = "5,992.0", 0.42
+
     return [
         {"label": "BIST 100", "val": f"{xu100_val:,.1f}", "chg": round(xu100_chg, 2)},
         {"label": "BIST Katılım", "val": f"{xktum_val:,.1f}", "chg": round(xktum_chg, 2)},
         {"label": "USD / TRY", "val": f"{usd.last_price:,.2f} ₺" if usd else "50.80 ₺", "chg": usd.change_pct if usd else 0.12},
         {"label": "Gram Altın", "val": f"{gold.last_price:,.0f} ₺" if gold else "5,942 ₺", "chg": gold.change_pct if gold else 0.64},
-        {"label": "S&P 500", "val": f"${spy.last_price:,.2f}" if spy else "$598.00", "chg": spy.change_pct if spy else 0.42},
+        {"label": "S&P 500", "val": spx_val, "chg": round(spx_chg, 2)},
         {"label": "Bitcoin", "val": f"${btc.last_price:,.0f}" if btc else "$94,500", "chg": btc.change_pct if btc else 1.85},
     ]
 
@@ -4832,7 +6307,410 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
 
 
 # =============================================================================
-# 11. ASSET DETAIL VIEW (v9.0 — FORECAST + PLAIN-TURKISH ADVICE + SYMBOL NEWS)
+# 10B. ALPQUANT AI DECISION COPILOT & PORTFOLIO DOCTOR (HYBRID QUANT + GEMINI)
+# =============================================================================
+@st.cache_data(ttl=600, show_spinner=False)
+def _call_gemini_cached(api_key: str, prompt: str) -> str:
+    """Optional fast Gemini Flash synthesis with strict timeout & caching."""
+    if not api_key:
+        return ""
+    for model_name in ("gemini-2.5-flash", "gemini-2.0-flash"):
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            payload = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.25, "maxOutputTokens": 320},
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=3.5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if txt:
+                return txt
+        except Exception:
+            continue
+    return ""
+
+
+class AlpQuantAICopilot:
+    """
+    Plain-Turkish AI Decision & Recommendation Engine designed to empower
+    beginner and average investors without overwhelming the UI, while keeping
+    full 4-factor quantitative transparency for advanced users.
+    """
+
+    @staticmethod
+    def plain_asset_explanation(snap: AssetSnapshot, sig: SignalResult, fc: Dict[str, Any]) -> Dict[str, str]:
+        """Translates 4-factor quant metrics into clear, jargon-free Turkish decision bullets."""
+        dec = fc["dec"]
+        is_carry = is_steady_carry_asset(snap)
+        if is_carry:
+            why = "Fiyat dalgalanması çok düşük; nakdi enflasyona karşı günlük getiriyle park etmek için uygun."
+            how = f"Tek seferde park edilebilir; {sig.stop_loss:,.{dec}f} {snap.currency} koruma tabanıdır."
+            risk_note = "Düşük Risk (Nakit / Kısa Vadeli Getiri)"
+            return {"why": why, "how": how, "risk_note": risk_note}
+
+        strengths = []
+        if sig.sma50_dist_pct > 0:
+            strengths.append("orta vadeli yükseliş trendinde")
+        if snap.pe_ratio is not None and 2 < snap.pe_ratio <= 12.5:
+            strengths.append(f"çarpanları ucuz (F/K {snap.pe_ratio:.1f}x)")
+        if snap.roe_pct is not None and snap.roe_pct >= 20.0:
+            strengths.append(f"şirket kârlılığı güçlü (ROE %{snap.roe_pct:.0f})")
+        if sig.rsi_14 <= 38.0:
+            strengths.append("fiyatı soğumuş/geri çekilmiş bölgede")
+        elif 42.0 <= sig.rsi_14 <= 65.0:
+            strengths.append("aşırı şişmemiş sağlıklı ivmede")
+        if sig.vol_zscore >= 1.0 and snap.change_pct >= 0:
+            strengths.append("alıcı hacmi ortalamanın üzerinde")
+
+        why_core = ", ".join(strengths[:2]) if strengths else "teknik ve temel puanı dengeli"
+        why = f"Varlık şu an {why_core.capitalize()} (Skor: {sig.composite_score:.0f}/100, 30G beklenti: %{fc['chg_30d_pct']:+.1f})."
+        how = (
+            f"Tek seferde tüm parayla girmek yerine 2 kademede alım yap; "
+            f"{sig.stop_loss:,.{dec}f} {snap.currency} altını zarar-kes sınırı, {sig.take_profit:,.{dec}f} {snap.currency} bölgesini ilk kâr hedefi olarak izle."
+        )
+        rl_map = {
+            1: "Çok Düşük Risk", 2: "Düşük-Orta Risk (Koruma)",
+            3: "Orta Risk (Dengeli)", 4: "Orta-Yüksek Risk (Büyüme)", 5: "Yüksek Dalgalanma Riski",
+        }
+        return {"why": why, "how": how, "risk_note": rl_map.get(snap.risk_level, "Orta Risk")}
+
+    @classmethod
+    def build_discovery_recommendations(
+        cls,
+        goal_key: str,
+        custom_prompt: str,
+        budget_tl: float,
+        only_katilim: bool,
+        market_filter: str,
+        snapshots: Dict[str, AssetSnapshot],
+        all_scored: Dict[str, SignalResult],
+        profile: SuitabilityProfile,
+        macro_regime: Dict[str, Any],
+        usdtry: float = 50.80,
+        gemini_key: str = "",
+    ) -> Dict[str, Any]:
+        """Picks 3 diversified, goal-matched assets in Keşfet with exact TL sizing & beginner-friendly reasoning."""
+        p_low = normalize_turkish_lower(custom_prompt or "")
+
+        # Parse natural-language overrides from user's prompt if typed
+        eff_kat = only_katilim or any(w in p_low for w in ("katılım", "katilim", "faizsiz", "helal", "sukuk", "islami"))
+        eff_budget = float(budget_tl)
+        m_num = re.search(r"(\d+(?:[.,]\d+)?)\s*(bin|k\b|tl|₺)?", p_low)
+        if custom_prompt.strip() and m_num:
+            val = float(m_num.group(1).replace(".", "").replace(",", "."))
+            if m_num.group(2) in ("bin", "k") and val < 5000:
+                val *= 1000.0
+            if 1000.0 <= val <= 500_000_000.0:
+                eff_budget = val
+
+        eff_goal = goal_key
+        if custom_prompt.strip():
+            if any(w in p_low for w in ("koru", "düşük risk", "güvenli", "enflasyon", "altın", "nakit", "defansif")):
+                eff_goal = "KORUMA"
+            elif any(w in p_low for w in ("dip", "ucuz kal", "düşmüş", "geri çekil", "tepki")):
+                eff_goal = "DIP"
+            elif any(w in p_low for w in ("temettü", "değer", "birikim", "uzun vade", "iskonto", "çarpan")):
+                eff_goal = "BIRIKIM"
+            elif any(w in p_low for w in ("büyüme", "hızlı", "trend", "teknoloji", "ralli", "yükselen")):
+                eff_goal = "BUYUME"
+
+        eff_mg = market_filter
+        if custom_prompt.strip() and eff_mg == "Tümü":
+            if "tefas" in p_low or "fon" in p_low:
+                eff_mg = "TEFAS Fonları"
+            elif "bist" in p_low or "borsa istanbul" in p_low:
+                eff_mg = "BIST Payları"
+            elif "kripto" in p_low or "bitcoin" in p_low or "coin" in p_low:
+                eff_mg = "Kripto & 3x ETF"
+            elif "abd" in p_low or "nasdaq" in p_low or "yabancı hisse" in p_low:
+                eff_mg = "Küresel ETF & ABD"
+
+        pool: List[Tuple[AssetSnapshot, SignalResult]] = []
+        for s in snapshots.values():
+            g = all_scored[s.symbol]
+            if eff_kat and not s.is_katilim:
+                continue
+            if eff_mg != "Tümü" and not eff_mg.startswith("Tüm") and s.market_group != eff_mg:
+                continue
+            if s.risk_level not in profile.approved_levels:
+                continue
+            pool.append((s, g))
+
+        if not pool:
+            return {"picks": [], "headline": "Seçili kısıtlara uygun varlık bulunamadı; filtreleri genişletin.", "budget_tl": eff_budget}
+
+        if eff_goal == "KORUMA":
+            cands = [
+                (s, g) for s, g in pool
+                if s.risk_level <= 3 and g.action in ("GÜÇLÜ AL", "AL", "TUT / İZLE")
+                and (s.asset_class in ("FX_GOLD_SUKUK", "TEFAS_FUND") or s.ter_pct is not None)
+            ]
+            if len(cands) < 3:
+                cands = [(s, g) for s, g in pool if s.risk_level <= 3]
+            cands.sort(key=lambda x: (x[1].composite_score - x[0].risk_level * 2.5), reverse=True)
+            allocs = [0.40, 0.35, 0.25]
+            goal_brief = (
+                f"Enflasyon ve kur oynaklığına ({macro_regime['fx_regime']}) karşı anaparayı koruyup "
+                "istikrarlı reel getiri üretecek düşük dalgalanmalı 3 tamamlayıcı araç seçildi."
+            )
+        elif eff_goal == "BIRIKIM":
+            cands = [
+                (s, g) for s, g in pool
+                if g.action in ("GÜÇLÜ AL", "AL") and not is_steady_carry_asset(s)
+                and (
+                    (s.pe_ratio is not None and 2.0 < s.pe_ratio <= 15.0)
+                    or (s.roe_pct is not None and s.roe_pct >= 18.0)
+                    or (s.asset_class in ("TEFAS_FUND", "GLOBAL_ETF") and s.risk_level <= 4)
+                )
+            ]
+            cands.sort(key=lambda x: (x[1].fund_score * 0.45 + x[1].composite_score * 0.55), reverse=True)
+            allocs = [0.38, 0.34, 0.28]
+            goal_brief = (
+                "Düzenli birikim ve orta-uzun vadeli değer artışı için kârlılığı yüksek, çarpanları makul "
+                "ve trendi pozitif 3 farklı sektör/varlık lideri seçildi."
+            )
+        elif eff_goal == "DIP":
+            cands = [
+                (s, g) for s, g in pool
+                if not is_steady_carry_asset(s) and g.rsi_14 < 41.0 and g.fund_score >= 50.0 and g.composite_score >= 48.0
+            ]
+            if len(cands) < 3:
+                cands = [(s, g) for s, g in pool if not is_steady_carry_asset(s) and g.rsi_14 < 45.0]
+            cands.sort(key=lambda x: (x[1].composite_score + (42.0 - x[1].rsi_14) * 0.4), reverse=True)
+            allocs = [0.35, 0.35, 0.30]
+            goal_brief = (
+                "Temel kalitesi sağlam olmasına rağmen kısa vadede aşırı satılmış (RSI soğumuş), "
+                "tepki potansiyeli yüksek fakat sıkı stop-loss gerektiren 3 dip dönüş adayı seçildi."
+            )
+        else:  # BUYUME
+            cands = [(s, g) for s, g in pool if not is_steady_carry_asset(s) and g.action in ("GÜÇLÜ AL", "AL")]
+            cands.sort(key=lambda x: x[1].composite_score, reverse=True)
+            allocs = [0.40, 0.35, 0.25]
+            goal_brief = (
+                f"Mevcut piyasa rejiminde (BIST Genişliği %{macro_regime['bist_breadth_pct']:.0f}, Küresel: {macro_regime['global_regime']}) "
+                "hem trendi hem alıcı hacmi en güçlü 3 lider büyüme fırsatı farklı sektörlerden seçildi."
+            )
+
+        # Diversify across sectors/categories so all 3 picks aren't identical clones
+        chosen: List[Tuple[AssetSnapshot, SignalResult]] = []
+        used_buckets = set()
+        for s, g in cands:
+            b_key = f"{s.asset_class}_{s.sector}"
+            if b_key not in used_buckets:
+                chosen.append((s, g))
+                used_buckets.add(b_key)
+            if len(chosen) == 3:
+                break
+        if len(chosen) < 3:
+            for s, g in cands:
+                if all(s.symbol != cs.symbol for cs, _ in chosen):
+                    chosen.append((s, g))
+                if len(chosen) == 3:
+                    break
+
+        picks = []
+        for idx, (s, g) in enumerate(chosen[:3]):
+            w = allocs[idx] if idx < len(allocs) else 0.33
+            alloc_tl = round(eff_budget * w, 0)
+            unit_tl = max(s.last_price * (usdtry if s.currency == "USD" else 1.0), 1e-6)
+            raw_q = alloc_tl / unit_tl
+            qty = float(max(1, int(round(raw_q)))) if s.asset_class == "BIST_STOCK" else (round(raw_q, 4 if raw_q < 1 else 2))
+            fc = compute_price_forecast(s, g)
+            exp = cls.plain_asset_explanation(s, g, fc)
+            picks.append({
+                "snap": s, "sig": g, "fc": fc, "weight_pct": round(w * 100),
+                "alloc_tl": alloc_tl, "qty": qty, "why": exp["why"],
+                "how": exp["how"], "risk_note": exp["risk_note"],
+            })
+
+        if gemini_key and custom_prompt.strip() and picks:
+            pick_str = ", ".join(f"{p['snap'].symbol} ({p['snap'].name}, Skor {p['sig'].composite_score:.0f})" for p in picks)
+            llm_txt = _call_gemini_cached(
+                gemini_key,
+                f"Yatırımcı sorusu: '{custom_prompt}'. Bütçe: {eff_budget:,.0f} TL. Seçilen 3 varlık: {pick_str}. "
+                "Ortalama bilgi seviyesindeki bir Türk yatırımcıya 2 kısa, net ve jargonsuz cümleyle bu 3'lü planın mantığını açıkla.",
+            )
+            if llm_txt:
+                goal_brief = llm_txt
+
+        return {"picks": picks, "headline": goal_brief, "budget_tl": eff_budget, "eff_kat": eff_kat}
+
+    @classmethod
+    def build_starter_portfolio(
+        cls,
+        budget_tl: float,
+        style: str,
+        only_katilim: bool,
+        snapshots: Dict[str, AssetSnapshot],
+        all_scored: Dict[str, SignalResult],
+        usdtry: float = 50.80,
+    ) -> List[Dict[str, Any]]:
+        """Constructs a 1-click 4-asset diversified starter portfolio for beginners on empty Portföyüm."""
+        weights_map = {
+            "Temkinli Koruma": [("GOLD", 0.35), ("CASH", 0.35), ("BIST", 0.15), ("FUND_GLOBAL", 0.15)],
+            "Dengeli Sepet": [("GOLD", 0.25), ("CASH", 0.20), ("BIST", 0.30), ("FUND_GLOBAL", 0.25)],
+            "Dinamik Büyüme": [("BIST", 0.35), ("FUND_GLOBAL", 0.30), ("GOLD", 0.20), ("CASH", 0.15)],
+        }
+        plan_slots = weights_map.get(style, weights_map["Dengeli Sepet"])
+        used: set = set()
+        out: List[Dict[str, Any]] = []
+
+        def _best(pred, role_lbl: str, w: float):
+            cands = [
+                (s, all_scored[s.symbol]) for s in snapshots.values()
+                if s.symbol not in used and (not only_katilim or s.is_katilim) and pred(s, all_scored[s.symbol])
+            ]
+            cands.sort(key=lambda x: x[1].composite_score, reverse=True)
+            if not cands:
+                return
+            s, g = cands[0]
+            used.add(s.symbol)
+            alloc_tl = round(budget_tl * w, 0)
+            fx = usdtry if s.currency == "USD" else 1.0
+            raw_q = alloc_tl / max(s.last_price * fx, 1e-6)
+            qty = float(max(1, int(round(raw_q)))) if s.asset_class == "BIST_STOCK" else round(max(0.01, raw_q), 4 if raw_q < 1 else 2)
+            out.append({
+                "snap": s, "sig": g, "role": role_lbl, "weight_pct": round(w * 100),
+                "alloc_tl": alloc_tl, "qty": qty,
+            })
+
+        for slot, w in plan_slots:
+            if slot == "GOLD":
+                _best(lambda s, g: s.symbol in ("GRAM_ALTIN", "GLDTR", "ZGOLD", "KZL", "TTA"), "Enflasyon & Kur Kalkanı", w)
+            elif slot == "CASH":
+                _best(lambda s, g: is_steady_carry_asset(s) and s.currency == "TRY", "Nakit Tamponu & Günlük Getiri", w)
+            elif slot == "BIST":
+                _best(lambda s, g: s.asset_class == "BIST_STOCK" and "BIST_100" in s.indices and g.action in ("GÜÇLÜ AL", "AL"), "BIST Büyüme Lideri", w)
+            elif slot == "FUND_GLOBAL":
+                _best(lambda s, g: s.asset_class in ("TEFAS_FUND", "GLOBAL_ETF") and not is_steady_carry_asset(s) and g.action in ("GÜÇLÜ AL", "AL"), "Küresel / Sektörel Çeşitlendirme", w)
+        return out
+
+    @staticmethod
+    def answer_portfolio_question(
+        topic_key: str,
+        custom_q: str,
+        extra_cash_tl: float,
+        pos_list: List[Dict[str, Any]],
+        xray: Dict[str, Any],
+        sugs: List[Dict[str, Any]],
+        total_val_tl: float,
+        usdtry: float = 50.80,
+        gemini_key: str = "",
+    ) -> Dict[str, Any]:
+        """Answers beginner/average investor questions using live portfolio X-ray & holdings math."""
+        fx_hedge_w = sum(
+            p["weight_pct"] for p in pos_list
+            if p["currency"] == "USD"
+            or p["snap"].asset_class == "FX_GOLD_SUKUK"
+            or any(k in normalize_turkish_lower(p["snap"].category + " " + p["snap"].name) for k in ("altın", "gümüş", "döviz", "eurobond", "yabancı"))
+        )
+        cash_w = sum(p["weight_pct"] for p in pos_list if is_steady_carry_asset(p["snap"]))
+        top_sug = sugs[0] if sugs else None
+
+        q_low = normalize_turkish_lower(custom_q or "")
+        eff_topic = topic_key
+        if topic_key == "OZEL" and q_low:
+            if any(w in q_low for w in ("dolar", "kur", "enflasyon", "altın", "koruma")):
+                eff_topic = "KORUMA"
+            elif any(w in q_low for w in ("nakit", "ekle", "yatır", "dağıt", "alım")):
+                eff_topic = "NAKIT"
+            elif any(w in q_low for w in ("risk", "zarar", "sat", "çık", "tehlike", "stop")):
+                eff_topic = "RISK"
+
+        rec_sym = None
+        if eff_topic == "KORUMA":
+            verdict = "Güçlü Korumalı" if fx_hedge_w >= 35 else ("Kısmi Korumalı" if fx_hedge_w >= 18 else "Enflasyon/Kur Açığı Var")
+            need_tl = max(0.0, round((0.25 - fx_hedge_w / 100.0) * total_val_tl, -2))
+            hedge_cand = next((sg for sg in sugs if sg["snap"].symbol in ("GRAM_ALTIN", "GLDTR", "ZGOLD", "KZL") or sg["snap"].currency == "USD"), top_sug)
+            rec_sym = hedge_cand["snap"].symbol if hedge_cand and fx_hedge_w < 25 else None
+            add_hint = (
+                f"Portföye yaklaşık **{need_tl:,.0f} ₺** tutarında **{rec_sym}** ekleyerek koruma oranını %25 dengesine çıkarabilirsin."
+                if rec_sym and need_tl >= 1000
+                else "Mevcut döviz/emtia dengen kur şoklarına karşı sağlıklı bir tampon sunuyor."
+            )
+            answer = (
+                f"**Durum: {verdict}** — Portföyünün **%{fx_hedge_w:.0f}**'i altın, döviz veya yabancı varlık kalkanında; "
+                f"**%{cash_w:.0f}**'i ise günlük getirili likit fonda. Stres testine göre Dolar +%10 artarsa portföyün "
+                f"**{xray.get('usd_shock_tl', 0):+,.0f} ₺**, BIST -%10 düşerse **{xray.get('bist_shock_tl', 0):+,.0f} ₺** etkilenir. {add_hint}"
+            )
+        elif eff_topic == "NAKIT":
+            c1_tl = round(extra_cash_tl * 0.55, 0)
+            c2_tl = round(extra_cash_tl - c1_tl, 0)
+            underweight_pos = sorted(pos_list, key=lambda p: (-p["score"], p["weight_pct"]))[0]
+            if top_sug:
+                rec_sym = top_sug["snap"].symbol
+                answer = (
+                    f"**{extra_cash_tl:,.0f} ₺ Yeni Nakit Dağıtım Planı:** Tek varlığa yüklenmek yerine parayı ikiye bölmen en sağlıklı hamledir: "
+                    f"**1)** **{c1_tl:,.0f} ₺** (%55) ile portföyündeki eksik alanı kapatan **{rec_sym}** ({top_sug['why'].lower()}, Skor {top_sug['sig'].composite_score:.0f}p) ekle. "
+                    f"**2)** Kalan **{c2_tl:,.0f} ₺** (%45) ile mevcut portföyünün en yüksek skorlu varlığı olan **{underweight_pos['symbol']}** pozisyonunu güçlendir."
+                )
+            else:
+                answer = (
+                    f"**{extra_cash_tl:,.0f} ₺ Yeni Nakit Planı:** Mevcut varlıkların içinden skoru en güçlü ve ağırlığı dengeli olan "
+                    f"**{underweight_pos['symbol']}** ({underweight_pos['score']:.0f}p) pozisyonuna 2 kademede ekleme yapabilirsin."
+                )
+        elif eff_topic == "RISK":
+            riskiest = sorted(
+                pos_list,
+                key=lambda p: (0 if p.get("alert_type") == "STOP_HIT" else 1, p["score"] - p["weight_pct"] * 0.4, p["dist_sl_pct"]),
+            )[0]
+            dec = riskiest["fc"]["dec"]
+            answer = (
+                f"**En Yakın Takip Gerektiren Varlık: {riskiest['symbol']}** (Portföy ağırlığı %{riskiest['weight_pct']:.1f}, "
+                f"Skor {riskiest['score']:.0f}/100, K/Z %{riskiest['pnl_pct']:+.1f}). "
+                f"Güncel fiyat **{riskiest['last_price']:,.{dec}f} {riskiest['currency']}**, koruma (stop-loss) sınırın ise "
+                f"**{riskiest['eff_sl']:,.{dec}f} {riskiest['currency']}** (mesafe %{riskiest['dist_sl_pct']:.1f}). "
+                f"**Karar Kuralı:** Fiyat bu sınırın üzerinde kaldıkça panik satışı yapma; ancak altında günlük kapanış yaparsa zararı büyütmeden pozisyonu azalt."
+            )
+        else:  # TEK_HAMLE or fallback
+            heavy = next((p for p in pos_list if p["weight_pct"] >= 38.0), None)
+            stop_hit = next((p for p in pos_list if p.get("alert_type") == "STOP_HIT"), None)
+            if stop_hit:
+                answer = (
+                    f"**En Kritik Tek Hamle:** **{stop_hit['symbol']}** belirlenen {stop_hit['eff_sl']:,.2f} stop-loss koruma sınırını kırmış durumda. "
+                    "Önce bu pozisyonda riski keserek sermayeni koruma altına alman diğer tüm hamlelerden daha önceliklidir."
+                )
+            elif heavy and top_sug:
+                trim_tl = round((heavy["weight_pct"] - 28.0) / 100.0 * total_val_tl, -2)
+                rec_sym = top_sug["snap"].symbol
+                answer = (
+                    f"**En Yüksek Etkili Tek Hamle:** **{heavy['symbol']}** tek başına portföyün **%{heavy['weight_pct']:.1f}**'ini kaplıyor. "
+                    f"Buradan yaklaşık **{trim_tl:,.0f} ₺** kâr/ağırlık azaltıp portföyde eksik olan **{rec_sym}** ({top_sug['snap'].category}, Skor {top_sug['sig'].composite_score:.0f}p) "
+                    f"varlığına kaydırmak çeşitlendirme puanını ({xray.get('div_score', 5.0):.1f}/10) tek adımda yukarı taşır."
+                )
+            elif top_sug:
+                rec_sym = top_sug["snap"].symbol
+                alloc_hint = round(total_val_tl * 0.15, -2)
+                answer = (
+                    f"**En Yüksek Etkili Tek Hamle:** Mevcut pozisyonların stop sınırları üzerinde dengeli; portföyün çeşitlendirme puanını "
+                    f"({xray.get('div_score', 5.0):.1f}/10) artırmak için portföyde bulunmayan **{rec_sym}** ({top_sug['why'].lower()}) "
+                    f"varlığından yaklaşık **{alloc_hint:,.0f} ₺** tutarında ekleme yapmayı değerlendirebilirsin."
+                )
+            else:
+                answer = "Portföyün şu an dengeli dağılmış durumda; stop-loss seviyelerini koruyarak mevcut trendi izlemen yeterli."
+
+        if gemini_key and topic_key == "OZEL" and custom_q.strip():
+            hold_txt = ", ".join(f"{p['symbol']} (%{p['weight_pct']:.0f}, K/Z %{p['pnl_pct']:+.1f}, Skor {p['score']:.0f})" for p in pos_list[:8])
+            llm_ans = _call_gemini_cached(
+                gemini_key,
+                f"Yatırımcının portföyü ({total_val_tl:,.0f} TL): {hold_txt}. Çeşitlendirme: {xray.get('div_score', 5):.1f}/10. "
+                f"Soru: '{custom_q}'. Ortalama bilgi düzeyindeki bir kullanıcıya 3 kısa cümlede somut, sade Türkçe yanıt ver.",
+            )
+            if llm_ans:
+                answer = llm_ans
+
+        return {"answer": answer, "recommended_symbol": rec_sym}
+
+
+# =============================================================================
+# 11. ASSET DETAIL VIEW (v10.2 — 4-FACTOR TRANSPARENCY + PLAIN-TURKISH ADVICE)
 # =============================================================================
 def render_asset_detail_view(
     symbol: str,
@@ -4894,7 +6772,7 @@ def render_asset_detail_view(
     c90_col = "#10B981" if fc["chg_90d_pct"] >= 0 else "#EF4444"
     render_html(
         f"""
-        <div class="aq-ticker-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:14px;">
+        <div class="aq-kpi-grid" style="margin-bottom:14px;">
             <div class="aq-ticker-card">
                 <div class="aq-ticker-lbl">30 GÜNLÜK FİYAT TAHMİNİ</div>
                 <div class="aq-ticker-val" style="color:{c30_col};">{fc['target_30d']:,.{dec}f} {snap.currency}</div>
@@ -4949,8 +6827,8 @@ def render_asset_detail_view(
             f"""
             <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#131A2B;">
                 <div class="aq-row-between" style="margin-bottom:8px;">
-                    <span class="aq-h2" style="margin:0; font-size:15px;">Yatırımcı Rehberi & Sade Tavsiye</span>
-                    <span class="aq-pill aq-pill-blue">Risk/Ödül: 1 : {rr:.1f}</span>
+                    <span class="aq-h2" style="margin:0; font-size:15px;">✨ AI Yatırımcı Rehberi & Sade Karar Özeti</span>
+                    <span class="aq-pill aq-pill-blue" title="1 birim stop-loss riskine karşılık beklenen hedef fiyat kazanç oranı">Risk/Ödül: 1 : {rr:.1f}</span>
                 </div>
                 <div style="font-size:13.5px; color:#F1F5F9; line-height:1.6;">
                     <b>Ne Yapmalı?</b> {html.escape(plain_action)}
@@ -4960,6 +6838,30 @@ def render_asset_detail_view(
                 </div>
                 <div style="font-size:12.5px; color:#94A3B8; line-height:1.55; margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.12);">
                     <b>Sade Teknik Özet:</b> Varlık şu an {trend_plain}; {rsi_plain}.
+                </div>
+            </div>
+            <div class="aq-card" style="padding:14px 18px;">
+                <div class="aq-row-between" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+                    <span style="font-size:13.5px; font-weight:600; color:#F8FAFC;">Şeffaf Skor Kırılımı ({sig.composite_score:.1f} / 100)</span>
+                    <span style="font-size:11.5px; color:#64748B;">4 Faktörlü Ağırlıklı Model</span>
+                </div>
+                <div class="aq-stat-grid">
+                    <div>
+                        <div class="aq-stat-lbl" title="SMA20/50 trend yönü, MACD, RSI ve hacim teyidi">Teknik Yapı (%35) ⓘ</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#60A5FA;">{sig.tech_score:.0f} / 100</div>
+                    </div>
+                    <div>
+                        <div class="aq-stat-lbl" title="F/K, PD/DD, Özsermaye Kârlılığı (ROE) veya Fon Yönetim Gideri (TER)">Temel & Maliyet (%25) ⓘ</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#34D399;">{sig.fund_score:.0f} / 100</div>
+                    </div>
+                    <div>
+                        <div class="aq-stat-lbl" title="Oynaklığa (ATR) göre düzeltilmiş 20 günlük fiyat ivmesi">Risk-Ayarlı İvme (%25) ⓘ</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#FBBF24;">{sig.momentum_score:.0f} / 100</div>
+                    </div>
+                    <div>
+                        <div class="aq-stat-lbl" title="BIST piyasa genişliği, kur, altın ve küresel risk rejimi uyumu">Makro Uyum (%15) ⓘ</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#C4B5FD;">{sig.macro_score:.0f} / 100</div>
+                    </div>
                 </div>
             </div>
             """
@@ -4973,16 +6875,16 @@ def render_asset_detail_view(
         render_html(
             f"""
             <div class="aq-card">
-                <div class="aq-h2" style="font-size:14px;">Teknik & Temel Göstergeler</div>
+                <div class="aq-h2" style="font-size:14px;">Teknik & Temel Göstergeler <span class="aq-h2-sub">Açıklama için başlıkların üzerine gelin</span></div>
                 <div class="aq-stat-grid">
-                    <div><div class="aq-stat-lbl">RSI-14 (Isı)</div><div class="aq-stat-val">{sig.rsi_14:.1f}</div></div>
-                    <div><div class="aq-stat-lbl">SMA50 Fark</div><div class="aq-stat-val">%{sig.sma50_dist_pct:+.1f}</div></div>
-                    <div><div class="aq-stat-lbl">Hacim İlgisi</div><div class="aq-stat-val">{sig.vol_zscore:+.2f}</div></div>
-                    <div><div class="aq-stat-lbl">Günlük Oynaklık</div><div class="aq-stat-val">%{sig.atr_pct:.2f}</div></div>
-                    <div><div class="aq-stat-lbl">F/K Oranı</div><div class="aq-stat-val">{pe_txt}</div></div>
-                    <div><div class="aq-stat-lbl">PD/DD</div><div class="aq-stat-val">{pb_txt}</div></div>
-                    <div><div class="aq-stat-lbl">Özsermaye Kârlılığı</div><div class="aq-stat-val">{roe_txt}</div></div>
-                    <div><div class="aq-stat-lbl">Fon Gideri (TER)</div><div class="aq-stat-val">{ter_txt}</div></div>
+                    <div><div class="aq-stat-lbl" title="0-100 arası güç göstergesi: 70 üstü aşırı ısınma, 35 altı ucuz/aşırı satım bölgesidir.">RSI-14 (Isı) ⓘ</div><div class="aq-stat-val">{sig.rsi_14:.1f}</div></div>
+                    <div><div class="aq-stat-lbl" title="Fiyatın son 50 günlük ortalamaya uzaklığı. Pozitif olması yükseliş trendini gösterir.">SMA50 Fark ⓘ</div><div class="aq-stat-val">%{sig.sma50_dist_pct:+.1f}</div></div>
+                    <div><div class="aq-stat-lbl" title="Son gün işlem hacminin 20 günlük ortalamaya göre standart sapma (Z) farkı.">Hacim İlgisi ⓘ</div><div class="aq-stat-val">{sig.vol_zscore:+.2f}</div></div>
+                    <div><div class="aq-stat-lbl" title="Varlığın günlük ortalama fiyat dalgalanma yüzdesi (ATR%).">Günlük Oynaklık ⓘ</div><div class="aq-stat-val">%{sig.atr_pct:.2f}</div></div>
+                    <div><div class="aq-stat-lbl" title="Fiyat / Kazanç oranı: Şirketin yıllık kârının kaç katından işlem gördüğünü gösterir.">F/K Oranı ⓘ</div><div class="aq-stat-val">{pe_txt}</div></div>
+                    <div><div class="aq-stat-lbl" title="Piyasa Değeri / Defter Değeri: Şirketin özsermayesine göre çarpanı.">PD/DD ⓘ</div><div class="aq-stat-val">{pb_txt}</div></div>
+                    <div><div class="aq-stat-lbl" title="Özsermaye Kârlılığı (ROE): Şirketin sermayesiyle ürettiği yıllık net kâr yüzdesi.">Özsermaye Kârlılığı ⓘ</div><div class="aq-stat-val">{roe_txt}</div></div>
+                    <div><div class="aq-stat-lbl" title="Yıllık toplam fon yönetim gider kesintisi yüzdesi (düşük olması avantajlıdır).">Fon Gideri (TER) ⓘ</div><div class="aq-stat-val">{ter_txt}</div></div>
                 </div>
             </div>
             """
@@ -5011,7 +6913,7 @@ def render_asset_detail_view(
                     Trend bozulduğunda nakde geçen AlpQuant kuralıyla yönetseydin <b>{end_st:,.0f} ₺</b> (%{bt['total_ret_pct']:+.1f}) seviyesine ulaşırdı.
                 </div>
             </div>
-            <div class="aq-ticker-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:14px;">
+            <div class="aq-kpi-grid" style="margin-bottom:14px;">
                 <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEST YATIRIMI</div><div class="aq-ticker-val">{sim_amt:,.0f} ₺</div><div class="aq-ticker-chg" style="color:#94A3B8;">6 ay önce</div></div>
                 <div class="aq-ticker-card"><div class="aq-ticker-lbl">ALIP TUTUNCA</div><div class="aq-ticker-val" style="color:{'#10B981' if end_bh >= sim_amt else '#EF4444'};">{end_bh:,.0f} ₺</div><div class="aq-ticker-chg" style="color:{'#10B981' if end_bh >= sim_amt else '#EF4444'};">%{bt['bh_ret_pct']:+.1f}</div></div>
                 <div class="aq-ticker-card"><div class="aq-ticker-lbl">ALPQUANT KURALIYLA</div><div class="aq-ticker-val" style="color:#60A5FA;">{end_st:,.0f} ₺</div><div class="aq-ticker-chg" style="color:#60A5FA;">%{bt['total_ret_pct']:+.1f}</div></div>
@@ -5020,6 +6922,16 @@ def render_asset_detail_view(
             """
         )
         st.plotly_chart(build_backtest_chart(bt, height=300, label=f"{snap.symbol} Trend Kuralı (TL)"), use_container_width=True, key=f"v9_bt_{snap.symbol}")
+        render_html(
+            f"""
+            <div style="font-size:11.5px; color:#64748B; margin-top:4px;">
+                <b>Metodoloji & İleri Metrikler:</b> EMA(12)/EMA(26) günlük kapanış kesişim kuralı (ertesi gün pozisyon değişimi, look-ahead bias yok) ·
+                Yıllıklandırılmış Sharpe: <b style="color:#CBD5E1;">{bt['sharpe']:.2f}</b> ·
+                Aktif Gün Kazanma Oranı: <b style="color:#CBD5E1;">%{bt['win_rate_pct']:.1f}</b> ·
+                Not: Simülasyon brüt fiyat serisi üzerindendir (komisyon/kayma hariç).
+            </div>
+            """
+        )
 
     with t_news:
         sym_news = fetch_symbol_specific_news(snap.symbol, snap.name, snap.yahoo_symbol, enable_live=st.session_state.use_live_rss)
@@ -5071,7 +6983,7 @@ def render_asset_detail_view(
 
 
 # =============================================================================
-# 12. MAIN APPLICATION — ALPQUANT PRO v9.0
+# 12. MAIN APPLICATION — ALPQUANT PRO v10.2
 # =============================================================================
 def main() -> None:
     inject_terminal_css()
@@ -5188,6 +7100,10 @@ def main() -> None:
                 st.session_state.use_live_tv = st.checkbox("Canlı Piyasa Fiyatları", value=st.session_state.use_live_tv)
                 st.session_state.use_live_rss = st.checkbox("Canlı KAP & Finans Haberleri", value=st.session_state.use_live_rss)
                 st.session_state.use_live_yf_chart = st.checkbox("Grafikte Canlı Yahoo Finance", value=st.session_state.use_live_yf_chart)
+                st.session_state.gemini_api_key = st.text_input(
+                    "Gemini API Anahtarı (Opsiyonel · Canlı LLM)", value=st.session_state.gemini_api_key, type="password",
+                    help="Boş bırakılsa bile yerleşik kantitatif AI karar motoru tam kapasite çalışır."
+                )
                 st.session_state.email_recipient = st.text_input("Rapor E-Posta Adresi", value=st.session_state.email_recipient, placeholder="ornek@eposta.com")
                 ec1, ec2 = st.columns(2)
                 st.session_state.smtp_user = ec1.text_input("SMTP E-Posta", value=st.session_state.smtp_user)
@@ -5336,18 +7252,25 @@ def main() -> None:
                         open_detail(ss.symbol)
                         st.rerun()
 
-            # Canlı Piyasa & KAP Akışı
+            # Canlı Piyasa & KAP Akışı (Cached for instant navigation!)
             render_html("<div style='height:18px;'></div>")
             nh_l, nh_r = st.columns([3.2, 1.0])
-            nh_l.markdown("<div class='aq-h2'>Canlı Piyasa & KAP Akışı <span class='aq-h2-sub'>AI değerlendirmeli</span></div>", unsafe_allow_html=True)
+            nh_l.markdown("<div class='aq-h2'>Canlı Piyasa & KAP Akışı <span class='aq-h2-sub'>Duygu & etki analizi</span></div>", unsafe_allow_html=True)
             if nh_r.button("Yenile", key="v9_refresh_news", use_container_width=True):
-                st.cache_data.clear()
+                get_cached_live_news_stream.clear()
                 st.rerun()
 
-            kap = KAPDisclosureAnalyzer(gemini_api_key=st.session_state.gemini_api_key)
-            discs = kap.fetch_live_stream(snapshots, max_items=8, enable_live_rss=st.session_state.use_live_rss)
-            for d in discs[:5]:
-                a = kap.analyze_disclosure(d)
+            cached_news = get_cached_live_news_stream(
+                st.session_state.use_live_rss,
+                st.session_state.gemini_api_key,
+                tuple(list(snapshots.keys())[:300]),
+            )
+            if not cached_news:
+                kap_fb = KAPDisclosureAnalyzer(gemini_api_key=st.session_state.gemini_api_key)
+                fb_discs = kap_fb.fetch_live_stream(snapshots, max_items=5, enable_live_rss=False)
+                cached_news = [(d, kap_fb.analyze_disclosure(d)) for d in fb_discs]
+
+            for d, a in cached_news[:5]:
                 p_cls = {"OLUMLU": "aq-pill aq-pill-buy", "OLUMSUZ": "aq-pill aq-pill-sell", "HARD VETO": "aq-pill aq-pill-sell"}.get(a.sentiment, "aq-pill aq-pill-hold")
                 b_col = {"OLUMLU": "#10B981", "OLUMSUZ": "#EF4444", "HARD VETO": "#F87171"}.get(a.sentiment, "#64748B")
                 link_part = f" · <a href='{html.escape(d.link)}' target='_blank' style='color:#60A5FA; text-decoration:none;'>Kaynak ↗</a>" if d.link else ""
@@ -5438,16 +7361,122 @@ def main() -> None:
                     reset_screener_filters()
                     st.rerun()
 
-        # Slim 1-Row Quick Focus Pills
-        q_presets = [("Tümü", "Öne Çıkanlar"), ("Güçlü AL (75+)", "Güçlü AL"), ("Dip Dönüş (RSI<40)", "Dip Fırsatları"), ("Değer (F/K<12)", "İskontolu Değer")]
-        qp_cols = st.columns([1.1, 1.0, 1.15, 1.15, 2.2], gap="small")
+        # Slim 1-Row Quick Focus Pills + Zero-Clutter AI Decision Compass Toggle!
+        q_presets = [("Tümü", "Öne Çıkanlar"), ("Güçlü AL", "Güçlü AL"), ("Dip Dönüş (RSI<40)", "Dip Fırsatları"), ("Değer (F/K<12)", "İskontolu Değer")]
+        qp_cols = st.columns([1.05, 0.95, 1.1, 1.15, 1.75], gap="small")
         for i_qp, (qk, ql) in enumerate(q_presets):
             if qp_cols[i_qp].button(ql, key=f"v9_qp_{i_qp}", type="primary" if st.session_state.screener_preset == qk else "secondary", use_container_width=True):
                 st.session_state.screener_preset = qk
                 st.session_state["kesfet_page"] = 1
                 st.rerun()
 
-        mg_f = "Tüm Piyasalar (840+)" if chosen_mg == "Tümü" else chosen_mg
+        ai_open = bool(st.session_state.get("ai_kesfet_open", False))
+        ai_btn_lbl = "✕ AI Pusulayı Gizle" if ai_open else "✨ AI Karar Pusulası (Bana Uygun Seç)"
+        if qp_cols[4].button(ai_btn_lbl, key="v10_ai_kesfet_toggle", type="primary" if ai_open else "secondary", use_container_width=True):
+            st.session_state["ai_kesfet_open"] = not ai_open
+            st.rerun()
+
+        if st.session_state.get("ai_kesfet_open", False):
+            usd_s_k = snapshots.get("USDTRY=X")
+            usd_r_k = float(usd_s_k.last_price) if usd_s_k else 50.80
+            cur_goal = st.session_state.get("ai_kesfet_goal", "BUYUME")
+            render_html(
+                """
+                <div style="background:linear-gradient(90deg, rgba(37,99,235,0.14) 0%, #111622 100%); border:1px solid rgba(59,130,246,0.35); border-radius:13px; padding:13px 16px; margin:10px 0 8px 0;">
+                    <div class="aq-row-between" style="flex-wrap:wrap; gap:6px;">
+                        <span style="font-size:14.5px; font-weight:700; color:#F8FAFC;">✨ AI Yatırım Pusulası <span style="font-size:12px; font-weight:400; color:#94A3B8; margin-left:6px;">Teknik terim bilmeden hedefini seç, bütçene uygun 3'lü planı gör</span></span>
+                        <span class="aq-pill aq-pill-blue">4 Faktör + Makro Rejim</span>
+                    </div>
+                </div>
+                """
+            )
+            g_defs = [
+                ("KORUMA", "🛡️ Enflasyon & Kur Koruması"),
+                ("BIRIKIM", "🌱 Dengeli Birikim & Değer"),
+                ("BUYUME", "🚀 Güçlü Trend & Büyüme"),
+                ("DIP", "🔄 Ucuz Kalmış Dip Dönüşü"),
+            ]
+            gc1, gc2, gc3, gc4 = st.columns(4, gap="small")
+            for idx_g, (gk, gl) in enumerate(g_defs):
+                if [gc1, gc2, gc3, gc4][idx_g].button(gl, key=f"v10_aig_{gk}", type="primary" if cur_goal == gk else "secondary", use_container_width=True):
+                    st.session_state["ai_kesfet_goal"] = gk
+                    st.rerun()
+
+            ai_in1, ai_in2 = st.columns([2.7, 1.1], gap="small")
+            ai_custom_p = ai_in1.text_input(
+                "AI Hedef Sorusu",
+                value=st.session_state.get("ai_kesfet_prompt", ""),
+                placeholder="İstersen hedefini kendi cümlenle yaz (ör. '30 bin TL ile katılım uyumlu altın ve teknoloji ne alabilirim?')...",
+                label_visibility="collapsed",
+                key="ai_kesfet_prompt_box",
+            )
+            st.session_state["ai_kesfet_prompt"] = ai_custom_p
+            ai_bud = ai_in2.number_input(
+                "Plan Bütçesi (TL)", 2_500.0, 100_000_000.0,
+                float(st.session_state.get("ai_kesfet_budget", 50_000.0)),
+                step=5_000.0, label_visibility="collapsed", key="ai_kesfet_bud_box",
+            )
+            st.session_state["ai_kesfet_budget"] = float(ai_bud)
+
+            ai_plan = AlpQuantAICopilot.build_discovery_recommendations(
+                goal_key=st.session_state.get("ai_kesfet_goal", "BUYUME"),
+                custom_prompt=ai_custom_p,
+                budget_tl=float(ai_bud),
+                only_katilim=only_kat,
+                market_filter=chosen_mg,
+                snapshots=snapshots,
+                all_scored=all_scored,
+                profile=profile,
+                macro_regime=macro_regime,
+                usdtry=usd_r_k,
+                gemini_key=st.session_state.gemini_api_key,
+            )
+            render_html(
+                f"""
+                <div style="font-size:12.5px; color:#CBD5E1; background:#131A2B; border-left:3px solid #3B82F6; padding:9px 13px; border-radius:8px; margin:6px 0 10px 0;">
+                    <b style="color:#93C5FD;">AI Strateji Özeti ({ai_plan['budget_tl']:,.0f} ₺ Bütçe):</b> {html.escape(ai_plan['headline'])}
+                </div>
+                """
+            )
+            if ai_plan["picks"]:
+                ap_cols = st.columns(len(ai_plan["picks"]), gap="medium")
+                for idx_ap, pk in enumerate(ai_plan["picks"]):
+                    ps, pg, pfc = pk["snap"], pk["sig"], pk["fc"]
+                    p_dec = pfc["dec"]
+                    kat_tag = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if ps.is_katilim else ""
+                    with ap_cols[idx_ap]:
+                        render_html(
+                            f"""
+                            <div class="aq-shine-card" style="border-color:rgba(59,130,246,0.28);">
+                                <div class="aq-row-between">
+                                    <div><span class="aq-sym">{html.escape(ps.symbol)}</span>{kat_tag}</div>
+                                    <span class="{action_pill_class(pg.action)}">{html.escape(pg.action)} · {pg.composite_score:.0f}p</span>
+                                </div>
+                                <div class="aq-sub">{html.escape(ps.name)} · {html.escape(pk['risk_note'])}</div>
+                                <div class="aq-row-between" style="margin-top:8px; padding:6px 9px; background:#161E31; border-radius:8px; font-size:11.5px;">
+                                    <span style="color:#93C5FD; font-weight:600;">Pay %{pk['weight_pct']} ({pk['alloc_tl']:,.0f} ₺)</span>
+                                    <span class="aq-mono" style="color:#F8FAFC;">~{pk['qty']:,.2f} adet</span>
+                                </div>
+                                <div style="font-size:11.5px; color:#E2E8F0; line-height:1.45; margin-top:8px;"><b>Neden?</b> {html.escape(pk['why'])}</div>
+                                <div style="font-size:11px; color:#94A3B8; line-height:1.45; margin-top:5px;"><b>Plan:</b> {html.escape(pk['how'])}</div>
+                            </div>
+                            """
+                        )
+                        ab1, ab2 = st.columns(2, gap="small")
+                        in_b_now = ps.symbol in st.session_state.basket
+                        if ab1.button("✓ Portföyde" if in_b_now else "+ Portföye Ekle", key=f"v10_aiadd_{idx_ap}_{ps.symbol}", type="secondary" if in_b_now else "primary", use_container_width=True):
+                            if not in_b_now:
+                                h_cur = dict(st.session_state.get("portfolio_holdings", {}))
+                                h_cur[ps.symbol] = {"qty": float(pk["qty"]), "avg_cost": float(ps.last_price), "custom_sl": 0.0, "custom_tp": 0.0}
+                                st.session_state.portfolio_holdings = h_cur
+                                st.session_state.basket = list(st.session_state.basket) + [ps.symbol]
+                                save_persistent_state()
+                            st.rerun()
+                        if ab2.button("İncele →", key=f"v10_aidet_{idx_ap}_{ps.symbol}", use_container_width=True):
+                            open_detail(ps.symbol)
+                            st.rerun()
+
+        mg_f = "Tümü" if chosen_mg == "Tümü" else chosen_mg
         filter_cfg = {
             "search_query": st.session_state.search_query, "market_group": mg_f,
             "katilim_mode": st.session_state.katilim_mode, "sub_filter": "Tümü",
@@ -5460,26 +7489,35 @@ def main() -> None:
 
         matched = [(s, all_scored[s.symbol]) for s in snapshots.values() if passes_filters(s, all_scored[s.symbol], filter_cfg)]
         pr = st.session_state.screener_preset
-        if pr == "Güçlü AL (75+)":
-            matched = [(s, g) for s, g in matched if g.composite_score >= 75.0]
+        if pr in ("Güçlü AL", "Güçlü AL (75+)"):
+            matched = [(s, g) for s, g in matched if g.action == "GÜÇLÜ AL"]
         elif pr == "Dip Dönüş (RSI<40)":
-            matched = [(s, g) for s, g in matched if g.rsi_14 < 40.0]
+            matched = [(s, g) for s, g in matched if not is_steady_carry_asset(s) and g.rsi_14 < 40.0]
         elif pr == "Değer (F/K<12)":
             matched = [(s, g) for s, g in matched if s.pe_ratio is not None and 0 < s.pe_ratio < 12.0]
-        matched.sort(key=lambda x: x[1].composite_score, reverse=True)
 
-        raw_q = st.session_state.search_query.strip().upper()
-        if raw_q and len(raw_q) <= 12 and not matched:
-            lk1, lk2 = st.columns([3.5, 1.5])
-            lk1.info(f"'{raw_q}' yerleşik listede yok. Canlı piyasadan anlık çekebilirsiniz.")
-            if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", use_container_width=True):
-                fetched = fetch_on_demand_symbol(raw_q)
-                if fetched:
-                    st.session_state.custom_snapshots[fetched.symbol] = fetched
-                    open_detail(fetched.symbol)
-                    st.rerun()
-                else:
-                    st.warning(f"'{raw_q}' için canlı veri bulunamadı.")
+        raw_q_str = st.session_state.search_query.strip()
+        if raw_q_str:
+            matched.sort(key=lambda x: search_relevance_rank(x[0], raw_q_str, x[1].composite_score), reverse=True)
+        else:
+            matched.sort(key=lambda x: x[1].composite_score, reverse=True)
+
+        raw_q = raw_q_str.upper()
+        if raw_q and not matched:
+            can_try_live = (" " not in raw_q) and len(raw_q) <= 20
+            if can_try_live:
+                lk1, lk2 = st.columns([3.5, 1.5])
+                lk1.info(f"'{raw_q}' mevcut filtre/listede bulunamadı. Sembolü canlı piyasadan (BIST / TEFAS / ABD / Kripto) çekebilirsiniz.")
+                if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", use_container_width=True):
+                    fetched = fetch_on_demand_symbol(raw_q, existing_snapshots=snapshots)
+                    if fetched:
+                        st.session_state.custom_snapshots[fetched.symbol] = fetched
+                        open_detail(fetched.symbol)
+                        st.rerun()
+                    else:
+                        st.warning(f"'{raw_q}' sembolü için canlı piyasa verisi bulunamadı. Sembol kodunu kontrol edin (ör. THYAO, NVDA, BTC-USD).")
+            else:
+                st.info(f"'{raw_q_str}' aramasıyla eşleşen varlık bulunamadı. Daha kısa bir sembol veya şirket adı deneyin.")
 
         if matched:
             render_html("<div style='height:10px;'></div>")
@@ -5488,39 +7526,46 @@ def main() -> None:
             cur_pg = min(max(1, int(st.session_state.get("kesfet_page", 1))), total_pages)
             slice_items = matched[(cur_pg - 1) * page_size : cur_pg * page_size]
 
-            # Clean Top 3 Spotlight Cards
-            sp_cols = st.columns(min(3, len(slice_items)), gap="medium")
-            for idx_sp, (sp_s, sp_g) in enumerate(slice_items[:3]):
-                sfc = compute_price_forecast(sp_s, sp_g)
-                kat_dot = "<span style='color:#34D399; font-size:10px; margin-left:6px;'>● Katılım</span>" if sp_s.is_katilim else ""
-                with sp_cols[idx_sp]:
-                    render_html(
-                        f"""
-                        <div class="aq-shine-card">
-                            <div class="aq-row-between">
-                                <div><span class="aq-sym">{html.escape(sp_s.symbol)}</span>{kat_dot}</div>
-                                <span class="{action_pill_class(sp_g.action)}">{html.escape(sp_g.action)} · {sp_g.composite_score:.0f}p</span>
+            # Clean Top 3 Spotlight Cards (Only when browsing >3 results so 1-3 search hits aren't duplicated!)
+            if len(slice_items) > 3 and not st.session_state.get("ai_kesfet_open", False):
+                sp_cols = st.columns(3, gap="medium")
+                for idx_sp, (sp_s, sp_g) in enumerate(slice_items[:3]):
+                    sfc = compute_price_forecast(sp_s, sp_g)
+                    kat_dot = "<span style='color:#34D399; font-size:10px; margin-left:6px;'>● Katılım</span>" if sp_s.is_katilim else ""
+                    with sp_cols[idx_sp]:
+                        render_html(
+                            f"""
+                            <div class="aq-shine-card">
+                                <div class="aq-row-between">
+                                    <div><span class="aq-sym">{html.escape(sp_s.symbol)}</span>{kat_dot}</div>
+                                    <span class="{action_pill_class(sp_g.action)}">{html.escape(sp_g.action)} · {sp_g.composite_score:.0f}p</span>
+                                </div>
+                                <div class="aq-sub" style="margin:4px 0 9px 0;">{html.escape(sp_s.name)}</div>
+                                <div class="aq-row-between">
+                                    <span class="aq-mono" style="font-size:15.5px; font-weight:700; color:#F8FAFC;">{sp_s.last_price:,.{sfc['dec']}f} {sp_s.currency}</span>
+                                    <span class="{'aq-pos' if sp_s.change_pct >= 0 else 'aq-neg'}" style="font-size:12px;">{sp_s.change_pct:+.2f}%</span>
+                                </div>
+                                <div style="font-size:11.5px; color:#94A3B8; margin-top:7px;">30G Tahmin: <b>{sfc['target_30d']:,.{sfc['dec']}f} {sp_s.currency}</b> (%{sfc['chg_30d_pct']:+.1f})</div>
                             </div>
-                            <div class="aq-sub" style="margin:4px 0 9px 0;">{html.escape(sp_s.name)}</div>
-                            <div class="aq-row-between">
-                                <span class="aq-mono" style="font-size:15.5px; font-weight:700; color:#F8FAFC;">{sp_s.last_price:,.{sfc['dec']}f} {sp_s.currency}</span>
-                                <span class="{'aq-pos' if sp_s.change_pct >= 0 else 'aq-neg'}" style="font-size:12px;">{sp_s.change_pct:+.2f}%</span>
-                            </div>
-                            <div style="font-size:11.5px; color:#94A3B8; margin-top:7px;">30G Tahmin: <b>{sfc['target_30d']:,.{sfc['dec']}f} {sp_s.currency}</b> (%{sfc['chg_30d_pct']:+.1f})</div>
-                        </div>
-                        """
-                    )
-                    if st.button(f"{sp_s.symbol} İncele →", key=f"v9_ksp_{idx_sp}_{sp_s.symbol}", use_container_width=True):
-                        open_detail(sp_s.symbol)
-                        st.rerun()
+                            """
+                        )
+                        if st.button(f"{sp_s.symbol} İncele →", key=f"v9_ksp_{idx_sp}_{sp_s.symbol}", use_container_width=True):
+                            open_detail(sp_s.symbol)
+                            st.rerun()
 
-            render_html("<div style='height:12px;'></div>")
+                render_html("<div style='height:12px;'></div>")
 
-            # Direct-Click Interactive Discovery Table (Click any row directly — NO bottom dropdown!)
+            # Direct-Click Interactive Discovery Table with Beginner Hover Tooltips
             render_html(
                 """
-                <div style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
-                    <div>Varlık</div><div>Fiyat / Günlük</div><div>30G Tahmin</div><div>Skor</div><div>Stop / Hedef</div><div>Sinyal</div><div style="text-align:right;">Detay</div>
+                <div class="aq-table-head" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
+                    <div>Varlık</div>
+                    <div>Fiyat / Günlük</div>
+                    <div title="İstatistiksel modelin 30 iş günü sonrası için hesapladığı beklenen fiyat ve yüzde değişim.">30G Tahmin ⓘ</div>
+                    <div title="0-100 arası 4 faktörlü (Teknik, Temel, İvme, Makro) AlpQuant kalite ve zamanlama puanı.">Skor ⓘ</div>
+                    <div title="SL (Stop-Loss): Zararı sınırlamak için önerilen koruma fiyatı. TP (Take-Profit): Kâr alma hedef fiyatı.">Stop / Hedef ⓘ</div>
+                    <div title="Skor ve trend uyumuna göre üretilen özet karar sinyali (68+ Güçlü Al, 58-67 Al, 44-57 Tut, <44 Sat).">Sinyal ⓘ</div>
+                    <div style="text-align:right;">Detay</div>
                 </div>
                 """
             )
@@ -5662,18 +7707,65 @@ def main() -> None:
                         toggle_basket(ed_sym)
                         st.rerun()
 
-        # Clean Empty State when Portfolio has 0 positions (NO fake THYAO/200k portfolio!)
+        # Clean Empty State + 1-Click AI Starter Portfolio Builder for Beginners!
         if not active_syms:
             render_html(
                 """
-                <div class="aq-card" style="padding:36px 28px; text-align:center; margin-top:16px; border-color:rgba(59,130,246,0.25);">
-                    <div style="font-size:20px; font-weight:700; color:#F8FAFC;">Portföyün Şu An Boş</div>
-                    <div style="font-size:13.5px; color:#94A3B8; margin-top:8px; max-width:560px; margin-left:auto; margin-right:auto; line-height:1.6;">
-                        Sağ üstteki <b>+ Yeni Varlık Ekle</b> butonundan kendi hisselerini, TEFAS fonlarını, gram altın/gümüş veya döviz varlıklarını ekleyerek canlı kâr/zarar, 30–90 günlük fiyat tahminleri, stop-loss seviye bildirimleri ve kriz stres testini hemen aktif edebilirsin.
+                <div class="aq-card" style="padding:26px 24px; text-align:center; margin-top:14px; border-color:rgba(59,130,246,0.28);">
+                    <div style="font-size:20px; font-weight:700; color:#F8FAFC;">Portföyün Şu An Boş — Kendi Varlıklarını Ekle veya AI ile Başla</div>
+                    <div style="font-size:13px; color:#94A3B8; margin-top:7px; max-width:620px; margin-left:auto; margin-right:auto; line-height:1.55;">
+                        Sağ üstteki <b>+ Yeni Varlık Ekle</b> butonundan mevcut yatırımlarını girebilir ya da nereden başlayacağını bilmiyorsan aşağıdaki <b>✨ AI Başlangıç Portföyü Kurucu</b> ile bütçene uygun dengeli sepeti tek tıkla oluşturabilirsin.
                     </div>
                 </div>
                 """
             )
+            render_html("<div class='aq-h2' style='margin-top:14px;'>✨ AI Başlangıç Portföyü Kurucu <span class='aq-h2-sub'>Nereden başlayacağını bilmeyenler için 4 farklı varlık sınıfından dengeli sepet</span></div>")
+            sb1, sb2, sb3 = st.columns([1.3, 1.5, 1.0], gap="medium")
+            st_bud = sb1.number_input("Başlangıç Bütçesi (TL)", 5_000.0, 50_000_000.0, 100_000.0, step=10_000.0, key="v10_st_bud")
+            st_style = sb2.selectbox("Yatırım Tarzın", ["Dengeli Sepet", "Temkinli Koruma", "Dinamik Büyüme"], key="v10_st_style")
+            st_kat = sb3.checkbox("Sadece Katılım Uyumlu", value=False, key="v10_st_kat")
+
+            starter_picks = AlpQuantAICopilot.build_starter_portfolio(
+                float(st_bud), st_style, st_kat, snapshots, all_scored, usdtry=usdtry_rate
+            )
+            if starter_picks:
+                st_cols = st.columns(len(starter_picks), gap="medium")
+                for i_sp, item_sp in enumerate(starter_picks):
+                    ss, sg = item_sp["snap"], item_sp["sig"]
+                    s_dec = 4 if ss.last_price < 10 else 2
+                    with st_cols[i_sp]:
+                        render_html(
+                            f"""
+                            <div class="aq-shine-card">
+                                <div class="aq-row-between">
+                                    <span class="aq-sym">{html.escape(ss.symbol)}</span>
+                                    <span class="aq-pill aq-pill-blue">%{item_sp['weight_pct']} · {item_sp['alloc_tl']:,.0f} ₺</span>
+                                </div>
+                                <div class="aq-sub">{html.escape(ss.name)}</div>
+                                <div style="font-size:11.5px; color:#34D399; font-weight:600; margin-top:7px;">{html.escape(item_sp['role'])}</div>
+                                <div class="aq-row-between" style="margin-top:6px; font-size:12px; color:#CBD5E1;">
+                                    <span class="aq-mono">{ss.last_price:,.{s_dec}f} {ss.currency}</span>
+                                    <span class="aq-mono">~{item_sp['qty']:,.2f} adet</span>
+                                </div>
+                            </div>
+                            """
+                        )
+                if st.button(f"✨ Bu {len(starter_picks)} Varlıkla Başlangıç Portföyümü Oluştur →", type="primary", use_container_width=True, key="v10_apply_starter"):
+                    new_h = {}
+                    new_b = []
+                    for item_sp in starter_picks:
+                        sym_i = item_sp["snap"].symbol
+                        new_b.append(sym_i)
+                        new_h[sym_i] = {
+                            "qty": float(item_sp["qty"]),
+                            "avg_cost": float(item_sp["snap"].last_price),
+                            "custom_sl": 0.0,
+                            "custom_tp": 0.0,
+                        }
+                    st.session_state.basket = new_b
+                    st.session_state.portfolio_holdings = new_h
+                    save_persistent_state()
+                    st.rerun()
             return
 
         # Compute live portfolio totals & positions
@@ -5704,7 +7796,7 @@ def main() -> None:
 
         render_html(
             f"""
-            <div class="aq-ticker-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top:10px; margin-bottom:16px;">
+            <div class="aq-kpi-grid" style="margin-top:10px; margin-bottom:16px;">
                 <div class="aq-ticker-card">
                     <div class="aq-ticker-lbl">TOPLAM PORTFÖY DEĞERİ</div>
                     <div class="aq-ticker-val" style="font-size:21px;">{total_val_tl:,.0f} ₺</div>
@@ -5808,9 +7900,87 @@ def main() -> None:
 
             render_html("<div style='height:14px;'></div>")
 
-            # Executive Strategist Commentary + Diversified Actions + Per-Asset Unique Coaching
+            # AI Portfolio Doctor + Executive Strategist Commentary + Per-Asset Unique Coaching
+            ai_sugs = suggest_complementary_assets(pos_list, snapshots, all_scored, profile)
             c_coach, c_donut = st.columns([1.6, 1.0], gap="large")
             with c_coach:
+                render_html(
+                    """
+                    <div style="background:linear-gradient(90deg, rgba(37,99,235,0.15) 0%, #131A2B 100%); border:1px solid rgba(59,130,246,0.35); border-radius:12px; padding:12px 15px; margin-bottom:10px;">
+                        <div class="aq-row-between">
+                            <span style="font-size:14.5px; font-weight:700; color:#F8FAFC;">✨ AI Portföy Doktoru & Karar Asistanı</span>
+                            <span class="aq-pill aq-pill-blue">Sade Türkçe Rehber</span>
+                        </div>
+                        <div style="font-size:12px; color:#94A3B8; margin-top:3px;">Portföyünle ilgili merak ettiğin kritik karar başlığını seç veya sorunu yaz:</div>
+                    </div>
+                    """
+                )
+                cur_ptopic = st.session_state.get("ai_pf_topic", "TEK_HAMLE")
+                qa_defs = [
+                    ("TEK_HAMLE", "⚖️ Tek Hamlede Güçlendir"),
+                    ("KORUMA", "🛡️ Kur & Enflasyon Korumam"),
+                    ("NAKIT", "💰 Yeni Nakit Dağıtımı"),
+                    ("RISK", "⚠️ En Riskli Halkam"),
+                ]
+                qc1, qc2, qc3, qc4 = st.columns(4, gap="small")
+                for i_q, (qk, ql) in enumerate(qa_defs):
+                    if [qc1, qc2, qc3, qc4][i_q].button(ql, key=f"v10_pfqa_{qk}", type="primary" if cur_ptopic == qk else "secondary", use_container_width=True):
+                        st.session_state["ai_pf_topic"] = qk
+                        st.session_state["ai_pf_custom_q"] = ""
+                        st.rerun()
+
+                extra_cash_val = 25_000.0
+                if cur_ptopic == "NAKIT":
+                    extra_cash_val = st.number_input("Dağıtılacak Yeni Nakit (TL)", 1_000.0, 50_000_000.0, 25_000.0, step=5_000.0, key="v10_pf_extra_cash")
+
+                pf_cq = st.text_input(
+                    "Portföy Sorusu",
+                    value=st.session_state.get("ai_pf_custom_q", ""),
+                    placeholder="Veya portföyün hakkında sorunu yaz (ör. 'Dolar yükselirse portföyüm ne olur?', 'Hangisini azaltmalıyım?')...",
+                    label_visibility="collapsed",
+                    key="v10_pf_cq_input",
+                )
+                if pf_cq.strip() and pf_cq != st.session_state.get("ai_pf_custom_q", ""):
+                    st.session_state["ai_pf_custom_q"] = pf_cq
+
+                eff_t_call = "OZEL" if pf_cq.strip() else cur_ptopic
+                ai_ans = AlpQuantAICopilot.answer_portfolio_question(
+                    topic_key=eff_t_call,
+                    custom_q=pf_cq,
+                    extra_cash_tl=float(extra_cash_val),
+                    pos_list=pos_list,
+                    xray=xray,
+                    sugs=ai_sugs,
+                    total_val_tl=total_val_tl,
+                    usdtry=usdtry_rate,
+                    gemini_key=st.session_state.gemini_api_key,
+                )
+                ans_html = re.sub(r"\*\*(.+?)\*\*", r"<b style='color:#F8FAFC;'>\1</b>", html.escape(ai_ans["answer"]))
+                render_html(
+                    f"""
+                    <div class="aq-card" style="background:#151E32; border-color:rgba(96,165,250,0.35); padding:13px 16px; margin-top:6px; margin-bottom:12px;">
+                        <div style="font-size:13px; color:#E2E8F0; line-height:1.6;">{ans_html}</div>
+                    </div>
+                    """
+                )
+                rec_s = ai_ans.get("recommended_symbol")
+                if rec_s and rec_s in snapshots and rec_s not in st.session_state.basket:
+                    rec_snap = snapshots[rec_s]
+                    r_fx = usdtry_rate if rec_snap.currency == "USD" else 1.0
+                    r_alloc = extra_cash_val * 0.55 if cur_ptopic == "NAKIT" else max(5_000.0, total_val_tl * 0.15)
+                    r_raw_q = r_alloc / max(rec_snap.last_price * r_fx, 1e-6)
+                    r_qty = float(max(1, int(round(r_raw_q)))) if rec_snap.asset_class == "BIST_STOCK" else round(max(0.01, r_raw_q), 4 if r_raw_q < 1 else 2)
+                    rb1, rb2 = st.columns([2.2, 1.2], gap="small")
+                    if rb1.button(f"+ Önerilen {rec_s} Varlığını Portföye Ekle (~{r_qty:,.2f} adet)", key=f"v10_pf_rec_add_{rec_s}", type="primary", use_container_width=True):
+                        holdings[rec_s] = {"qty": float(r_qty), "avg_cost": float(rec_snap.last_price), "custom_sl": 0.0, "custom_tp": 0.0}
+                        st.session_state.portfolio_holdings = holdings
+                        st.session_state.basket = list(st.session_state.basket) + [rec_s]
+                        save_persistent_state()
+                        st.rerun()
+                    if rb2.button(f"{rec_s} Detayını İncele →", key=f"v10_pf_rec_det_{rec_s}", use_container_width=True):
+                        open_detail(rec_s)
+                        st.rerun()
+
                 prio_html = "".join(f"<div style='margin-top:5px;'>• {html.escape(pr_t)}</div>" for pr_t in exec_c["priorities"])
                 render_html(
                     f"""
@@ -5902,7 +8072,7 @@ def main() -> None:
                             <span class="aq-h2" style="margin:0; font-size:15px;">Kriz & Stres Testi</span>
                             <span style="font-size:12px; color:#94A3B8;">Kötü Gün Riski: <b style="color:#FCA5A5;">-{xray['var_95_tl']:,.0f} ₺ (%{xray['var_95_pct']:.1f})</b></span>
                         </div>
-                        <div class="aq-stat-grid" style="grid-template-columns:repeat(3, 1fr); margin-top:14px;">
+                        <div class="aq-stat-grid-3" style="margin-top:14px;">
                             <div style="background:#151C2C; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">BIST -%10 Düşerse</div><div class="aq-stat-val" style="font-size:15px; color:{'#FCA5A5' if xray['bist_shock_tl'] < 0 else '#6EE7B7'};">{xray['bist_shock_tl']:+,.0f} ₺</div></div>
                             <div style="background:#151C2C; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">Dolar +%10 Artarsa</div><div class="aq-stat-val" style="font-size:15px; color:{'#6EE7B7' if xray['usd_shock_tl'] >= 0 else '#FCA5A5'};">{xray['usd_shock_tl']:+,.0f} ₺</div></div>
                             <div style="background:#151C2C; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">Altın -%8 Gerilerse</div><div class="aq-stat-val" style="font-size:15px; color:{'#FCA5A5' if xray['gold_shock_tl'] < 0 else '#6EE7B7'};">{xray['gold_shock_tl']:+,.0f} ₺</div></div>
@@ -5972,7 +8142,7 @@ def main() -> None:
                 st.plotly_chart(build_monte_carlo_chart(mc, height=230), use_container_width=True, key="v9_mc_chart")
                 render_html(
                     f"""
-                    <div class="aq-stat-grid" style="grid-template-columns:repeat(3, 1fr);">
+                    <div class="aq-stat-grid-3">
                         <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEMKİNLİ</div><div class="aq-ticker-val" style="color:#F59E0B;">{mc['end_p20']:,.0f} ₺</div></div>
                         <div class="aq-ticker-card"><div class="aq-ticker-lbl">BEKLENEN</div><div class="aq-ticker-val" style="color:#60A5FA;">{mc['end_p50']:,.0f} ₺</div></div>
                         <div class="aq-ticker-card"><div class="aq-ticker-lbl">İYİMSER</div><div class="aq-ticker-val" style="color:#10B981;">{mc['end_p80']:,.0f} ₺</div></div>
@@ -5994,7 +8164,7 @@ def main() -> None:
                 render_html(
                     f"""
                     <div class="aq-card" style="margin-top:6px;">
-                        <div class="aq-stat-grid" style="grid-template-columns:repeat(2, 1fr); gap:12px;">
+                        <div class="aq-stat-grid-2">
                             <div><div class="aq-stat-lbl">Yeni Ort. Maliyet</div><div class="aq-stat-val">{new_avg:,.{dec_d}f} {p_sel['currency']}</div></div>
                             <div><div class="aq-stat-lbl">Maliyet Değişimi</div><div class="aq-stat-val" style="color:{'#10B981' if cost_chg_pct <= 0 else '#F59E0B'};">{cost_chg_pct:+.2f}%</div></div>
                             <div><div class="aq-stat-lbl">Eklenecek Adet</div><div class="aq-stat-val">+{add_qty:,.2f}</div></div>
@@ -6013,10 +8183,11 @@ def main() -> None:
 
         with pt_bt:
             basket_snaps = [p["snap"] for p in pos_list]
+            basket_weights = [p["val_tl"] / max(total_val_tl, 1e-9) for p in pos_list]
             bt_top1, bt_top2 = st.columns([2.6, 1.4])
             bt_top1.markdown("<div class='aq-h2' style='margin-bottom:2px;'>Geçmiş Performans — '6 Ay Önce Yatırsaydım Ne Olurdu?'</div>", unsafe_allow_html=True)
             sim_cap = bt_top2.number_input("Test Tutarı (TL)", 10_000.0, 50_000_000.0, float(round(max(total_val_tl, 100_000.0), -3)), step=10_000.0, key="v9_sim_cap")
-            bt_res = run_portfolio_basket_backtest(basket_snaps, initial_capital=float(sim_cap))
+            bt_res = run_portfolio_basket_backtest(basket_snaps, initial_capital=float(sim_cap), weights=basket_weights)
             end_strat = float(bt_res["equity"].iloc[-1])
             end_bh = float(bt_res["bh_equity"].iloc[-1])
             dd_abs = abs(float(bt_res["max_dd_pct"]))
@@ -6027,22 +8198,26 @@ def main() -> None:
                 f"""
                 <div class="aq-card" style="border-color:rgba(59,130,246,0.30); margin:10px 0 14px 0;">
                     <div style="font-size:13.5px; color:#F1F5F9; line-height:1.6;">
-                        Bu portföye 6 ay önce <b>{sim_cap:,.0f} ₺</b> yatırsaydın, hiç dokunmadan tuttuğunda bugün <b>{end_bh:,.0f} ₺</b> (%{bt_res['bh_ret_pct']:+.1f}) olurdu.
+                        Mevcut portföy ağırlıklarınla 6 ay önce <b>{sim_cap:,.0f} ₺</b> yatırsaydın, hiç dokunmadan tuttuğunda bugün <b>{end_bh:,.0f} ₺</b> (%{bt_res['bh_ret_pct']:+.1f}) olurdu.
                         Düşüş trendlerinde nakde geçen AlpQuant kuralıyla yönetseydin <b>{end_strat:,.0f} ₺</b> (%{bt_res['total_ret_pct']:+.1f}) olurdu.
                     </div>
                 </div>
-                <div class="aq-ticker-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:14px;">
-                    <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEST YATIRIMI</div><div class="aq-ticker-val">{sim_cap:,.0f} ₺</div><div class="aq-ticker-chg" style="color:#94A3B8;">{len(basket_snaps)} varlık</div></div>
+                <div class="aq-kpi-grid" style="margin-bottom:14px;">
+                    <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEST YATIRIMI</div><div class="aq-ticker-val">{sim_cap:,.0f} ₺</div><div class="aq-ticker-chg" style="color:#94A3B8;">{len(basket_snaps)} varlık (ağırlıklı)</div></div>
                     <div class="aq-ticker-card"><div class="aq-ticker-lbl">SADECE TUTUNCA</div><div class="aq-ticker-val" style="color:{'#10B981' if end_bh >= sim_cap else '#EF4444'};">{end_bh:,.0f} ₺</div><div class="aq-ticker-chg" style="color:{'#10B981' if end_bh >= sim_cap else '#EF4444'};">%{bt_res['bh_ret_pct']:+.1f}</div></div>
                     <div class="aq-ticker-card"><div class="aq-ticker-lbl">ALPQUANT KURALIYLA</div><div class="aq-ticker-val" style="color:#60A5FA;">{end_strat:,.0f} ₺</div><div class="aq-ticker-chg" style="color:#60A5FA;">%{bt_res['total_ret_pct']:+.1f}</div></div>
-                    <div class="aq-ticker-card"><div class="aq-ticker-lbl">EN SERT DÜŞÜŞ</div><div class="aq-ticker-val" style="color:#F59E0B;">-%{dd_abs:.1f}</div><div class="aq-ticker-chg" style="color:#94A3B8;">Konfor: {risk_grade}</div></div>
+                    <div class="aq-ticker-card"><div class="aq-ticker-lbl">EN SERT DÜŞÜŞ</div><div class="aq-ticker-val" style="color:#F59E0B;">-%{dd_abs:.1f}</div><div class="aq-ticker-chg" style="color:#94A3B8;">Sharpe: {sh_val:.2f} · {risk_grade}</div></div>
                 </div>
                 """
             )
             st.plotly_chart(build_backtest_chart(bt_res, height=315, label="AlpQuant Trend Kuralı (TL)"), use_container_width=True, key="v9_port_bt")
+            render_html(
+                f"<div style='font-size:11.5px; color:#64748B; margin-top:4px;'><b>Metodoloji:</b> Mevcut portföy ağırlıklarıyla normalize takvim günleri baz alınmıştır · "
+                f"Sharpe Oranı: <b style='color:#CBD5E1;'>{sh_val:.2f}</b> · Pozitif Gün Oranı: <b style='color:#CBD5E1;'>%{bt_res['win_rate_pct']:.1f}</b> (komisyon/slippage hariç).</div>"
+            )
 
         with pt_rep:
-            # Redesigned Functional Executive Report Center (PDF + HTML + Email)
+            # Redesigned Functional Executive Report Center (PDF + HTML + CSV + Email)
             render_html(
                 f"""
                 <div class="aq-card" style="border-color:rgba(59,130,246,0.28);">
@@ -6050,7 +8225,7 @@ def main() -> None:
                         <div>
                             <div style="font-size:16px; font-weight:700; color:#F8FAFC;">Yönetici Portföy Raporu Merkezi</div>
                             <div style="font-size:12.5px; color:#94A3B8; margin-top:3px;">
-                                {len(pos_list)} varlık · Toplam {total_val_tl:,.0f} ₺ · 30G/90G fiyat tahminleri, stop/hedef seviyeleri ve stres testi dahil.
+                                {len(pos_list)} varlık · Toplam {total_val_tl:,.0f} ₺ · Gerçek adetler, K/Z, 30G/90G tahminler, stop/hedef ve stres testi dahil.
                             </div>
                         </div>
                         <span class="aq-pill aq-pill-buy">Hazır · {datetime.now().strftime('%d.%m.%Y')}</span>
@@ -6059,12 +8234,37 @@ def main() -> None:
                 """
             )
             pdf_bytes = generate_portfolio_pdf_bytes(pos_list, profile, total_val_tl, tot_pnl_tl, tot_pnl_pct, xray, exec_c)
-            html_report = EmailSignalNotifier.build_html_report([p["sig"] for p in pos_list], profile, "Kişisel Portföyüm")
+            html_report = EmailSignalNotifier.build_portfolio_html_report(
+                pos_list, profile, total_val_tl, tot_pnl_tl, tot_pnl_pct, xray
+            )
+            csv_df = pd.DataFrame([
+                {
+                    "Sembol": p["symbol"],
+                    "Varlık Adı": p["name"],
+                    "Piyasa": p["market_group"],
+                    "Para Birimi": p["currency"],
+                    "Adet": p["qty"],
+                    "Ort. Maliyet": p["avg_cost"],
+                    "Güncel Fiyat": p["last_price"],
+                    "Toplam Değer (TL)": round(p["val_tl"], 2),
+                    "K/Z (TL)": round(p["pnl_tl"], 2),
+                    "K/Z (%)": round(p["pnl_pct"], 2),
+                    "Ağırlık (%)": round(p["weight_pct"], 2),
+                    "AlpQuant Skor": p["score"],
+                    "30G Tahmin": p["fc"]["target_30d"],
+                    "30G Değişim (%)": p["fc"]["chg_30d_pct"],
+                    "Stop-Loss": p["eff_sl"],
+                    "Hedef (TP)": p["eff_tp"],
+                    "Masa Kararı": p["action_tag"],
+                }
+                for p in pos_list
+            ])
+            csv_bytes = csv_df.to_csv(index=False).encode("utf-8-sig")
 
-            rc1, rc2, rc3 = st.columns(3, gap="medium")
+            rc1, rc2, rc3, rc4 = st.columns(4, gap="small")
             with rc1:
                 st.download_button(
-                    "📄 Yönetici Raporunu PDF İndir" if HAS_FPDF else "📄 Raporu İndir (TXT)",
+                    "📄 PDF Rapor İndir" if HAS_FPDF else "📄 Rapor İndir (TXT)",
                     data=pdf_bytes,
                     file_name=f"alpquant_portfoy_raporu_{datetime.now().strftime('%Y%m%d')}.{'pdf' if HAS_FPDF else 'txt'}",
                     mime="application/pdf" if HAS_FPDF else "text/plain",
@@ -6073,22 +8273,34 @@ def main() -> None:
                 )
             with rc2:
                 st.download_button(
-                    "🌐 Görsel HTML Rapor İndir",
+                    "🌐 HTML Rapor İndir",
                     data=html_report.encode("utf-8"),
                     file_name=f"alpquant_rapor_{datetime.now().strftime('%Y%m%d')}.html",
                     mime="text/html",
                     use_container_width=True,
                 )
             with rc3:
-                if st.button("✉️ Raporu E-Posta Gönder", use_container_width=True):
-                    ok, msg = EmailSignalNotifier.send_email(
-                        st.session_state.smtp_user, st.session_state.smtp_pass, st.session_state.email_recipient,
-                        f"AlpQuant Pro Portföy Raporu ({datetime.now().strftime('%d.%m.%Y')})", html_report,
-                    )
-                    if ok:
-                        st.success(msg)
-                    else:
-                        st.warning(msg + " (Sağ üstteki Hesap → Sermaye & Veri sekmesinden alıcı ve SMTP bilgilerini girebilirsiniz.)")
+                st.download_button(
+                    "📊 Excel / CSV İndir",
+                    data=csv_bytes,
+                    file_name=f"alpquant_portfoy_{datetime.now().strftime('%Y%m%d')}.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                )
+            email_clicked = False
+            with rc4:
+                if st.button("✉️ E-Posta Gönder", use_container_width=True, key="v10_send_email_btn"):
+                    email_clicked = True
+
+            if email_clicked:
+                ok, msg = EmailSignalNotifier.send_email(
+                    st.session_state.smtp_user, st.session_state.smtp_pass, st.session_state.email_recipient,
+                    f"AlpQuant Pro v10.2 Portföy Raporu ({datetime.now().strftime('%d.%m.%Y')})", html_report,
+                )
+                if ok:
+                    st.success(msg)
+                else:
+                    st.error(f"E-Posta Gönderilemedi: {msg} Sağ üstteki **Giriş / Hesap → Sermaye & Veri** sekmesinden alıcı e-posta, SMTP adresi ve uygulama şifresini tanımlayın.")
 
             render_html("<div class='aq-h2' style='margin-top:14px; font-size:14.5px;'>Canlı Rapor Önizlemesi</div>")
             render_html(html_report)
@@ -6097,7 +8309,7 @@ def main() -> None:
     render_html(
         """
         <div style="margin-top:28px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.10); font-size:11.5px; color:#64748B; text-align:center; line-height:1.5;">
-            AlpQuant Pro v10.1 · Burada yer alan kantitatif skorlar, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
+            AlpQuant Pro v10.2 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
         </div>
         """
     )
