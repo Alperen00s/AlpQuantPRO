@@ -1,5 +1,5 @@
 """
-AlpQuant Pro v10.4 — Institutional Multi-Asset Quantitative & AI Decision Platform
+AlpQuant Pro v10.5 — Institutional Multi-Asset Quantitative & AI Decision Platform
 Sidebar-free widescreen command-dock architecture, 2,100+ built-in / 3,200+ live multi-market universe,
 strict Participation Finance (Katılım) filtering, AI Decision Copilot & Portfolio Doctor.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import base64
 import hashlib
+import hmac
 import html
 import io
 import json
@@ -17,11 +18,12 @@ import os
 import re
 import smtplib
 import threading
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -53,7 +55,7 @@ except Exception:
 # 1. PAGE CONFIG & TURKISH NORMALIZATION HELPERS
 # =============================================================================
 st.set_page_config(
-    page_title="AlpQuant Pro v10.4 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
+    page_title="AlpQuant Pro v10.5 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -4072,27 +4074,20 @@ class KAPDisclosureAnalyzer:
         if not self.gemini_api_key or disclosure.layer == "Canlı Hacim & Momentum Radarı":
             return rule_res
 
-        # Optional live Gemini enrichment when API key is configured
+        # Optional live Gemini / Vertex AI Express / Groq enrichment
         try:
-            url = (
-                "https://generativelanguage.googleapis.com/v1beta/models/"
-                f"gemini-2.0-flash:generateContent?key={self.gemini_api_key}"
-            )
             prompt = (
                 "Aşağıdaki finans/KAP haberini kurumsal analist gözüyle 2 cümlede Türkçe yorumla ve "
                 "ilk kelimesi OLUMLU, OLUMSUZ veya NÖTR olacak şekilde yanıtla:\n"
                 f"Başlık: {disclosure.title}\nÖzet: {disclosure.summary_text}"
             )
-            payload = {"contents": [{"parts": [{"text": prompt}]}]}
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
+            txt, prov = call_llm_analyst(
+                system_prompt="Sen deneyimli bir Türk sermaye piyasaları analistisin. Kısa, net ve kanıta dayalı yorum yap.",
+                messages=[{"role": "user", "content": prompt}],
+                gemini_key=self.gemini_api_key,
+                timeout_s=8.0,
+                max_tokens=220,
             )
-            with urllib.request.urlopen(req, timeout=3) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             if txt:
                 upper = txt.upper()
                 if upper.startswith("OLUMLU"):
@@ -4102,7 +4097,7 @@ class KAPDisclosureAnalyzer:
                     rule_res.sentiment = "OLUMSUZ"
                     rule_res.score = min(rule_res.score, -45.0)
                 rule_res.ai_commentary = txt
-                rule_res.matched_signals = ["GEMINI_AI"] + rule_res.matched_signals[:2]
+                rule_res.matched_signals = ["GEMINI_AI" if "Gemini" in prov else prov] + rule_res.matched_signals[:2]
         except Exception:
             pass
         return rule_res
@@ -4175,7 +4170,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v10.4 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v10.5 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     SPK Profili: Seviye {profile.risk_score}/5 (Onaylı: {lvl_txt}) &nbsp;|&nbsp;
                     Mod: {html.escape(katilim_mode)} &nbsp;|&nbsp; Tarih: {now_str}
@@ -4257,7 +4252,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v10.4 — Yönetici Portföy & Strateji Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v10.5 — Yönetici Portföy & Strateji Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     Toplam Değer: <b>{total_val_tl:,.0f} ₺</b> &nbsp;|&nbsp; Net K/Z: <b>{tot_pnl_tl:+,.0f} ₺ ({fmt_pct(tot_pnl_pct, 2)})</b> &nbsp;|&nbsp;
                     SPK Profili: Seviye {profile.risk_score}/5 ({lvl_txt}) &nbsp;|&nbsp; {div_txt} &nbsp;|&nbsp; {now_str}
@@ -4408,7 +4403,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     """Generates a downloadable executive PDF report via FPDF (or clean UTF-8 fallback)."""
     if not HAS_FPDF:
         lines = [
-            f"AlpQuant Pro v10.4 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
+            f"AlpQuant Pro v10.5 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
             f"SPK Risk Profili: Seviye {profile.risk_score}/5",
             "",
         ]
@@ -4423,7 +4418,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v10.4 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
+    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v10.5 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(
         0, 6,
@@ -4699,7 +4694,7 @@ def run_portfolio_basket_backtest(
     return metrics
 
 # =============================================================================
-# 8. ALPQUANT PRO v10.4 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
+# 8. ALPQUANT PRO v10.5 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
 # =============================================================================
 EMBEDDED_CSS = """
 <style>
@@ -5642,7 +5637,7 @@ class CloudAuthStore:
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
             "Content-Type": "application/json",
-            "User-Agent": "AlpQuantPro/10.4",
+            "User-Agent": "AlpQuantPro/10.5",
         }
 
     @classmethod
@@ -5714,7 +5709,7 @@ class CloudAuthStore:
             if not fobj:
                 return {"version": 2, "updated_at": datetime.now(timezone.utc).isoformat(), "users": {}}, ""
             if fobj.get("truncated") and fobj.get("raw_url"):
-                raw_req = urllib.request.Request(str(fobj["raw_url"]), headers={"User-Agent": "AlpQuantPro/10.4"}, method="GET")
+                raw_req = urllib.request.Request(str(fobj["raw_url"]), headers={"User-Agent": "AlpQuantPro/10.5"}, method="GET")
                 with urllib.request.urlopen(raw_req, timeout=8) as r_resp:
                     raw_txt = r_resp.read().decode("utf-8")
             else:
@@ -5825,6 +5820,66 @@ class CloudAuthStore:
                 f"GitHub Kalıcı Bulut DOĞRULANDI! Token: `{masked}` · "
                 f"Gist ID: `{gid[:12]}…` · Toplam Kayıtlı Kullanıcı: **{len(users)}**.{synced_note}"
             )
+
+    @classmethod
+    def _session_hmac_secret(cls) -> bytes:
+        gh_tok, _ = cls._get_github_cfg()
+        _, sb_key = cls._get_supabase_cfg()
+        seed = f"{gh_tok}|{sb_key}|AlpQuantPersistentSessionV105"
+        return hashlib.sha256(seed.encode("utf-8")).digest()
+
+    @classmethod
+    def create_session_token(cls, email: str, name: str = "", days: int = 30) -> str:
+        """Creates a signed, tamper-proof HMAC-SHA256 browser session token so F5 never logs users out."""
+        em = str(email or "").strip().lower()
+        nm = str(name or em.split("@")[0]).strip()
+        exp = int(time.time()) + int(days) * 86400
+        raw = json.dumps({"e": em, "n": nm, "exp": exp}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        sig = hmac.new(cls._session_hmac_secret(), b64.encode("ascii"), hashlib.sha256).hexdigest()[:24]
+        return f"AQS1.{b64}.{sig}"
+
+    @classmethod
+    def verify_session_token(cls, token: str) -> Optional[Dict[str, str]]:
+        try:
+            tok = str(token or "").strip()
+            if not tok.startswith("AQS1."):
+                return None
+            parts = tok.split(".", 2)
+            if len(parts) != 3:
+                return None
+            b64, sig_got = parts[1], parts[2]
+            sig_exp = hmac.new(cls._session_hmac_secret(), b64.encode("ascii"), hashlib.sha256).hexdigest()[:24]
+            if not hmac.compare_digest(sig_got, sig_exp):
+                return None
+            pad = "=" * ((4 - (len(b64) % 4)) % 4)
+            data = json.loads(base64.urlsafe_b64decode((b64 + pad).encode("ascii")).decode("utf-8"))
+            if not isinstance(data, dict) or int(data.get("exp", 0)) <= int(time.time()):
+                return None
+            em = str(data.get("e") or "").strip().lower()
+            if "@" not in em:
+                return None
+            return {"email": em, "name": str(data.get("n") or em.split("@")[0])}
+        except Exception:
+            return None
+
+    @classmethod
+    def persist_browser_session(cls, user: Dict[str, Any]) -> None:
+        try:
+            if hasattr(st, "query_params") and user and user.get("email"):
+                st.query_params["aq_sid"] = cls.create_session_token(user["email"], user.get("name", ""))
+        except Exception:
+            pass
+
+    @staticmethod
+    def clear_browser_session() -> None:
+        try:
+            if hasattr(st, "query_params"):
+                for k in ("aq_sid", "pf"):
+                    if k in st.query_params:
+                        del st.query_params[k]
+        except Exception:
+            pass
 
     @staticmethod
     def export_backup_code(payload: Dict[str, Any]) -> str:
@@ -6372,9 +6427,30 @@ def load_persistent_state() -> Optional[Dict[str, Any]]:
 
 
 def init_session_state() -> None:
+    # Restore authenticated session across browser F5 refresh via signed HMAC token in URL query params
+    if not st.session_state.get("auth_user"):
+        try:
+            qp = getattr(st, "query_params", {})
+            raw_sid = qp.get("aq_sid", "") if hasattr(qp, "get") else ""
+            if isinstance(raw_sid, list):
+                raw_sid = raw_sid[0] if raw_sid else ""
+            verified_u = CloudAuthStore.verify_session_token(str(raw_sid)) if raw_sid else None
+            if verified_u:
+                st.session_state["auth_user"] = {
+                    "email": verified_u["email"],
+                    "user_id": verified_u["email"],
+                    "access_token": "",
+                    "refresh_token": "",
+                    "name": verified_u["name"],
+                    "meta_portfolio": None,
+                    "storage": "session_restored",
+                }
+        except Exception:
+            pass
+
     defaults = {
         "spk_completed": False,
-        "workspace": "Piyasalar",       # Piyasalar | Keşfet | Portföyüm
+        "workspace": "Ana Sayfa",       # Ana Sayfa | Keşfet | Portföyüm
         "detail_symbol": None,          # None = show workspace; "THYAO" = open clean Asset Detail View
         "home_lens": "Tümü",
         "home_tab": "Öne Çıkanlar",
@@ -6383,18 +6459,19 @@ def init_session_state() -> None:
         "watchlist": [],
         "portfolio_holdings": {},
         "custom_snapshots": {},
-        "screener_preset": "Tümü",
+        "screener_preset": "Tüm Varlıklar",
         "suitability_profile": SuitabilityProfile(),
         "total_capital_tl": 250_000.0,
         "use_live_tv": True,
         "use_live_rss": True,
         "use_live_yf_chart": False,
-        "gemini_api_key": os.environ.get("GEMINI_API_KEY", ""),
+        "gemini_api_key": CloudAuthStore._read_secret(("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY")),
+        "groq_api_key": CloudAuthStore._read_secret(("GROQ_API_KEY",)),
         "smtp_user": "",
         "smtp_pass": "",
         "email_recipient": "",
         "search_query": "",
-        "market_group": "Tüm Piyasalar (1,100+)",
+        "market_group": "Tüm Piyasalar",
         "katilim_mode": "Tümü (Konv. + Katılım)",
         "sub_filter": "Tümü",
         "bist_sectors": [],
@@ -6411,6 +6488,9 @@ def init_session_state() -> None:
         "signal_actions": [],
         "min_score": 0.0,
         "hide_spk_blocked": False,
+        "ai_pf_chat": [],
+        "ai_kesfet_chat": [],
+        "kesfet_sort": "En Yüksek Skor",
     }
     if "state_restored" not in st.session_state:
         saved = load_persistent_state()
@@ -6650,70 +6730,6 @@ def suggest_complementary_assets(
         if len(suggestions) < 3:
             break
     return suggestions[:3]
-
-
-def generate_portfolio_pdf_bytes(
-    pos_list: List[Dict[str, Any]],
-    profile: SuitabilityProfile,
-    total_val_tl: float,
-    tot_pnl_tl: float,
-    tot_pnl_pct: float,
-    xray: Dict[str, Any],
-    exec_c: Dict[str, Any],
-) -> bytes:
-    """Generates an executive multi-section portfolio PDF report with forecasts, SL/TP, stress test & actions."""
-    if not HAS_FPDF:
-        return generate_pdf_bytes([p["sig"] for p in pos_list], profile)
-
-    pdf = FPDF()
-    pdf.set_auto_page_break(auto=True, margin=14)
-    pdf.add_page()
-    pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v10.4 - Kisisel Portfoy & Strateji Raporu"), ln=True)
-    pdf.set_font("Helvetica", "", 9)
-    pdf.cell(0, 6, sanitize_pdf_text(
-        f"Tarih: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} | SPK Profili: Seviye {profile.risk_score}/5 | "
-        f"Toplam Deger: {total_val_tl:,.0f} TL | K/Z: {tot_pnl_tl:+,.0f} TL ({tot_pnl_pct:+.1f}%)"
-    ), ln=True)
-    pdf.ln(3)
-
-    if xray:
-        pdf.set_font("Helvetica", "B", 10)
-        pdf.cell(0, 7, sanitize_pdf_text(f"Portfoy Rontgeni: Cesitlendirme {xray['div_score']:.1f}/10 | Kriz Testi (BIST -10%: {xray['bist_shock_tl']:+,.0f} TL, USD +10%: {xray['usd_shock_tl']:+,.0f} TL)"), ln=True)
-        pdf.ln(2)
-
-    pdf.set_font("Helvetica", "B", 8)
-    cols = [("Sembol", 22), ("Adet", 16), ("Maliyet", 22), ("Fiyat", 22), ("K/Z %", 16), ("30G Tahmin", 24), ("Stop / Hedef", 32), ("Tavsiye", 36)]
-    for h_t, w in cols:
-        pdf.cell(w, 7, sanitize_pdf_text(h_t), border=1)
-    pdf.ln()
-
-    pdf.set_font("Helvetica", "", 7.5)
-    for p in pos_list[:25]:
-        fc = p["fc"]
-        pdf.cell(22, 6, sanitize_pdf_text(p["symbol"]), border=1)
-        pdf.cell(16, 6, f"{p['qty']:,.1f}", border=1)
-        pdf.cell(22, 6, f"{p['avg_cost']:,.2f}", border=1)
-        pdf.cell(22, 6, f"{p['last_price']:,.2f}", border=1)
-        pdf.cell(16, 6, f"{p['pnl_pct']:+.1f}%", border=1)
-        pdf.cell(24, 6, f"{fc['target_30d']:,.2f} ({fc['chg_30d_pct']:+.1f}%)", border=1)
-        pdf.cell(32, 6, f"{p['eff_sl']:,.2f} / {p['eff_tp']:,.2f}", border=1)
-        pdf.cell(36, 6, sanitize_pdf_text(p["action_tag"][:20]), border=1)
-        pdf.ln()
-
-    if exec_c and exec_c.get("priorities"):
-        pdf.ln(4)
-        pdf.set_font("Helvetica", "B", 10)
-        pdf.cell(0, 7, sanitize_pdf_text("Oncelikli Portfoy Aksiyonlari"), ln=True)
-        pdf.set_font("Helvetica", "", 8.5)
-        usable_w = max(120.0, float(pdf.w - 2 * pdf.l_margin))
-        for pr_line in exec_c["priorities"]:
-            pdf.set_x(pdf.l_margin)
-            pdf.multi_cell(usable_w, 5, sanitize_pdf_text(f"- {pr_line}"))
-
-    raw = pdf.output(dest="S")
-    return bytes(raw) if isinstance(raw, (bytes, bytearray)) else raw.encode("latin-1")
-
 
 
 def _build_dynamic_psych_note(
@@ -7268,7 +7284,7 @@ def build_monte_carlo_chart(mc: Dict[str, Any], height: int = 260) -> go.Figure:
 
 def reset_screener_filters() -> None:
     st.session_state.search_query = ""
-    st.session_state.market_group = "Tüm Piyasalar (1,100+)"
+    st.session_state.market_group = "Tüm Piyasalar"
     st.session_state.katilim_mode = "Tümü (Konv. + Katılım)"
     st.session_state.sub_filter = "Tümü"
     st.session_state.bist_sectors = []
@@ -7280,7 +7296,9 @@ def reset_screener_filters() -> None:
     st.session_state.signal_actions = []
     st.session_state.min_score = 0.0
     st.session_state.hide_spk_blocked = False
-    st.session_state.screener_preset = "Tümü"
+    st.session_state.screener_preset = "Tüm Varlıklar"
+    st.session_state.kesfet_sort = "En Yüksek Skor"
+    st.session_state["kesfet_page"] = 1
 
 
 def compute_market_index_cards(snapshots: Dict[str, AssetSnapshot]) -> List[Dict[str, Any]]:
@@ -7354,34 +7372,633 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
 
 
 # =============================================================================
-# 10B. ALPQUANT AI DECISION COPILOT & PORTFOLIO DOCTOR (HYBRID QUANT + GEMINI)
+# 10B. ALPQUANT REAL AI ENGINE (VERTEX EXPRESS AQ. + GEMINI + GROQ + SCENARIO MATH)
 # =============================================================================
-@st.cache_data(ttl=600, show_spinner=False)
-def _call_gemini_cached(api_key: str, prompt: str) -> str:
-    """Optional fast Gemini Flash synthesis with strict timeout & caching."""
-    if not api_key:
-        return ""
-    for model_name in ("gemini-2.5-flash", "gemini-2.0-flash"):
+_LAST_LLM_ERROR: str = ""
+
+
+def call_llm_analyst(
+    system_prompt: str,
+    messages: List[Dict[str, str]],
+    gemini_key: str = "",
+    groq_key: str = "",
+    timeout_s: float = 18.0,
+    max_tokens: int = 900,
+) -> Tuple[str, str]:
+    """
+    Multi-turn live LLM caller supporting:
+      1. Vertex AI Express Mode (`AQ.Ab8...`) via aiplatform.googleapis.com
+      2. Google AI Studio (`AIza...`) via generativelanguage.googleapis.com
+      3. Groq Llama-3.3-70B (`gsk_...`) automatic fallback
+    Returns (response_text, provider_label). Never raises; records last error for diagnostics.
+    """
+    global _LAST_LLM_ERROR
+    _LAST_LLM_ERROR = ""
+    gk = (gemini_key or "").strip() or CloudAuthStore._read_secret(("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"))
+    qk = (groq_key or "").strip() or CloudAuthStore._read_secret(("GROQ_API_KEY",))
+
+    # Build Gemini contents array (multi-turn)
+    g_contents = []
+    for m in messages[-10:]:
+        role = "model" if m.get("role") in ("assistant", "model") else "user"
+        txt = str(m.get("content") or "").strip()
+        if txt:
+            g_contents.append({"role": role, "parts": [{"text": txt}]})
+    if not g_contents:
+        return "", ""
+
+    if gk:
+        is_express = gk.startswith("AQ.")
+        endpoints = (
+            [
+                ("aiplatform.googleapis.com/v1/publishers/google/models", "Vertex Gemini"),
+                ("generativelanguage.googleapis.com/v1beta/models", "Gemini AI"),
+            ]
+            if is_express
+            else [
+                ("generativelanguage.googleapis.com/v1beta/models", "Gemini AI"),
+                ("aiplatform.googleapis.com/v1/publishers/google/models", "Vertex Gemini"),
+            ]
+        )
+        models = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
+        payload_full = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": g_contents,
+            "generationConfig": {"temperature": 0.35, "maxOutputTokens": max_tokens},
+        }
+        payload_bytes = json.dumps(payload_full, ensure_ascii=False).encode("utf-8")
+
+        for ep_base, ep_label in endpoints:
+            for model_name in models:
+                url = f"https://{ep_base}/{model_name}:generateContent?key={urllib.parse.quote(gk)}"
+                try:
+                    req = urllib.request.Request(
+                        url,
+                        data=payload_bytes,
+                        headers={
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": gk,
+                        },
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    cands = data.get("candidates") or []
+                    if cands:
+                        parts = ((cands[0].get("content") or {}).get("parts")) or []
+                        out_txt = "\n".join(str(p.get("text") or "") for p in parts if not p.get("thought")).strip()
+                        if out_txt:
+                            return out_txt, f"{ep_label} ({model_name})"
+                except urllib.error.HTTPError as he:
+                    try:
+                        eb = he.read().decode("utf-8", errors="ignore")[:160]
+                    except Exception:
+                        eb = str(he.reason)
+                    _LAST_LLM_ERROR = f"{ep_label}/{model_name} HTTP {he.code}: {eb}"
+                except Exception as exc:
+                    _LAST_LLM_ERROR = f"{ep_label}/{model_name}: {str(exc)[:120]}"
+
+    if qk:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-            payload = {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.25, "maxOutputTokens": 320},
+            q_msgs = [{"role": "system", "content": system_prompt}]
+            for m in messages[-10:]:
+                r = "assistant" if m.get("role") in ("assistant", "model") else "user"
+                c = str(m.get("content") or "").strip()
+                if c:
+                    q_msgs.append({"role": r, "content": c})
+            q_payload = {
+                "model": "llama-3.3-70b-versatile",
+                "messages": q_msgs,
+                "temperature": 0.35,
+                "max_tokens": max_tokens,
             }
             req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                "https://api.groq.com/openai/v1/chat/completions",
+                data=json.dumps(q_payload, ensure_ascii=False).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {qk}",
+                    "Content-Type": "application/json",
+                },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=3.5) as resp:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            txt = str(data["choices"][0]["message"]["content"]).strip()
             if txt:
-                return txt
-        except Exception:
-            continue
-    return ""
+                return txt, "Groq Llama-3.3-70B"
+        except Exception as exc:
+            _LAST_LLM_ERROR = (_LAST_LLM_ERROR + f" | Groq: {str(exc)[:100]}").strip(" |")
+
+    return "", ""
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _call_gemini_cached(api_key: str, prompt: str) -> str:
+    txt, _ = call_llm_analyst(
+        system_prompt="Sen deneyimli bir Türk kantitatif yatırım danışmanısın. Sade, net ve veriye dayalı Türkçe yanıt ver.",
+        messages=[{"role": "user", "content": prompt}],
+        gemini_key=api_key,
+        timeout_s=12.0,
+        max_tokens=450,
+    )
+    return txt
+
+
+class PortfolioScenarioEngine:
+    """
+    Real Quantitative Macro Scenario & 'What-If' Trade Simulator.
+    Computes exact TL & % impact across the user's ACTUAL holdings for:
+      - Interest rate cuts / hikes (TCMB / Fed)
+      - USD/TRY target levels or % shocks
+      - Inflation spikes, BIST crashes, Gold/Crypto shocks
+      - 'What if I sell X / half of X and buy Y?' swap simulations (before -> after weights, diversification, FX hedge, VaR)
+      - 'What if I add N TL to X?' average-down / dilution simulations
+      - Dynamic budget-sized discovery plans (never fixed boilerplate!)
+    """
+
+    ALIAS_MAP = {
+        "gram altın": "GRAM_ALTIN", "gram altin": "GRAM_ALTIN", "altın": "GRAM_ALTIN", "altin": "GRAM_ALTIN",
+        "çeyrek altın": "CEYREK_ALTIN", "gümüş": "GRAM_GUMUS", "gumus": "GRAM_GUMUS",
+        "dolar": "USDTRY=X", "usd": "USDTRY=X", "euro": "EURTRY=X",
+        "bitcoin": "BTC-USD", "btc": "BTC-USD", "ethereum": "ETH-USD", "eth": "ETH-USD",
+        "para piyasası": "TPZ", "para piyasasi": "TPZ", "ppf": "TPZ", "likit fon": "KLU", "mevduat": "TPZ",
+        "thy": "THYAO", "türk hava": "THYAO", "aselsan": "ASELS", "tüpraş": "TUPRS", "tupras": "TUPRS",
+        "garanti": "GARAN", "akbank": "AKBNK", "iş bank": "ISCTR", "koç": "KCHOL", "sabancı": "SAHOL",
+        "ereğli": "EREGL", "bim": "BIMAS", "migros": "MGROS", "ford": "FROTO", "pegasus": "PGSUS",
+        "nvidia": "NVDA", "apple": "AAPL", "tesla": "TSLA", "microsoft": "MSFT", "s&p": "SPY", "nasdaq": "QQQ",
+    }
+
+    @staticmethod
+    def parse_money_tl(text: str, default_tl: float = 0.0) -> float:
+        t = normalize_turkish_lower(text or "")
+        # Match explicit TL/bin/milyon amounts
+        m = re.search(r"(\d{1,3}(?:[.\s]\d{3})+|\d+(?:[.,]\d+)?)\s*(milyon|mn\b|bin|k\b|tl|₺)", t)
+        if m:
+            raw_num = m.group(1).replace(" ", "")
+            unit = m.group(2)
+            if "." in raw_num and "," not in raw_num:
+                parts = raw_num.split(".")
+                if len(parts[-1]) == 3 and all(p.isdigit() for p in parts):
+                    raw_num = raw_num.replace(".", "")
+            raw_num = raw_num.replace(".", "").replace(",", ".") if ("," in raw_num and "." in raw_num) else raw_num.replace(",", ".")
+            try:
+                val = float(raw_num)
+                if "milyon" in unit or unit == "mn":
+                    val *= 1_000_000.0
+                elif "bin" in unit or unit == "k":
+                    val *= 1_000.0
+                if 100.0 <= val <= 5_000_000_000.0:
+                    return val
+            except Exception:
+                pass
+        return float(default_tl)
+
+    @staticmethod
+    def parse_pct(text: str, default_pct: float = 0.0) -> float:
+        t = normalize_turkish_lower(text or "")
+        m = re.search(r"(?:%|yüzde\s*)(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*%", t)
+        if m:
+            g = m.group(1) or m.group(2)
+            try:
+                return float(g.replace(",", "."))
+            except Exception:
+                pass
+        return float(default_pct)
+
+    @classmethod
+    def extract_symbols(cls, text: str, snapshots: Dict[str, AssetSnapshot], held_syms: List[str]) -> List[str]:
+        """Extracts mentioned symbols in order of appearance (Turkish aliases + exact tickers)."""
+        t_low = normalize_turkish_lower(text or "")
+        found: List[Tuple[int, str]] = []
+
+        # 1. Check aliases first
+        for alias, sym in cls.ALIAS_MAP.items():
+            if sym in snapshots:
+                pos = t_low.find(alias)
+                if pos != -1:
+                    found.append((pos, sym))
+
+        # 2. Check held symbols explicitly
+        for sym in held_syms:
+            sl = normalize_turkish_lower(sym)
+            m = re.search(rf"\b{re.escape(sl)}\b", t_low)
+            if m:
+                found.append((m.start(), sym))
+
+        # 3. Check uppercase-like tickers (3-10 chars) in original text
+        for m in re.finditer(r"\b([A-Za-z0-9]{3,10}(?:[-=][A-Za-z]{1,4})?)\b", text or ""):
+            cand = m.group(1).upper()
+            if cand in ("USD", "TRY", "KDR", "BIST", "TEFAS", "ETF", "TL", "VAR", "NE", "VE", "BIR", "ICIN", "NASIL", "OLUR", "ALSAM", "SATSAM", "EKLE", "FAIZ", "KURU"):
+                continue
+            if cand in snapshots:
+                found.append((m.start(), cand))
+            elif f"{cand}-USD" in snapshots:
+                found.append((m.start(), f"{cand}-USD"))
+
+        found.sort(key=lambda x: x[0])
+        ordered: List[str] = []
+        for _, sym in found:
+            if sym not in ordered:
+                ordered.append(sym)
+        return ordered
+
+    @classmethod
+    def _is_fx_or_gold(cls, snap: AssetSnapshot) -> bool:
+        cat_l = normalize_turkish_lower(f"{snap.category} {snap.name}")
+        return (
+            snap.currency == "USD"
+            or snap.asset_class == "FX_GOLD_SUKUK"
+            or any(k in cat_l for k in ("altın", "altin", "gümüş", "gumus", "döviz", "eurobond", "yabancı"))
+        )
+
+    @classmethod
+    def run_macro_scenario(
+        cls,
+        scenario_type: str,
+        shock_pct: float,
+        pos_list: List[Dict[str, Any]],
+        total_val_tl: float,
+        usdtry: float,
+        title: str,
+    ) -> Dict[str, Any]:
+        """Simulates position-by-position TL & % impact for macro scenarios."""
+        impacts: List[Dict[str, Any]] = []
+        tot_impact_tl = 0.0
+        for p in pos_list:
+            sp: AssetSnapshot = p["snap"]
+            v = float(p["val_tl"])
+            ac = sp.asset_class
+            sec_l = normalize_turkish_lower(f"{sp.sector} {sp.category} {sp.name}")
+            is_carry = is_steady_carry_asset(sp)
+
+            mult = 0.0
+            why = ""
+            if scenario_type == "RATE_CUT":
+                if is_carry:
+                    mult = -0.015
+                    why = "Mevduat/PPF aylık getiri hızı düşer"
+                elif ac == "BIST_STOCK":
+                    if any(k in sec_l for k in ("banka", "gyo", "gayrimenkul", "inşaat", "çimento")):
+                        mult = 0.115
+                        why = "Faize en duyarlı sektör (ucuz kredi + değerleme artışı)"
+                    elif any(k in sec_l for k in ("otomotiv", "holding", "beyaz eşya", "perakende", "teknoloji")):
+                        mult = 0.080
+                        why = "Finansman maliyeti düşer, iç talep güçlenir"
+                    else:
+                        mult = 0.052
+                        why = "İskonto oranı düşüşüyle hisse çarpan desteği"
+                elif ac == "TEFAS_FUND" and "hisse" in sec_l:
+                    mult = 0.072
+                    why = "BIST hisse fonlarında değerleme ivmesi"
+                elif ac == "FX_GOLD_SUKUK" or sp.currency == "USD":
+                    mult = 0.042
+                    why = "TL faiz cazibesi azalırken kur/altın talebi artar"
+                elif ac == "CRYPTO_LEVERAGED":
+                    mult = 0.065
+                    why = "Küresel/yerel likidite gevşemesinden pozitif etkilenir"
+                else:
+                    mult = 0.035
+                    why = "Karma fonlarda dengeli pozitif katkı"
+            elif scenario_type == "RATE_HIKE":
+                if is_carry:
+                    mult = 0.025
+                    why = "Günlük PPF/nema getirisi yukarı taşınır"
+                elif ac == "BIST_STOCK":
+                    if any(k in sec_l for k in ("gyo", "gayrimenkul", "inşaat", "otomotiv", "tekstil")):
+                        mult = -0.095
+                        why = "Yüksek kredi maliyeti ve iskonto baskısı"
+                    elif "banka" in sec_l:
+                        mult = -0.045
+                        why = "Kısa vadede mevduat maliyeti ve marj daralması"
+                    else:
+                        mult = -0.062
+                        why = "Alternatif faiz cazibesi hisse çarpanlarını baskılar"
+                elif ac == "TEFAS_FUND" and "hisse" in sec_l:
+                    mult = -0.058
+                    why = "Hisse fonlarında yüksek faiz baskısı"
+                elif ac == "FX_GOLD_SUKUK" or sp.currency == "USD":
+                    mult = -0.018
+                    why = "Yüksek TL faizi kısa vadede döviz/altın hızını kesebilir"
+                elif ac == "CRYPTO_LEVERAGED":
+                    mult = -0.075
+                    why = "Sıkı likiditede riskli varlıklardan çıkış"
+                else:
+                    mult = -0.025
+                    why = "Karma varlıklarda sınırlı baskı"
+            elif scenario_type == "USD_SHOCK":
+                sh = shock_pct / 100.0
+                if sp.currency == "USD" or any(k in sec_l for k in ("altın", "altin", "gümüş", "döviz", "eurobond", "yabancı")):
+                    mult = sh * 0.96
+                    why = "Döviz/emtia bazlı birebir kur koruması"
+                elif ac == "BIST_STOCK" and any(k in sec_l for k in ("ulaştırma", "havayolu", "otomotiv", "savunma", "cam", "petro", "demir", "enerji")):
+                    mult = sh * 0.42
+                    why = "İhracat / döviz geliri kısmi kur kalkanı"
+                elif ac == "BIST_STOCK":
+                    mult = sh * 0.12
+                    why = "İç pazar ağırlıklı; enflasyon geçişi gecikmeli"
+                else:
+                    mult = 0.0
+                    why = "TL bazlı sabit getiri (kur farkı kadar reel erime riski)"
+            elif scenario_type == "INFLATION":
+                if any(k in sec_l for k in ("altın", "altin", "gümüş", "enerji", "perakende", "gıda")) or sp.currency == "USD":
+                    mult = 0.075
+                    why = "Reel varlık / fiyatlama gücü koruması"
+                elif ac == "BIST_STOCK":
+                    mult = 0.035
+                    why = "Bilanço enflasyon düzeltmesine göre seçici koruma"
+                elif is_carry:
+                    mult = -0.020
+                    why = "Enflasyon hızlanırsa reel getiri erime riski"
+                else:
+                    mult = 0.020
+                    why = "Sınırlı reel koruma"
+            elif scenario_type == "BIST_SHOCK":
+                sh = -abs(shock_pct) / 100.0
+                if ac == "BIST_STOCK":
+                    mult = sh
+                    why = "Doğrudan BIST endeks düşüşü etkisi"
+                elif ac == "TEFAS_FUND" and "hisse" in sec_l and "yabancı" not in sec_l:
+                    mult = sh * 0.88
+                    why = "Yerli hisse fonu düşüşü"
+                elif ac == "TEFAS_FUND" and "değişken" in sec_l:
+                    mult = sh * 0.45
+                    why = "Karma risk payı etkisi"
+                else:
+                    mult = 0.0
+                    why = "BIST dışı varlık (koruyucu tampon)"
+            elif scenario_type == "GOLD_SHOCK":
+                sh = shock_pct / 100.0
+                if any(k in sec_l for k in ("altın", "altin", "gümüş", "gumus")) or sp.symbol in ("GRAM_ALTIN", "GLDTR", "ZGOLD", "KZL", "TTA", "XAU_TRY"):
+                    mult = sh
+                    why = "Doğrudan değerli maden fiyat etkisi"
+                else:
+                    mult = 0.0
+                    why = "Altın dışı varlık"
+            elif scenario_type == "CRYPTO_SHOCK":
+                sh = shock_pct / 100.0
+                if ac == "CRYPTO_LEVERAGED":
+                    mult = sh
+                    why = "Doğrudan kripto volatilite etkisi"
+                else:
+                    mult = 0.0
+                    why = "Kripto dışı varlık"
+
+            imp_tl = v * mult
+            tot_impact_tl += imp_tl
+            impacts.append({
+                "symbol": sp.symbol,
+                "weight_pct": p["weight_pct"],
+                "impact_pct": round(mult * 100.0, 2),
+                "impact_tl": round(imp_tl, 0),
+                "why": why,
+            })
+
+        impacts.sort(key=lambda x: x["impact_tl"], reverse=True)
+        tot_pct = (tot_impact_tl / max(total_val_tl, 1e-9)) * 100.0
+        new_val = total_val_tl + tot_impact_tl
+        lines = [
+            f"- {r['symbol']} ({fmt_pct(r['weight_pct'], 0, signed=False)}): {r['impact_tl']:+,.0f} ₺ ({fmt_pct(r['impact_pct'], 1)}) — {r['why']}"
+            for r in impacts
+        ]
+        summary_txt = (
+            f"SENARYO: {title}\n"
+            f"Mevcut Portföy: {total_val_tl:,.0f} ₺ -> Tahmini Etki: {tot_impact_tl:+,.0f} ₺ ({fmt_pct(tot_pct, 2)}) -> Senaryo Sonrası: {new_val:,.0f} ₺\n"
+            f"Varlık Bazlı Kırılım:\n" + "\n".join(lines)
+        )
+        return {
+            "kind": "MACRO",
+            "title": title,
+            "total_impact_tl": round(tot_impact_tl, 0),
+            "total_impact_pct": round(tot_pct, 2),
+            "after_val_tl": round(new_val, 0),
+            "rows": impacts,
+            "quant_context": summary_txt,
+        }
+
+    @classmethod
+    def run_swap_or_add_simulation(
+        cls,
+        mode: str,
+        src_sym: Optional[str],
+        tgt_sym: str,
+        amount_tl: float,
+        pos_list: List[Dict[str, Any]],
+        xray: Dict[str, Any],
+        snapshots: Dict[str, AssetSnapshot],
+        all_scored: Dict[str, SignalResult],
+        usdtry: float,
+    ) -> Dict[str, Any]:
+        """Simulates 'What if I sell/swap X -> Y?' or 'What if I add N TL to Y?' on a shadow portfolio."""
+        old_total = sum(p["val_tl"] for p in pos_list)
+        old_div = float(xray.get("div_score", 5.0))
+        old_var_pct = float(xray.get("var_95_pct", 2.0))
+        old_fx_w = sum(p["weight_pct"] for p in pos_list if cls._is_fx_or_gold(p["snap"]))
+
+        shadow: Dict[str, float] = {p["symbol"]: float(p["val_tl"]) for p in pos_list}
+        tgt_snap = snapshots[tgt_sym]
+        tgt_sig = all_scored[tgt_sym]
+
+        if mode == "SWAP" and src_sym and src_sym in shadow:
+            move_tl = min(max(amount_tl, 0.0), shadow[src_sym])
+            shadow[src_sym] = max(0.0, shadow[src_sym] - move_tl)
+            if shadow[src_sym] < 10.0:
+                shadow.pop(src_sym, None)
+            shadow[tgt_sym] = shadow.get(tgt_sym, 0.0) + move_tl
+            title = f"Değişim Simülasyonu: {src_sym} → {tgt_sym} ({move_tl:,.0f} ₺)"
+        elif mode == "SELL" and src_sym and src_sym in shadow:
+            move_tl = min(max(amount_tl, 0.0), shadow[src_sym])
+            shadow[src_sym] = max(0.0, shadow[src_sym] - move_tl)
+            if shadow[src_sym] < 10.0:
+                shadow.pop(src_sym, None)
+            title = f"Satış / Nakde Geçiş Simülasyonu: {src_sym} ({move_tl:,.0f} ₺)"
+        else:
+            move_tl = max(amount_tl, 1_000.0)
+            shadow[tgt_sym] = shadow.get(tgt_sym, 0.0) + move_tl
+            title = f"Yeni Ekleme Simülasyonu: +{move_tl:,.0f} ₺ {tgt_sym}"
+
+        new_total = sum(shadow.values())
+        if new_total <= 0:
+            new_total = 1.0
+        new_weights = {k: (v / new_total) * 100.0 for k, v in shadow.items()}
+        new_hhi = sum((w / 100.0) ** 2 for w in new_weights.values())
+        old_hhi = sum((p["weight_pct"] / 100.0) ** 2 for p in pos_list)
+        # Estimate diversification delta cleanly from HHI & unique asset classes
+        old_ac_n = len({p["snap"].asset_class for p in pos_list})
+        new_ac_n = len({snapshots[k].asset_class for k in shadow.keys() if k in snapshots})
+        div_delta = (old_hhi - new_hhi) * 6.5 + (new_ac_n - old_ac_n) * 0.65
+        new_div = round(float(np.clip(old_div + div_delta, 1.0, 9.8)), 1)
+        new_fx_w = sum(w for k, w in new_weights.items() if k in snapshots and cls._is_fx_or_gold(snapshots[k]))
+
+        # Approximate new daily VaR using weighted ATR%
+        old_atr_w = sum((p["weight_pct"] / 100.0) * p["sig"].atr_pct for p in pos_list)
+        new_atr_w = sum((new_weights[k] / 100.0) * all_scored[k].atr_pct for k in shadow.keys() if k in all_scored)
+        new_var_pct = round(old_var_pct * (new_atr_w / max(old_atr_w, 0.1)), 2)
+
+        fx_t = usdtry if tgt_snap.currency == "USD" else 1.0
+        add_qty = (move_tl / fx_t) / max(tgt_snap.last_price, 1e-9)
+        old_pos = next((p for p in pos_list if p["symbol"] == tgt_sym), None)
+        avg_cost_note = ""
+        if mode == "ADD" and old_pos:
+            new_q = old_pos["qty"] + add_qty
+            new_avg = ((old_pos["qty"] * old_pos["avg_cost"]) + (add_qty * tgt_snap.last_price)) / max(new_q, 1e-9)
+            dec = old_pos["fc"]["dec"]
+            avg_cost_note = f"Yeni Ort. Maliyet: {old_pos['avg_cost']:,.{dec}f} → {new_avg:,.{dec}f} {tgt_snap.currency}"
+
+        w_top_after = sorted(new_weights.items(), key=lambda x: x[1], reverse=True)[:5]
+        w_str = ", ".join(f"{k} %{w:.1f}" for k, w in w_top_after)
+        quant_ctx = (
+            f"{title}\n"
+            f"Portföy Değeri: {old_total:,.0f} ₺ → {new_total:,.0f} ₺ | İşlem Adedi: ~{add_qty:,.2f} {tgt_sym} (Skor {tgt_sig.composite_score:.0f}p, {tgt_sig.action})\n"
+            f"Çeşitlendirme Puanı: {old_div:.1f}/10 → {new_div:.1f}/10\n"
+            f"Kur/Altın Kalkanı: %{old_fx_w:.0f} → %{new_fx_w:.0f}\n"
+            f"Günlük Kötü Gün Riski (VaR %95): %{old_var_pct:.2f} → %{new_var_pct:.2f}\n"
+            f"Yeni Ağırlıklar: {w_str}\n"
+            + (avg_cost_note if avg_cost_note else "")
+        )
+        return {
+            "kind": "WHAT_IF",
+            "title": title,
+            "old_total": round(old_total, 0),
+            "new_total": round(new_total, 0),
+            "old_div": round(old_div, 1),
+            "new_div": new_div,
+            "old_fx_w": round(old_fx_w, 0),
+            "new_fx_w": round(new_fx_w, 0),
+            "old_var_pct": round(old_var_pct, 2),
+            "new_var_pct": new_var_pct,
+            "recommended_symbol": tgt_sym if mode != "SELL" else None,
+            "recommended_qty": round(add_qty, 4 if add_qty < 1 else 2),
+            "avg_cost_note": avg_cost_note,
+            "weights_after": w_top_after,
+            "quant_context": quant_ctx,
+        }
+
+    @classmethod
+    def analyze_portfolio_query(
+        cls,
+        query: str,
+        pos_list: List[Dict[str, Any]],
+        xray: Dict[str, Any],
+        sugs: List[Dict[str, Any]],
+        snapshots: Dict[str, AssetSnapshot],
+        all_scored: Dict[str, SignalResult],
+        macro_regime: Dict[str, Any],
+        usdtry: float = 50.80,
+    ) -> Dict[str, Any]:
+        q_low = normalize_turkish_lower(query or "")
+        total_val_tl = sum(p["val_tl"] for p in pos_list)
+        held_syms = [p["symbol"] for p in pos_list]
+        mentioned = cls.extract_symbols(query, snapshots, held_syms)
+
+        # A. Macro scenarios
+        if any(w in q_low for w in ("faiz düş", "faiz dus", "faiz in", "faiz indirim", "gevşeme", "rate cut", "fed indir")):
+            return cls.run_macro_scenario("RATE_CUT", 0.0, pos_list, total_val_tl, usdtry, "Faiz İndirimi Senaryosu (TCMB / Gevşeme)")
+        if any(w in q_low for w in ("faiz art", "faiz yüks", "sıkılaş", "şahin", "rate hike")):
+            return cls.run_macro_scenario("RATE_HIKE", 0.0, pos_list, total_val_tl, usdtry, "Faiz Artışı / Sıkılaşma Senaryosu")
+        if any(w in q_low for w in ("dolar", "kur ", "usd", "kurda", "kurlar")) and any(w in q_low for w in ("art", "yüks", "çık", "olursa", "patla", "düş", "geril", "%", "tl")):
+            # Check explicit target level like "dolar 60 olursa"
+            m_tgt = re.search(r"(?:dolar|kur|usd)\D{0,10}(\d{2,3}(?:[.,]\d+)?)\s*(?:tl|₺|olur|seviye)", q_low)
+            if m_tgt:
+                tgt_rate = float(m_tgt.group(1).replace(",", "."))
+                shock = ((tgt_rate / max(usdtry, 1.0)) - 1.0) * 100.0 if 15.0 <= tgt_rate <= 250.0 else 15.0
+                title = f"USD/TRY {tgt_rate:,.1f} ₺ Senaryosu ({fmt_pct(shock, 1)})"
+            else:
+                p_in = cls.parse_pct(q_low, 15.0)
+                shock = -abs(p_in) if any(w in q_low for w in ("düş", "geril", "ucuzla")) else abs(p_in)
+                title = f"Dolar / Kur Şoku Senaryosu ({fmt_pct(shock, 1)})"
+            return cls.run_macro_scenario("USD_SHOCK", shock, pos_list, total_val_tl, usdtry, title)
+        if any(w in q_low for w in ("enflasyon", "tüfe", "hayat pahal")):
+            return cls.run_macro_scenario("INFLATION", 0.0, pos_list, total_val_tl, usdtry, "Enflasyon Hızlanması Senaryosu")
+        if any(w in q_low for w in ("borsa düş", "bist düş", "kriz", "çök", "sert düş", "ayı piyasa")):
+            p_in = cls.parse_pct(q_low, 15.0)
+            return cls.run_macro_scenario("BIST_SHOCK", p_in, pos_list, total_val_tl, usdtry, f"Borsa / BIST Sert Düşüş Senaryosu (-%{p_in:.0f})")
+        if ("altın" in q_low or "altin" in q_low) and any(w in q_low for w in ("düşerse", "çıkarsa", "yükselirse", "artarsa", "gerilerse")) and not any(w in q_low for w in ("alsam", "sat", "geç", "ekle", "çevir")):
+            p_in = cls.parse_pct(q_low, 10.0)
+            sh = -abs(p_in) if any(w in q_low for w in ("düş", "geril")) else abs(p_in)
+            return cls.run_macro_scenario("GOLD_SHOCK", sh, pos_list, total_val_tl, usdtry, f"Altın Fiyat Hareketi Senaryosu ({fmt_pct(sh, 1)})")
+        if any(w in q_low for w in ("kripto", "bitcoin", "btc")) and any(w in q_low for w in ("düşerse", "çıkarsa", "yükselirse", "çökerse")):
+            p_in = cls.parse_pct(q_low, 20.0)
+            sh = -abs(p_in) if any(w in q_low for w in ("düş", "çök")) else abs(p_in)
+            return cls.run_macro_scenario("CRYPTO_SHOCK", sh, pos_list, total_val_tl, usdtry, f"Kripto Piyasası Şoku ({fmt_pct(sh, 1)})")
+
+        # B. What-if trade simulations ("satıp alsam", "yarısını altına geçirsem", "X TL eklesem")
+        is_swap = any(w in q_low for w in ("satıp", "satip", "çıkıp", "cikip", "geçir", "gecir", "geçsem", "gecsem", "değiştir", "degistir", "döndür", "kaydır", "aktar"))
+        is_sell = any(w in q_low for w in ("satsam", "çıkarsam", "azaltsam", "bozdur", "nakde geç"))
+        is_add = any(w in q_low for w in ("eklesem", "alsam", "yatırsam", "yatirsam", "girdirsem", "dağıt", "ekleme"))
+
+        frac = 1.0
+        if "yarıs" in q_low or "yaris" in q_low:
+            frac = 0.5
+        elif "çeyre" in q_low or "ceyre" in q_low:
+            frac = 0.25
+        elif "üçte bir" in q_low or "ucte bir" in q_low:
+            frac = 0.33
+        else:
+            pm = cls.parse_pct(q_low, 0.0)
+            if 5.0 <= pm <= 100.0:
+                frac = pm / 100.0
+
+        money_in = cls.parse_money_tl(query, 0.0)
+
+        if is_swap:
+            src_cand = next((s for s in mentioned if s in held_syms), None)
+            if not src_cand and pos_list:
+                # "en büyük pozisyonumun yarısını..." or "en zayıf halka..."
+                if any(w in q_low for w in ("zayıf", "kötü", "düşük skor", "zarar")):
+                    src_cand = min(pos_list, key=lambda p: (p["score"], p["pnl_pct"]))["symbol"]
+                else:
+                    src_cand = max(pos_list, key=lambda p: p["val_tl"])["symbol"]
+            tgt_cand = next((s for s in mentioned if s != src_cand and s in snapshots), None)
+            if not tgt_cand and sugs:
+                tgt_cand = sugs[0]["snap"].symbol
+            if src_cand and tgt_cand and src_cand in snapshots and tgt_cand in snapshots:
+                src_val = next((p["val_tl"] for p in pos_list if p["symbol"] == src_cand), 0.0)
+                move_amt = money_in if money_in > 0 else (src_val * frac)
+                return cls.run_swap_or_add_simulation("SWAP", src_cand, tgt_cand, move_amt, pos_list, xray, snapshots, all_scored, usdtry)
+
+        if is_add:
+            tgt_cand = next((s for s in mentioned if s in snapshots), None)
+            if not tgt_cand and sugs:
+                tgt_cand = sugs[0]["snap"].symbol
+            if tgt_cand and tgt_cand in snapshots:
+                amt = money_in if money_in > 0 else max(10_000.0, round(total_val_tl * 0.15, -3))
+                return cls.run_swap_or_add_simulation("ADD", None, tgt_cand, amt, pos_list, xray, snapshots, all_scored, usdtry)
+
+        if is_sell:
+            src_cand = next((s for s in mentioned if s in held_syms), None)
+            if not src_cand and pos_list:
+                src_cand = max(pos_list, key=lambda p: p["val_tl"])["symbol"]
+            if src_cand:
+                src_val = next((p["val_tl"] for p in pos_list if p["symbol"] == src_cand), 0.0)
+                move_amt = money_in if money_in > 0 else (src_val * frac)
+                return cls.run_swap_or_add_simulation("SELL", src_cand, src_cand, move_amt, pos_list, xray, snapshots, all_scored, usdtry)
+
+        # C. General portfolio diagnostic context (used by Gemini LLM + rich fallback)
+        hold_summary = "\n".join(
+            f"- {p['symbol']} ({p['name'][:26]}): %{p['weight_pct']:.1f} | Değer {p['val_tl']:,.0f} ₺ | "
+            f"K/Z {fmt_pct(p['pnl_pct'], 1)} ({p['pnl_tl']:+,.0f} ₺) | Skor {p['score']:.0f}/100 ({p['sig'].action}) | "
+            f"SL {p['eff_sl']:,.2f} / TP {p['eff_tp']:,.2f}"
+            for p in pos_list[:12]
+        )
+        sug_summary = ", ".join(
+            f"{sg['snap'].symbol} ({sg['snap'].category}, Skor {sg['sig'].composite_score:.0f}p)"
+            for sg in sugs[:3]
+        )
+        return {
+            "kind": "DIAGNOSTIC",
+            "title": "Canlı Portföy Verileri",
+            "mentioned_symbols": mentioned[:4],
+            "recommended_symbol": sugs[0]["snap"].symbol if sugs else None,
+            "quant_context": (
+                f"Toplam Değer: {total_val_tl:,.0f} ₺ | Çeşitlendirme: {xray.get('div_score', 5):.1f}/10 | "
+                f"VaR %95: -{xray.get('var_95_tl', 0):,.0f} ₺ (%{xray.get('var_95_pct', 0):.2f}) | "
+                f"BIST -%10 Şok: {xray.get('bist_shock_tl', 0):+,.0f} ₺ | USD +%10 Şok: {xray.get('usd_shock_tl', 0):+,.0f} ₺\n"
+                f"Makro Rejim: BIST Genişliği %{macro_regime['bist_breadth_pct']:.0f} ({macro_regime['bist_regime']}), "
+                f"Küresel {macro_regime['global_regime']}, Kur {macro_regime['fx_regime']}, Altın {macro_regime['gold_regime']}\n"
+                f"Pozisyonlar:\n{hold_summary}\n"
+                f"Eksik Alan Önerileri: {sug_summary}"
+            ),
+        }
 
 
 class AlpQuantAICopilot:
@@ -7757,7 +8374,7 @@ class AlpQuantAICopilot:
 
 
 # =============================================================================
-# 11. ASSET DETAIL VIEW (v10.4 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
+# 11. ASSET DETAIL VIEW (v10.5 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
 # =============================================================================
 def render_asset_detail_view(
     symbol: str,
@@ -7790,8 +8407,9 @@ def render_asset_detail_view(
     )
 
     in_watchlist = symbol in st.session_state.get("watchlist", [])
+    parent_lbl = "Ana Sayfa" if parent_ws == "Piyasalar" else parent_ws
     b_back, _, b_wl, b_act = st.columns([1.45, 2.05, 1.15, 1.35], gap="small")
-    if b_back.button(f"← {parent_ws} Ekranına Dön", use_container_width=True):
+    if b_back.button(f"← {parent_lbl} Ekranına Dön", use_container_width=True):
         st.session_state.detail_symbol = None
         st.rerun()
     if b_wl.button(
@@ -8159,8 +8777,104 @@ def render_asset_detail_view(
                         st.rerun()
 
 
+def _format_ai_md(txt: str) -> str:
+    safe = html.escape(str(txt or ""))
+    safe = re.sub(r"\*\*(.+?)\*\*", r"<b style='color:#F8FAFC;'>\1</b>", safe)
+    safe = safe.replace("\n", "<br>")
+    return safe
+
+
+def render_ai_chat_bubble(role: str, content: str, provider: str = "") -> None:
+    """Modern chat bubble using native st.chat_message when available, with sleek HTML fallback."""
+    badge = f" <span class='aq-pill aq-pill-blue' style='font-size:10px; margin-left:6px;'>{html.escape(provider)}</span>" if provider else ""
+    if hasattr(st, "chat_message"):
+        try:
+            with st.chat_message("user" if role == "user" else "assistant"):
+                if provider and role != "user":
+                    render_html(f"<div style='margin-bottom:4px;'>{badge}</div>")
+                st.markdown(content)
+            return
+        except Exception:
+            pass
+    if role == "user":
+        render_html(
+            f"<div style='display:flex; justify-content:flex-end; margin:8px 0;'>"
+            f"<div style='background:#1D4ED8; color:#FFFFFF; padding:10px 14px; border-radius:14px 14px 3px 14px; max-width:82%; font-size:13px; line-height:1.5;'>{html.escape(content)}</div></div>"
+        )
+    else:
+        render_html(
+            f"<div style='display:flex; justify-content:flex-start; margin:8px 0;'>"
+            f"<div style='background:#131B2E; border:1px solid rgba(59,130,246,0.28); color:#E2E8F0; padding:12px 15px; border-radius:14px 14px 14px 3px; max-width:92%; font-size:13px; line-height:1.6;'>"
+            f"<div style='font-size:11px; color:#93C5FD; font-weight:600; margin-bottom:4px;'>✨ AlpQuant AI Uzmanı{badge}</div>{_format_ai_md(content)}</div></div>"
+        )
+
+
+def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", usdtry: float = 50.80, gold_tl: float = 5942.0) -> None:
+    """Compact visual simulation card attached directly to AI Macro or What-If chat replies."""
+    if not isinstance(sim, dict):
+        return
+    kind = sim.get("kind")
+    if kind == "MACRO":
+        imp_tl = float(sim.get("total_impact_tl", 0.0))
+        imp_pct = float(sim.get("total_impact_pct", 0.0))
+        col = "#10B981" if imp_tl >= 0 else "#EF4444"
+        rows_html = "".join(
+            f"<div class='aq-row-between' style='padding:4px 0; border-bottom:1px solid rgba(148,163,184,0.08); font-size:11.5px;'>"
+            f"<span style='color:#E2E8F0;'><b>{html.escape(r['symbol'])}</b> <span style='color:#64748B;'>({html.escape(r['why'])})</span></span>"
+            f"<span class='aq-mono' style='color:{'#34D399' if r['impact_tl'] >= 0 else '#FCA5A5'}; white-space:nowrap; margin-left:8px;'>{BasisConverter.format_tl_amount(r['impact_tl'], display_basis, usdtry, gold_tl, signed=True)} ({fmt_pct(r['impact_pct'], 1)})</span></div>"
+            for r in (sim.get("rows") or [])[:6]
+        )
+        render_html(
+            f"""
+            <div style="background:#101726; border:1px solid rgba(59,130,246,0.28); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
+                <div class="aq-row-between" style="flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <span style="font-size:12.5px; font-weight:700; color:#93C5FD;">📊 {html.escape(sim.get('title', 'Senaryo Analizi'))}</span>
+                    <span class="aq-mono" style="font-size:13px; font-weight:700; color:{col};">{BasisConverter.format_tl_amount(imp_tl, display_basis, usdtry, gold_tl, signed=True)} ({fmt_pct(imp_pct, 2)})</span>
+                </div>
+                {rows_html}
+            </div>
+            """
+        )
+    elif kind == "WHAT_IF":
+        d_col = "#34D399" if sim["new_div"] >= sim["old_div"] else "#FCA5A5"
+        v_col = "#34D399" if sim["new_var_pct"] <= sim["old_var_pct"] else "#FCD34D"
+        avg_line = f"<div style='font-size:11.5px; color:#93C5FD; margin-top:6px;'>{html.escape(sim['avg_cost_note'])}</div>" if sim.get("avg_cost_note") else ""
+        render_html(
+            f"""
+            <div style="background:#101726; border:1px solid rgba(59,130,246,0.28); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
+                <div style="font-size:12.5px; font-weight:700; color:#93C5FD; margin-bottom:8px;">🔄 {html.escape(sim.get('title', 'İşlem Simülasyonu'))}</div>
+                <div class="aq-stat-grid-3">
+                    <div style="background:#151E32; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Çeşitlendirme</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{d_col};">{sim['old_div']:.1f} → {sim['new_div']:.1f} / 10</div></div>
+                    <div style="background:#151E32; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Kur / Altın Kalkanı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#F8FAFC;">%{sim['old_fx_w']:.0f} → %{sim['new_fx_w']:.0f}</div></div>
+                    <div style="background:#151E32; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Günlük Risk (VaR %95)</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{v_col};">%{sim['old_var_pct']:.2f} → %{sim['new_var_pct']:.2f}</div></div>
+                </div>
+                {avg_line}
+            </div>
+            """
+        )
+
+
+def _passes_kesfet_strategy(s: AssetSnapshot, g: SignalResult, strategy: str, wl_set: set) -> bool:
+    """Asset-class-aware strategy filter so Funds/Crypto never hit empty stock-only P/E traps!"""
+    if strategy == "🟢 Güçlü AL":
+        return g.action == "GÜÇLÜ AL"
+    if strategy == "🔄 Dip Fırsatları":
+        return (not is_steady_carry_asset(s)) and g.rsi_14 < 42.0
+    if strategy == "💎 Ucuz Çarpan / Düşük Gider":
+        if s.asset_class in ("BIST_STOCK", "US_STOCK"):
+            return s.pe_ratio is not None and 0 < s.pe_ratio <= 13.5
+        if s.asset_class in ("TEFAS_FUND", "GLOBAL_ETF"):
+            return s.ter_pct is not None and s.ter_pct <= 1.25
+        return g.rsi_14 < 48.0 and g.fund_score >= 52.0
+    if strategy == "🚀 Yüksek İvme":
+        return (not is_steady_carry_asset(s)) and g.momentum_score >= 68.0 and g.sma50_dist_pct > 0
+    if strategy == "⭐ Takip Listem":
+        return s.symbol in wl_set
+    return True
+
+
 # =============================================================================
-# 12. MAIN APPLICATION — ALPQUANT PRO v10.4
+# 12. MAIN APPLICATION — ALPQUANT PRO v10.5
 # =============================================================================
 def main() -> None:
     inject_terminal_css()
@@ -8224,8 +8938,8 @@ def main() -> None:
     with tb_logo:
         render_html("<div class='aq-brand-inline'><div class='aq-mark'>◈</div><span class='aq-brand-text'>AlpQuant</span></div>")
 
-    if tb_n1.button("Piyasalar", type="primary" if (cur_ws == "Piyasalar" and not in_detail) else "secondary", use_container_width=True):
-        go_workspace("Piyasalar")
+    if tb_n1.button("Ana Sayfa", type="primary" if (cur_ws in ("Ana Sayfa", "Piyasalar") and not in_detail) else "secondary", use_container_width=True):
+        go_workspace("Ana Sayfa")
         st.rerun()
     if tb_n2.button("Keşfet", type="primary" if (cur_ws == "Keşfet" and not in_detail) else "secondary", use_container_width=True):
         go_workspace("Keşfet")
@@ -8330,13 +9044,11 @@ def main() -> None:
                     if st.button("Çıkış Yap", use_container_width=True, key="v9_logout_btn"):
                         st.session_state.auth_user = None
                         st.session_state.basket = []
+                        st.session_state.watchlist = []
                         st.session_state.portfolio_holdings = {}
                         st.session_state.spk_completed = False
-                        try:
-                            if hasattr(st, "query_params") and "pf" in st.query_params:
-                                del st.query_params["pf"]
-                        except Exception:
-                            pass
+                        st.session_state.ai_pf_chat = []
+                        CloudAuthStore.clear_browser_session()
                         st.rerun()
                 else:
                     auth_mode = st.radio("İşlem", ["Giriş Yap", "Ücretsiz Hesap Aç"], horizontal=True, label_visibility="collapsed", key="v9_auth_mode")
@@ -8349,8 +9061,10 @@ def main() -> None:
                             if ok and u_obj:
                                 st.session_state.auth_user = u_obj
                                 st.session_state.basket = []
+                                st.session_state.watchlist = []
                                 st.session_state.portfolio_holdings = {}
                                 st.session_state.spk_completed = False
+                                CloudAuthStore.persist_browser_session(u_obj)
                                 save_persistent_state()
                                 st.success(msg)
                                 st.rerun()
@@ -8365,11 +9079,13 @@ def main() -> None:
                             ok, msg, u_obj = CloudAuthStore.login_user(log_email, log_pw)
                             if ok and u_obj:
                                 st.session_state.auth_user = u_obj
+                                CloudAuthStore.persist_browser_session(u_obj)
                                 loaded_pf = CloudAuthStore.load_user_portfolio(u_obj)
                                 if loaded_pf:
                                     apply_loaded_payload_to_session(loaded_pf)
                                 else:
                                     st.session_state.basket = []
+                                    st.session_state.watchlist = []
                                     st.session_state.portfolio_holdings = {}
                                     st.session_state.spk_completed = False
                                 st.success(msg)
@@ -8507,7 +9223,7 @@ def main() -> None:
     # =========================================================================
     # WORKSPACE 1: PİYASALAR (FERAH SEKMELİ VİTRİN + MOBİL YATAY KATEGORİ BARI)
     # =========================================================================
-    if cur_ws == "Piyasalar":
+    if cur_ws in ("Ana Sayfa", "Piyasalar"):
         idx_cards = compute_market_index_cards(snapshots)
         idx_html = "".join(
             f"<div class='aq-ticker-card'><div class='aq-ticker-lbl'>{html.escape(ic['label'])}</div>"
@@ -8795,357 +9511,388 @@ def main() -> None:
             )
 
     # =========================================================================
-    # WORKSPACE 2: KEŞFET (ULTRA-SADE, FERAH, NEFES ALAN KEŞİF ARAYÜZÜ)
+    # WORKSPACE 2: KEŞFET (SADE 2 SEKME: VARLIK TARAYICI + GERÇEK AI UZMAN)
     # =========================================================================
     elif cur_ws == "Keşfet":
-        render_html(f"<div class='aq-h2' style='font-size:19px; margin-bottom:12px;'>Keşfet <span class='aq-h2-sub'>{len(snapshots):,} varlık · Anlık arama ve akıllı süzgeç</span></div>")
+        kt_scan, kt_ai = st.tabs([
+            f"🔎 Varlık Tarayıcı ({len(snapshots):,})",
+            "✨ AI Yatırım Uzmanı",
+        ])
 
-        # Single Calm Search + Market + Katılım Toggle + Advanced Popover Row
-        k1, k2, k3, k4 = st.columns([2.8, 1.5, 1.25, 1.0], gap="small")
-        with k1:
-            st.session_state.search_query = st.text_input(
-                "Ara", value=st.session_state.search_query,
-                placeholder="Sembol veya varlık adı yaz (ör. THYAO, KPC, GRAM_ALTIN, NVDA)...",
-                label_visibility="collapsed",
-            )
-        market_opts_simple = [
-            "Tümü", "BIST Payları", "TEFAS Fonları",
-            "Döviz, Altın & Sukuk", "Küresel ETF & ABD", "Kripto & 3x ETF",
-        ]
-        cur_mg = st.session_state.market_group
-        if cur_mg not in market_opts_simple:
-            cur_mg = "Tümü"
-        with k2:
-            chosen_mg = st.selectbox("Piyasa", market_opts_simple, index=market_opts_simple.index(cur_mg), label_visibility="collapsed")
-            st.session_state.market_group = chosen_mg
-        with k3:
-            only_kat = st.checkbox("Sadece Katılım", value=(st.session_state.katilim_mode == "Sadece Katılım Uyumlu"))
-            st.session_state.katilim_mode = "Sadece Katılım Uyumlu" if only_kat else "Tümü (Konv. + Katılım)"
-        with k4:
-            with safe_popover("⚙ Gelişmiş", use_container_width=True):
-                st.session_state.min_score = st.slider("Min. Skor", 0.0, 95.0, float(st.session_state.min_score), step=1.0)
-                try:
-                    st.session_state.signal_actions = st.multiselect(
-                        "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
-                        default=st.session_state.signal_actions,
-                        placeholder="Sinyal seçin...",
-                    )
-                except TypeError:
-                    st.session_state.signal_actions = st.multiselect(
-                        "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
-                        default=st.session_state.signal_actions,
-                    )
-                st.session_state.only_above_sma50 = st.checkbox("Sadece Yükseliş Trendi (SMA50 Üstü)", value=st.session_state.only_above_sma50)
-                st.session_state.use_rsi_filter = st.checkbox("RSI Aralığı", value=st.session_state.use_rsi_filter)
-                if st.session_state.use_rsi_filter:
-                    st.session_state.rsi_range = st.slider("RSI-14", 0, 100, tuple(st.session_state.rsi_range))
-                if st.button("Sıfırla", use_container_width=True):
+        with kt_scan:
+            market_opts_simple = [
+                "Tüm Piyasalar", "BIST Payları", "TEFAS Fonları",
+                "Döviz, Altın & Sukuk", "Küresel ETF & ABD", "Kripto & 3x ETF",
+            ]
+            strat_opts = [
+                "Tüm Varlıklar", "🟢 Güçlü AL", "🔄 Dip Fırsatları",
+                "💎 Ucuz Çarpan / Düşük Gider", "🚀 Yüksek İvme", "⭐ Takip Listem",
+            ]
+            cur_mg = st.session_state.market_group
+            if cur_mg not in market_opts_simple:
+                cur_mg = "Tüm Piyasalar"
+            cur_sp = st.session_state.screener_preset
+            if cur_sp not in strat_opts:
+                cur_sp = "Tüm Varlıklar"
+
+            # Single clean control bar (zero stacked button walls!)
+            k1, k2, k3, k4, k5 = st.columns([2.4, 1.35, 1.5, 1.0, 0.9], gap="small")
+            with k1:
+                st.session_state.search_query = st.text_input(
+                    "Ara", value=st.session_state.search_query,
+                    placeholder="Sembol veya isim ara (THYAO, BTC, KPC, Altın...)",
+                    label_visibility="collapsed",
+                    key="v105_k_search",
+                )
+            with k2:
+                chosen_mg = st.selectbox(
+                    "Piyasa", market_opts_simple,
+                    index=market_opts_simple.index(cur_mg),
+                    label_visibility="collapsed",
+                    key="v105_k_market",
+                )
+                st.session_state.market_group = chosen_mg
+            with k3:
+                chosen_sp = st.selectbox(
+                    "Strateji", strat_opts,
+                    index=strat_opts.index(cur_sp),
+                    label_visibility="collapsed",
+                    key="v105_k_strat",
+                )
+                if chosen_sp != st.session_state.screener_preset:
+                    st.session_state.screener_preset = chosen_sp
+                    st.session_state["kesfet_page"] = 1
+            with k4:
+                only_kat = st.checkbox("Katılım", value=(st.session_state.katilim_mode == "Sadece Katılım Uyumlu"), key="v105_k_kat")
+                st.session_state.katilim_mode = "Sadece Katılım Uyumlu" if only_kat else "Tümü (Konv. + Katılım)"
+            with k5:
+                with safe_popover("⚙ Filtre", use_container_width=True):
+                    sort_opts = ["En Yüksek Skor", "Günlük Yükseliş %", "30G Tahmin %", "En Düşük RSI", "Fiyat (Artan)"]
+                    cur_sort = st.session_state.get("kesfet_sort", "En Yüksek Skor")
+                    st.session_state.kesfet_sort = st.selectbox("Sıralama", sort_opts, index=sort_opts.index(cur_sort) if cur_sort in sort_opts else 0, key="v105_k_sort")
+                    st.session_state.min_score = st.slider("Min. Skor", 0.0, 95.0, float(st.session_state.min_score), step=1.0)
+                    try:
+                        st.session_state.signal_actions = st.multiselect(
+                            "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
+                            default=st.session_state.signal_actions,
+                            placeholder="Sinyal seçin...",
+                        )
+                    except TypeError:
+                        st.session_state.signal_actions = st.multiselect(
+                            "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
+                            default=st.session_state.signal_actions,
+                        )
+                    st.session_state.only_above_sma50 = st.checkbox("SMA50 Üstü (Yükseliş Trendi)", value=st.session_state.only_above_sma50)
+                    st.session_state.use_rsi_filter = st.checkbox("RSI Aralığı Kullan", value=st.session_state.use_rsi_filter)
+                    if st.session_state.use_rsi_filter:
+                        st.session_state.rsi_range = st.slider("RSI-14", 0, 100, tuple(st.session_state.rsi_range))
+                    if st.button("Tüm Filtreleri Sıfırla", use_container_width=True, key="v105_k_reset"):
+                        reset_screener_filters()
+                        st.rerun()
+
+            wl_set = set(st.session_state.get("watchlist", []))
+            mg_f = "Tümü" if chosen_mg == "Tüm Piyasalar" else chosen_mg
+            filter_cfg = {
+                "search_query": st.session_state.search_query, "market_group": mg_f,
+                "katilim_mode": st.session_state.katilim_mode, "sub_filter": "Tümü",
+                "bist_sectors": [], "tefas_categories": [], "use_fund_filter": False,
+                "use_rsi_filter": st.session_state.use_rsi_filter, "rsi_range": st.session_state.rsi_range,
+                "only_above_sma50": st.session_state.only_above_sma50, "only_macd_bull": False,
+                "signal_actions": st.session_state.signal_actions, "min_score": st.session_state.min_score,
+                "hide_spk_blocked": False,
+            }
+            matched = [
+                (s, all_scored[s.symbol])
+                for s in snapshots.values()
+                if passes_filters(s, all_scored[s.symbol], filter_cfg)
+                and _passes_kesfet_strategy(s, all_scored[s.symbol], chosen_sp, wl_set)
+            ]
+
+            raw_q_str = st.session_state.search_query.strip()
+            smart_override_msg = ""
+            # Smart Search Priority: Never falsely say "not found" for an asset hidden by another market/strategy filter!
+            if raw_q_str and not matched:
+                broad_cfg = dict(filter_cfg)
+                broad_cfg.update({"market_group": "Tümü", "katilim_mode": "Tümü (Konv. + Katılım)", "use_rsi_filter": False, "only_above_sma50": False, "signal_actions": [], "min_score": 0.0})
+                broad_hits = [(s, all_scored[s.symbol]) for s in snapshots.values() if passes_filters(s, all_scored[s.symbol], broad_cfg)]
+                if broad_hits:
+                    matched = broad_hits
+                    smart_override_msg = f"'{raw_q_str}' seçili piyasa/strateji filtresi dışında yer aldığı için tüm katalogdan listelendi."
+
+            sort_mode = st.session_state.get("kesfet_sort", "En Yüksek Skor")
+            if raw_q_str:
+                matched.sort(key=lambda x: search_relevance_rank(x[0], raw_q_str, x[1].composite_score), reverse=True)
+            elif sort_mode == "Günlük Yükseliş %":
+                matched.sort(key=lambda x: x[0].change_pct, reverse=True)
+            elif sort_mode == "30G Tahmin %":
+                matched.sort(key=lambda x: compute_price_forecast(x[0], x[1])["chg_30d_pct"], reverse=True)
+            elif sort_mode == "En Düşük RSI":
+                matched.sort(key=lambda x: (1 if is_steady_carry_asset(x[0]) else 0, x[1].rsi_14))
+            elif sort_mode == "Fiyat (Artan)":
+                matched.sort(key=lambda x: x[0].last_price)
+            else:
+                matched.sort(key=lambda x: x[1].composite_score, reverse=True)
+
+            # Active filter chips row
+            active_chips = []
+            if chosen_mg != "Tüm Piyasalar":
+                active_chips.append(chosen_mg)
+            if chosen_sp != "Tüm Varlıklar":
+                active_chips.append(chosen_sp)
+            if only_kat:
+                active_chips.append("Katılım Uyumlu")
+            if st.session_state.min_score > 0:
+                active_chips.append(f"Skor ≥ {st.session_state.min_score:.0f}")
+            if st.session_state.only_above_sma50:
+                active_chips.append("SMA50 Üstü")
+            if active_chips:
+                ac_l, ac_r = st.columns([5.2, 1.0], gap="small")
+                chips_html = " ".join(f"<span class='aq-pill aq-pill-blue' style='margin-right:4px;'>{html.escape(c)}</span>" for c in active_chips)
+                ac_l.markdown(f"<div style='padding-top:4px;'>{chips_html} <span style='font-size:11.5px; color:#64748B;'>· {len(matched):,} sonuç</span></div>", unsafe_allow_html=True)
+                if ac_r.button("✕ Temizle", use_container_width=True, key="v105_k_clear_chips"):
                     reset_screener_filters()
                     st.rerun()
 
-        # Slim 1-Row Quick Focus Pills + Watchlist + Zero-Clutter AI Decision Compass Toggle!
-        wl_cnt_k = len([s for s in st.session_state.get("watchlist", []) if s in snapshots])
-        wl_lbl_k = f"⭐ Takip ({wl_cnt_k})" if wl_cnt_k > 0 else "⭐ Takip"
-        q_presets = [("Tümü", "Öne Çıkanlar"), ("Güçlü AL", "Güçlü AL"), ("Dip Dönüş (RSI<40)", "Dip Fırsatları"), ("Değer (F/K<12)", "İskontolu Değer"), ("Takip Listem", wl_lbl_k)]
-        qp_cols = st.columns([0.95, 0.85, 1.0, 1.05, 0.9, 1.6], gap="small")
-        for i_qp, (qk, ql) in enumerate(q_presets):
-            if qp_cols[i_qp].button(ql, key=f"v9_qp_{i_qp}", type="primary" if st.session_state.screener_preset == qk else "secondary", use_container_width=True):
-                st.session_state.screener_preset = qk
-                st.session_state["kesfet_page"] = 1
-                st.rerun()
+            if smart_override_msg:
+                st.info(smart_override_msg)
 
-        ai_open = bool(st.session_state.get("ai_kesfet_open", False))
-        ai_btn_lbl = "✕ AI Pusulayı Gizle" if ai_open else "✨ AI Karar Pusulası"
-        if qp_cols[5].button(ai_btn_lbl, key="v10_ai_kesfet_toggle", type="primary" if ai_open else "secondary", use_container_width=True):
-            st.session_state["ai_kesfet_open"] = not ai_open
-            st.rerun()
+            raw_q = raw_q_str.upper()
+            if raw_q and not matched:
+                if (" " not in raw_q) and len(raw_q) <= 20:
+                    lk1, lk2 = st.columns([3.5, 1.5])
+                    lk1.info(f"'{raw_q}' katalogda bulunamadı. Canlı piyasadan çekmeyi deneyebilirsiniz.")
+                    if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", use_container_width=True):
+                        fetched = fetch_on_demand_symbol(raw_q, existing_snapshots=snapshots)
+                        if fetched:
+                            st.session_state.custom_snapshots[fetched.symbol] = fetched
+                            open_detail(fetched.symbol)
+                            st.rerun()
+                        else:
+                            st.warning(f"'{raw_q}' için canlı veri bulunamadı.")
+                else:
+                    st.info(f"'{raw_q_str}' aramasıyla eşleşen varlık bulunamadı.")
 
-        if st.session_state.get("ai_kesfet_open", False):
-            usd_s_k = snapshots.get("USDTRY=X")
-            usd_r_k = float(usd_s_k.last_price) if usd_s_k else 50.80
-            cur_goal = st.session_state.get("ai_kesfet_goal", "BUYUME")
+            if matched:
+                page_size = 20
+                total_pages = max(1, math.ceil(len(matched) / page_size))
+                cur_pg = min(max(1, int(st.session_state.get("kesfet_page", 1))), total_pages)
+                slice_items = matched[(cur_pg - 1) * page_size : cur_pg * page_size]
+
+                render_html(
+                    """
+                    <div class="aq-table-scroll">
+                    <div class="aq-table-head aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
+                        <div>Varlık</div>
+                        <div>Fiyat / Günlük</div>
+                        <div title="İstatistiksel modelin 30 iş günü sonrası tahmini.">30G Tahmin ⓘ</div>
+                        <div title="4 faktörlü ağırlıklı AlpQuant puanı (Teknik, Temel, İvme, Makro).">Skor ⓘ</div>
+                        <div title="Önerilen Stop-Loss ve Hedef Fiyat seviyesi.">Stop / Hedef ⓘ</div>
+                        <div title="Skor ve trend uyumuna göre özet karar sinyali.">Sinyal ⓘ</div>
+                        <div style="text-align:right;">Detay</div>
+                    </div>
+                    </div>
+                    """
+                )
+                for i_row, (s, g) in enumerate(slice_items):
+                    fc = compute_price_forecast(s, g)
+                    dec = fc["dec"]
+                    kat_b = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if s.is_katilim else ""
+                    wl_star = "<span style='color:#FBBF24; margin-right:4px;'>★</span>" if s.symbol in wl_set else ""
+                    basis_px_sub = (
+                        f" · ≈ {BasisConverter.format_native_compact(s.last_price, s.currency, display_basis, usdtry_rate, gold_tl_rate)}"
+                        if display_basis != s.currency
+                        else ""
+                    )
+                    r_info, r_btn = st.columns([6.7, 0.9], gap="small")
+                    with r_info:
+                        render_html(
+                            f"""
+                            <div class="aq-table-scroll">
+                            <div class="aq-table-row aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr; gap:8px; align-items:center; padding:10px 14px; background:#111622; border-bottom:1px solid rgba(148,163,184,0.10); border-left:1px solid rgba(148,163,184,0.12); border-right:1px solid rgba(148,163,184,0.12);">
+                                <div>
+                                    <div style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{wl_star}{html.escape(s.symbol)}{kat_b}</div>
+                                    <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(s.name[:36])} · {html.escape(s.category)}</div>
+                                </div>
+                                <div style="font-family:JetBrains Mono,monospace;">
+                                    <div style="font-size:13px; font-weight:600; color:#F8FAFC;">{s.last_price:,.{dec}f} {s.currency}</div>
+                                    <div style="font-size:10.5px; color:{'#10B981' if s.change_pct >= 0 else '#EF4444'};">{fmt_pct(s.change_pct, 2)}<span style="color:#64748B;">{basis_px_sub}</span></div>
+                                </div>
+                                <div style="font-family:JetBrains Mono,monospace;">
+                                    <div style="font-size:12.5px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};">{fc['target_30d']:,.{dec}f}</div>
+                                    <div style="font-size:10.5px; color:#64748B;">30G {fmt_pct(fc['chg_30d_pct'], 1)}</div>
+                                </div>
+                                <div>
+                                    <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:600; color:#E2E8F0;">{g.composite_score:.0f}</div>
+                                    {build_factor_mini_bar_html(g, width_px=64)}
+                                </div>
+                                <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
+                                    <div style="color:#FCA5A5;">SL {g.stop_loss:,.{dec}f}</div>
+                                    <div style="color:#6EE7B7;">TP {g.take_profit:,.{dec}f}</div>
+                                </div>
+                                <div><span class="{action_pill_class(g.action)}">{html.escape(g.action)}</span></div>
+                            </div>
+                            </div>
+                            """
+                        )
+                    with r_btn:
+                        render_html("<div style='height:8px;'></div>")
+                        if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", use_container_width=True):
+                            open_detail(s.symbol)
+                            st.rerun()
+
+                render_html("<div style='height:10px;'></div>")
+                pg1, pg2, pg3, pg4, pg5 = st.columns([2.6, 0.95, 1.05, 0.72, 0.72], gap="small")
+                pg1.caption(f"Toplam {len(matched):,} varlık gösteriliyor.")
+                pg2.caption(f"Sayfa {cur_pg} / {total_pages}")
+                k_csv_df = pd.DataFrame([
+                    {
+                        "Sembol": s_c.symbol, "Varlık": s_c.name, "Piyasa": s_c.market_group,
+                        "Katılım": "Evet" if s_c.is_katilim else "Hayır", "Fiyat": s_c.last_price,
+                        "Para Birimi": s_c.currency, "Günlük (%)": s_c.change_pct,
+                        "Skor": g_c.composite_score, "Teknik": g_c.tech_score, "Temel": g_c.fund_score,
+                        "İvme": g_c.momentum_score, "Makro": g_c.macro_score, "Sinyal": g_c.action,
+                        "Stop-Loss": g_c.stop_loss, "Hedef TP": g_c.take_profit,
+                    }
+                    for s_c, g_c in matched
+                ])
+                pg3.download_button(
+                    f"📥 CSV ({len(matched)})",
+                    data=k_csv_df.to_csv(index=False).encode("utf-8-sig"),
+                    file_name=f"alpquant_kesfet_{datetime.now().strftime('%Y%m%d')}.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                    key="v104_kesfet_csv",
+                )
+                if pg4.button("← Önceki", disabled=(cur_pg <= 1), use_container_width=True):
+                    st.session_state["kesfet_page"] = cur_pg - 1
+                    st.rerun()
+                if pg5.button("Sonraki →", disabled=(cur_pg >= total_pages), use_container_width=True):
+                    st.session_state["kesfet_page"] = cur_pg + 1
+                    st.rerun()
+            elif not raw_q:
+                st.info("Seçili filtrelere uygun varlık bulunamadı. '✕ Temizle' ile tüm kataloğu görebilirsiniz.")
+
+        with kt_ai:
+            has_live_llm = bool(st.session_state.gemini_api_key or st.session_state.get("groq_api_key") or CloudAuthStore._read_secret(("GEMINI_API_KEY", "GROQ_API_KEY")))
+            llm_pill = "<span class='aq-pill aq-pill-buy'>🟢 Canlı Gemini / AI Aktif</span>" if has_live_llm else "<span class='aq-pill aq-pill-blue'>⚙️ Kantitatif Motor Aktif</span>"
             render_html(
-                """
-                <div style="background:linear-gradient(90deg, rgba(37,99,235,0.14) 0%, #111622 100%); border:1px solid rgba(59,130,246,0.35); border-radius:13px; padding:13px 16px; margin:10px 0 8px 0;">
-                    <div class="aq-row-between" style="flex-wrap:wrap; gap:6px;">
-                        <span style="font-size:14.5px; font-weight:700; color:#F8FAFC;">✨ AI Yatırım Pusulası <span style="font-size:12px; font-weight:400; color:#94A3B8; margin-left:6px;">Teknik terim bilmeden hedefini seç, bütçene uygun 3'lü planı gör</span></span>
-                        <span class="aq-pill aq-pill-blue">4 Faktör + Makro Rejim</span>
+                f"""
+                <div style="background:linear-gradient(90deg, rgba(37,99,235,0.12) 0%, #111622 100%); border:1px solid rgba(59,130,246,0.30); border-radius:14px; padding:14px 18px; margin-bottom:12px;">
+                    <div class="aq-row-between" style="flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <div style="font-size:16px; font-weight:700; color:#F8FAFC;">✨ AI Yatırım Uzmanı</div>
+                            <div style="font-size:12.5px; color:#94A3B8; margin-top:2px;">Bütçeni, riskini veya hedefini doğal dille yaz — canlı katalog verileriyle kişiye özel plan ve karşılaştırma al.</div>
+                        </div>
+                        {llm_pill}
                     </div>
                 </div>
                 """
             )
-            g_defs = [
-                ("KORUMA", "🛡️ Enflasyon & Kur Koruması"),
-                ("BIRIKIM", "🌱 Dengeli Birikim & Değer"),
-                ("BUYUME", "🚀 Güçlü Trend & Büyüme"),
-                ("DIP", "🔄 Ucuz Kalmış Dip Dönüşü"),
+            kq_chips = [
+                "50.000 TL ile enflasyon ve kura karşı dengeli sepet kur",
+                "120.000 TL katılım uyumlu büyüme portföyü öner",
+                "Faiz indirimi gelirse hangi sektör/hisseler öne çıkar?",
+                "THYAO mu PGSUS mu teknik ve temel olarak daha avantajlı?",
             ]
-            gc1, gc2, gc3, gc4 = st.columns(4, gap="small")
-            for idx_g, (gk, gl) in enumerate(g_defs):
-                if [gc1, gc2, gc3, gc4][idx_g].button(gl, key=f"v10_aig_{gk}", type="primary" if cur_goal == gk else "secondary", use_container_width=True):
-                    st.session_state["ai_kesfet_goal"] = gk
-                    st.rerun()
+            qc_cols = st.columns(2, gap="small")
+            pending_kq = None
+            for i_kc, kc_txt in enumerate(kq_chips):
+                if qc_cols[i_kc % 2].button(kc_txt, key=f"v105_kchip_{i_kc}", use_container_width=True):
+                    pending_kq = kc_txt
 
-            ai_in1, ai_in2 = st.columns([2.7, 1.1], gap="small")
-            ai_custom_p = ai_in1.text_input(
-                "AI Hedef Sorusu",
-                value=st.session_state.get("ai_kesfet_prompt", ""),
-                placeholder="İstersen hedefini kendi cümlenle yaz (ör. '30 bin TL ile katılım uyumlu altın ve teknoloji ne alabilirim?')...",
-                label_visibility="collapsed",
-                key="ai_kesfet_prompt_box",
-            )
-            st.session_state["ai_kesfet_prompt"] = ai_custom_p
-            ai_bud = ai_in2.number_input(
-                "Plan Bütçesi (TL)", 2_500.0, 100_000_000.0,
-                float(st.session_state.get("ai_kesfet_budget", 50_000.0)),
-                step=5_000.0, label_visibility="collapsed", key="ai_kesfet_bud_box",
-            )
-            st.session_state["ai_kesfet_budget"] = float(ai_bud)
+            k_chat: List[Dict[str, Any]] = list(st.session_state.get("ai_kesfet_chat", []))
+            for msg_i, m in enumerate(k_chat):
+                render_ai_chat_bubble(m["role"], m["content"], provider=m.get("provider", ""))
+                if m.get("picks"):
+                    p_cols = st.columns(len(m["picks"]), gap="small")
+                    for pi, pk in enumerate(m["picks"]):
+                        sym_p = pk["symbol"]
+                        if sym_p in snapshots:
+                            sp_p = snapshots[sym_p]
+                            sg_p = all_scored[sym_p]
+                            with p_cols[pi]:
+                                render_html(
+                                    f"<div class='aq-shine-card' style='padding:11px 13px;'>"
+                                    f"<div class='aq-row-between'><b style='color:#F8FAFC;'>{html.escape(sym_p)}</b><span class='{action_pill_class(sg_p.action)}'>{sg_p.composite_score:.0f}p</span></div>"
+                                    f"<div class='aq-sub'>{html.escape(sp_p.name)}</div>"
+                                    f"<div style='font-size:11.5px; color:#93C5FD; margin-top:5px;'><b>{pk['alloc_tl']:,.0f} ₺</b> (%{pk['weight_pct']}) · ~{pk['qty']:,.2f} adet</div></div>"
+                                )
+                                pb1, pb2 = st.columns(2, gap="small")
+                                if pb1.button("İncele →", key=f"v105_kaid_{msg_i}_{pi}_{sym_p}", use_container_width=True):
+                                    open_detail(sym_p)
+                                    st.rerun()
+                                in_bp = sym_p in st.session_state.basket
+                                if pb2.button("✓ Var" if in_bp else "+ Ekle", key=f"v105_kaia_{msg_i}_{pi}_{sym_p}", type="secondary" if in_bp else "primary", use_container_width=True):
+                                    if not in_bp:
+                                        h_c = dict(st.session_state.get("portfolio_holdings", {}))
+                                        h_c[sym_p] = {"qty": float(pk["qty"]), "avg_cost": float(sp_p.last_price), "custom_sl": 0.0, "custom_tp": 0.0}
+                                        st.session_state.portfolio_holdings = h_c
+                                        st.session_state.basket = list(st.session_state.basket) + [sym_p]
+                                        save_persistent_state()
+                                    st.rerun()
 
-            ai_plan = AlpQuantAICopilot.build_discovery_recommendations(
-                goal_key=st.session_state.get("ai_kesfet_goal", "BUYUME"),
-                custom_prompt=ai_custom_p,
-                budget_tl=float(ai_bud),
-                only_katilim=only_kat,
-                market_filter=chosen_mg,
-                snapshots=snapshots,
-                all_scored=all_scored,
-                profile=profile,
-                macro_regime=macro_regime,
-                usdtry=usd_r_k,
-                gemini_key=st.session_state.gemini_api_key,
-            )
-            render_html(
-                f"""
-                <div style="font-size:12.5px; color:#CBD5E1; background:#131A2B; border-left:3px solid #3B82F6; padding:9px 13px; border-radius:8px; margin:6px 0 10px 0;">
-                    <b style="color:#93C5FD;">AI Strateji Özeti ({ai_plan['budget_tl']:,.0f} ₺ Bütçe):</b> {html.escape(ai_plan['headline'])}
-                </div>
-                """
-            )
-            if ai_plan["picks"]:
-                ap_cols = st.columns(len(ai_plan["picks"]), gap="medium")
-                for idx_ap, pk in enumerate(ai_plan["picks"]):
-                    ps, pg, pfc = pk["snap"], pk["sig"], pk["fc"]
-                    p_dec = pfc["dec"]
-                    kat_tag = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if ps.is_katilim else ""
-                    with ap_cols[idx_ap]:
-                        render_html(
-                            f"""
-                            <div class="aq-shine-card" style="border-color:rgba(59,130,246,0.28);">
-                                <div class="aq-row-between">
-                                    <div><span class="aq-sym">{html.escape(ps.symbol)}</span>{kat_tag}</div>
-                                    <span class="{action_pill_class(pg.action)}">{html.escape(pg.action)} · {pg.composite_score:.0f}p</span>
-                                </div>
-                                <div class="aq-sub">{html.escape(ps.name)} · {html.escape(pk['risk_note'])}</div>
-                                <div class="aq-row-between" style="margin-top:8px; padding:6px 9px; background:#161E31; border-radius:8px; font-size:11.5px;">
-                                    <span style="color:#93C5FD; font-weight:600;">Pay %{pk['weight_pct']} ({pk['alloc_tl']:,.0f} ₺)</span>
-                                    <span class="aq-mono" style="color:#F8FAFC;">~{pk['qty']:,.2f} adet</span>
-                                </div>
-                                <div style="font-size:11.5px; color:#E2E8F0; line-height:1.45; margin-top:8px;"><b>Neden?</b> {html.escape(pk['why'])}</div>
-                                <div style="font-size:11px; color:#94A3B8; line-height:1.45; margin-top:5px;"><b>Plan:</b> {html.escape(pk['how'])}</div>
-                            </div>
-                            """
-                        )
-                        ab1, ab2 = st.columns(2, gap="small")
-                        in_b_now = ps.symbol in st.session_state.basket
-                        if ab1.button("✓ Portföyde" if in_b_now else "+ Portföye Ekle", key=f"v10_aiadd_{idx_ap}_{ps.symbol}", type="secondary" if in_b_now else "primary", use_container_width=True):
-                            if not in_b_now:
-                                h_cur = dict(st.session_state.get("portfolio_holdings", {}))
-                                h_cur[ps.symbol] = {"qty": float(pk["qty"]), "avg_cost": float(ps.last_price), "custom_sl": 0.0, "custom_tp": 0.0}
-                                st.session_state.portfolio_holdings = h_cur
-                                st.session_state.basket = list(st.session_state.basket) + [ps.symbol]
-                                save_persistent_state()
-                            st.rerun()
-                        if ab2.button("İncele →", key=f"v10_aidet_{idx_ap}_{ps.symbol}", use_container_width=True):
-                            open_detail(ps.symbol)
-                            st.rerun()
+            with st.form("v105_k_chat_form", clear_on_submit=True):
+                cf1, cf2 = st.columns([4.6, 1.0], gap="small")
+                k_in = cf1.text_input("AI Mesaj", placeholder="Ör. '35.000 TL bütçem var, düşük riskli katılım uyumlu ne almalıyım?'", label_visibility="collapsed")
+                k_send = cf2.form_submit_button("Sor ➤", type="primary", use_container_width=True)
 
-        mg_f = "Tümü" if chosen_mg == "Tümü" else chosen_mg
-        filter_cfg = {
-            "search_query": st.session_state.search_query, "market_group": mg_f,
-            "katilim_mode": st.session_state.katilim_mode, "sub_filter": "Tümü",
-            "bist_sectors": [], "tefas_categories": [], "use_fund_filter": False,
-            "use_rsi_filter": st.session_state.use_rsi_filter, "rsi_range": st.session_state.rsi_range,
-            "only_above_sma50": st.session_state.only_above_sma50, "only_macd_bull": False,
-            "signal_actions": st.session_state.signal_actions, "min_score": st.session_state.min_score,
-            "hide_spk_blocked": False,
-        }
+            if k_chat and st.button("Sohbeti Temizle", key="v105_k_chat_clr"):
+                st.session_state.ai_kesfet_chat = []
+                st.rerun()
 
-        matched = [(s, all_scored[s.symbol]) for s in snapshots.values() if passes_filters(s, all_scored[s.symbol], filter_cfg)]
-        pr = st.session_state.screener_preset
-        if pr in ("Güçlü AL", "Güçlü AL (75+)"):
-            matched = [(s, g) for s, g in matched if g.action == "GÜÇLÜ AL"]
-        elif pr == "Dip Dönüş (RSI<40)":
-            matched = [(s, g) for s, g in matched if not is_steady_carry_asset(s) and g.rsi_14 < 40.0]
-        elif pr == "Değer (F/K<12)":
-            matched = [(s, g) for s, g in matched if s.pe_ratio is not None and 0 < s.pe_ratio < 12.0]
-        elif pr == "Takip Listem":
-            wl_set = set(st.session_state.get("watchlist", []))
-            matched = [(s, g) for s, g in matched if s.symbol in wl_set]
-
-        raw_q_str = st.session_state.search_query.strip()
-        if raw_q_str:
-            matched.sort(key=lambda x: search_relevance_rank(x[0], raw_q_str, x[1].composite_score), reverse=True)
-        else:
-            matched.sort(key=lambda x: x[1].composite_score, reverse=True)
-
-        raw_q = raw_q_str.upper()
-        if raw_q and not matched:
-            can_try_live = (" " not in raw_q) and len(raw_q) <= 20
-            if can_try_live:
-                lk1, lk2 = st.columns([3.5, 1.5])
-                lk1.info(f"'{raw_q}' mevcut filtre/listede bulunamadı. Sembolü canlı piyasadan (BIST / TEFAS / ABD / Kripto) çekebilirsiniz.")
-                if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", use_container_width=True):
-                    fetched = fetch_on_demand_symbol(raw_q, existing_snapshots=snapshots)
-                    if fetched:
-                        st.session_state.custom_snapshots[fetched.symbol] = fetched
-                        open_detail(fetched.symbol)
-                        st.rerun()
-                    else:
-                        st.warning(f"'{raw_q}' sembolü için canlı piyasa verisi bulunamadı. Sembol kodunu kontrol edin (ör. THYAO, NVDA, BTC-USD).")
-            else:
-                st.info(f"'{raw_q_str}' aramasıyla eşleşen varlık bulunamadı. Daha kısa bir sembol veya şirket adı deneyin.")
-
-        if matched:
-            render_html("<div style='height:10px;'></div>")
-            page_size = 18
-            total_pages = max(1, math.ceil(len(matched) / page_size))
-            cur_pg = min(max(1, int(st.session_state.get("kesfet_page", 1))), total_pages)
-            slice_items = matched[(cur_pg - 1) * page_size : cur_pg * page_size]
-
-            # Clean Top 3 Spotlight Cards (Only when browsing >3 results so 1-3 search hits aren't duplicated!)
-            if len(slice_items) > 3 and not st.session_state.get("ai_kesfet_open", False):
-                sp_cols = st.columns(3, gap="medium")
-                for idx_sp, (sp_s, sp_g) in enumerate(slice_items[:3]):
-                    sfc = compute_price_forecast(sp_s, sp_g)
-                    kat_dot = "<span style='color:#34D399; font-size:10px; margin-left:6px;'>● Katılım</span>" if sp_s.is_katilim else ""
-                    with sp_cols[idx_sp]:
-                        render_html(
-                            f"""
-                            <div class="aq-shine-card">
-                                <div class="aq-row-between">
-                                    <div><span class="aq-sym">{html.escape(sp_s.symbol)}</span>{kat_dot}</div>
-                                    <span class="{action_pill_class(sp_g.action)}">{html.escape(sp_g.action)} · {sp_g.composite_score:.0f}p</span>
-                                </div>
-                                <div class="aq-sub" style="margin:4px 0 9px 0;">{html.escape(sp_s.name)}</div>
-                                <div class="aq-row-between">
-                                    <span class="aq-mono" style="font-size:15.5px; font-weight:700; color:#F8FAFC;">{sp_s.last_price:,.{sfc['dec']}f} {sp_s.currency}</span>
-                                    <span class="{'aq-pos' if sp_s.change_pct >= 0 else 'aq-neg'}" style="font-size:12px;">{sp_s.change_pct:+.2f}%</span>
-                                </div>
-                                <div style="font-size:11.5px; color:#94A3B8; margin-top:7px;">30G Tahmin: <b>{sfc['target_30d']:,.{sfc['dec']}f} {sp_s.currency}</b> ({fmt_pct(sfc['chg_30d_pct'], 1)})</div>
-                            </div>
-                            """
-                        )
-                        if st.button(f"{sp_s.symbol} İncele →", key=f"v9_ksp_{idx_sp}_{sp_s.symbol}", use_container_width=True):
-                            open_detail(sp_s.symbol)
-                            st.rerun()
-
-                render_html("<div style='height:12px;'></div>")
-
-            # Direct-Click Interactive Discovery Table with Beginner Hover Tooltips & Basis Preview
-            render_html(
-                """
-                <div class="aq-table-scroll">
-                <div class="aq-table-head aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
-                    <div>Varlık</div>
-                    <div>Fiyat / Günlük</div>
-                    <div title="İstatistiksel modelin 30 iş günü sonrası için hesapladığı beklenen fiyat ve yüzde değişim.">30G Tahmin ⓘ</div>
-                    <div title="0-100 arası 4 faktörlü (Teknik, Temel, İvme, Makro) AlpQuant kalite ve zamanlama puanı.">Skor ⓘ</div>
-                    <div title="SL (Stop-Loss): Zararı sınırlamak için önerilen koruma fiyatı. TP (Take-Profit): Kâr alma hedef fiyatı.">Stop / Hedef ⓘ</div>
-                    <div title="Skor ve trend uyumuna göre üretilen özet karar sinyali (68+ Güçlü Al, 58-67 Al, 44-57 Tut, <44 Sat).">Sinyal ⓘ</div>
-                    <div style="text-align:right;">Detay</div>
-                </div>
-                </div>
-                """
-            )
-            for i_row, (s, g) in enumerate(slice_items):
-                fc = compute_price_forecast(s, g)
-                dec = fc["dec"]
-                kat_b = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if s.is_katilim else ""
-                sc_bar = min(100, max(5, int(g.composite_score)))
-                sc_col = "#10B981" if g.composite_score >= 70 else ("#3B82F6" if g.composite_score >= 55 else "#64748B")
-                basis_px_sub = (
-                    f" · ≈ {BasisConverter.format_native_compact(s.last_price, s.currency, display_basis, usdtry_rate, gold_tl_rate)}"
-                    if display_basis != s.currency
-                    else ""
+            user_kq = pending_kq or (k_in.strip() if k_send and k_in.strip() else None)
+            if user_kq:
+                k_chat.append({"role": "user", "content": user_kq})
+                parsed_b = PortfolioScenarioEngine.parse_money_tl(user_kq, 50_000.0)
+                plan_k = AlpQuantAICopilot.build_discovery_recommendations(
+                    goal_key="BUYUME", custom_prompt=user_kq, budget_tl=parsed_b,
+                    only_katilim=False, market_filter="Tüm Piyasalar",
+                    snapshots=snapshots, all_scored=all_scored, profile=profile,
+                    macro_regime=macro_regime, usdtry=usdtry_rate, gemini_key="",
                 )
-                r_info, r_btn = st.columns([6.7, 0.9], gap="small")
-                with r_info:
-                    render_html(
-                        f"""
-                        <div class="aq-table-scroll">
-                        <div class="aq-table-row aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr; gap:8px; align-items:center; padding:10px 14px; background:#111622; border-bottom:1px solid rgba(148,163,184,0.10); border-left:1px solid rgba(148,163,184,0.12); border-right:1px solid rgba(148,163,184,0.12);">
-                            <div>
-                                <div style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{html.escape(s.symbol)}{kat_b}</div>
-                                <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(s.name[:36])} · {html.escape(s.category)}</div>
-                            </div>
-                            <div style="font-family:JetBrains Mono,monospace;">
-                                <div style="font-size:13px; font-weight:600; color:#F8FAFC;">{s.last_price:,.{dec}f} {s.currency}</div>
-                                <div style="font-size:10.5px; color:{'#10B981' if s.change_pct >= 0 else '#EF4444'};">{fmt_pct(s.change_pct, 2)}<span style="color:#64748B;">{basis_px_sub}</span></div>
-                            </div>
-                            <div style="font-family:JetBrains Mono,monospace;">
-                                <div style="font-size:12.5px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};">{fc['target_30d']:,.{dec}f}</div>
-                                <div style="font-size:10.5px; color:#64748B;">30G {fmt_pct(fc['chg_30d_pct'], 1)}</div>
-                            </div>
-                            <div>
-                                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:600; color:#E2E8F0;">{g.composite_score:.0f}</div>
-                                {build_factor_mini_bar_html(g, width_px=64)}
-                            </div>
-                            <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
-                                <div style="color:#FCA5A5;">SL {g.stop_loss:,.{dec}f}</div>
-                                <div style="color:#6EE7B7;">TP {g.take_profit:,.{dec}f}</div>
-                            </div>
-                            <div><span class="{action_pill_class(g.action)}">{html.escape(g.action)}</span></div>
-                        </div>
-                        </div>
-                        """
+                mentioned_k = PortfolioScenarioEngine.extract_symbols(user_kq, snapshots, [])
+                m_ctx = "\n".join(
+                    f"- {ms}: Fiyat {snapshots[ms].last_price:,.2f} {snapshots[ms].currency}, Skor {all_scored[ms].composite_score:.0f}/100 ({all_scored[ms].action}), "
+                    f"RSI {all_scored[ms].rsi_14:.1f}, F/K {snapshots[ms].pe_ratio}, ROE {snapshots[ms].roe_pct}, 30G Tahmin {fmt_pct(compute_price_forecast(snapshots[ms], all_scored[ms])['chg_30d_pct'], 1)}"
+                    for ms in mentioned_k[:5] if ms in snapshots
+                )
+                picks_ctx = "\n".join(
+                    f"- {pk['snap'].symbol} ({pk['snap'].name}): %{pk['weight_pct']} ({pk['alloc_tl']:,.0f} ₺, ~{pk['qty']:,.2f} adet), "
+                    f"Skor {pk['sig'].composite_score:.0f}p ({pk['sig'].action}), Fiyat {pk['snap'].last_price:,.2f} {pk['snap'].currency}"
+                    for pk in plan_k["picks"]
+                )
+                sys_k = (
+                    "Sen AlpQuantPro'nun uzman Türk yatırım danışmanısın. Kullanıcıya sade, akıcı, jargonsuz ama gerçek verilere dayalı Türkçe yanıt ver. "
+                    "ASLA sabit kalıp metin tekrarlama; doğrudan sorulan bütçeye, sorulan sembollere ve piyasa rejimine göre somut analiz sun. "
+                    "Kısa madde işaretleri kullan ve gerekiyorsa risk/stop-loss hatırlatması ekle. SPK yatırım tavsiyesi değildir uyarısını her yanıtta tekrarlama.\n\n"
+                    f"MAKRO REJİM: BIST Genişliği %{macro_regime['bist_breadth_pct']:.0f} ({macro_regime['bist_regime']}), Küresel {macro_regime['global_regime']}, Kur {macro_regime['fx_regime']}, Altın {macro_regime['gold_regime']}.\n"
+                    f"USD/TRY: {usdtry_rate:,.2f} ₺ | Gram Altın: {gold_tl_rate:,.0f} ₺\n"
+                    f"SORUDA GEÇEN VARLIKLAR:\n{m_ctx or 'Belirli sembol geçmedi'}\n"
+                    f"HESAPLANAN BÜTÇE PLANI ({parsed_b:,.0f} ₺):\n{picks_ctx}"
+                )
+                with st.spinner("AlpQuant AI analiz ediyor..."):
+                    llm_out, prov_lbl = call_llm_analyst(
+                        sys_k, k_chat,
+                        gemini_key=st.session_state.gemini_api_key,
+                        groq_key=st.session_state.get("groq_api_key", ""),
                     )
-                with r_btn:
-                    render_html("<div style='height:8px;'></div>")
-                    if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", use_container_width=True):
-                        open_detail(s.symbol)
-                        st.rerun()
-
-            render_html("<div style='height:10px;'></div>")
-            pg1, pg2, pg3, pg4, pg5 = st.columns([2.6, 0.95, 1.05, 0.72, 0.72], gap="small")
-            pg1.caption(f"Toplam {len(matched):,} varlık — Doğrudan herhangi bir satırdaki 'İncele →' butonuna tıklayın.")
-            pg2.caption(f"Sayfa {cur_pg} / {total_pages}")
-            k_csv_df = pd.DataFrame([
-                {
-                    "Sembol": s_c.symbol,
-                    "Varlık": s_c.name,
-                    "Piyasa": s_c.market_group,
-                    "Katılım": "Evet" if s_c.is_katilim else "Hayır",
-                    "Fiyat": s_c.last_price,
-                    "Para Birimi": s_c.currency,
-                    "Günlük (%)": s_c.change_pct,
-                    "Skor": g_c.composite_score,
-                    "Teknik": g_c.tech_score,
-                    "Temel": g_c.fund_score,
-                    "İvme": g_c.momentum_score,
-                    "Makro": g_c.macro_score,
-                    "Sinyal": g_c.action,
-                    "Stop-Loss": g_c.stop_loss,
-                    "Hedef TP": g_c.take_profit,
-                }
-                for s_c, g_c in matched
-            ])
-            pg3.download_button(
-                f"📥 CSV ({len(matched)})",
-                data=k_csv_df.to_csv(index=False).encode("utf-8-sig"),
-                file_name=f"alpquant_kesfet_{datetime.now().strftime('%Y%m%d')}.csv",
-                mime="text/csv",
-                use_container_width=True,
-                key="v104_kesfet_csv",
-            )
-            if pg4.button("← Önceki", disabled=(cur_pg <= 1), use_container_width=True):
-                st.session_state["kesfet_page"] = cur_pg - 1
+                if not llm_out:
+                    prov_lbl = "Kantitatif AI Motoru"
+                    if len(mentioned_k) >= 2:
+                        llm_out = f"**Karşılaştırma Özeti:**\n{m_ctx}\n\nSkor ve risk-ödül dengesine göre daha güçlü puanı alan varlık öne çıkıyor; kademeli giriş ve stop disiplini önerilir."
+                    else:
+                        llm_out = (
+                            f"**{parsed_b:,.0f} ₺ Bütçe Planı:** {plan_k['headline']}\n\n"
+                            + "\n".join(f"- **{pk['snap'].symbol}** ({pk['alloc_tl']:,.0f} ₺ · ~{pk['qty']:,.2f} adet): {pk['why']}" for pk in plan_k["picks"])
+                        )
+                k_picks_ser = (
+                    [{"symbol": pk["snap"].symbol, "weight_pct": pk["weight_pct"], "alloc_tl": pk["alloc_tl"], "qty": pk["qty"]} for pk in plan_k["picks"]]
+                    if not (len(mentioned_k) >= 2 and "sepet" not in user_kq.lower() and "kur" not in user_kq.lower())
+                    else []
+                )
+                k_chat.append({"role": "assistant", "content": llm_out, "provider": prov_lbl, "picks": k_picks_ser})
+                st.session_state.ai_kesfet_chat = k_chat[-16:]
                 st.rerun()
-            if pg5.button("Sonraki →", disabled=(cur_pg >= total_pages), use_container_width=True):
-                st.session_state["kesfet_page"] = cur_pg + 1
-                st.rerun()
-        elif not raw_q:
-            st.info("Seçili filtrelere uygun varlık bulunamadı.")
 
     # =========================================================================
     # WORKSPACE 3: PORTFÖYÜM (A-GRADE MANAGEMENT + FORECAST + SUGGESTIONS + PRO REPORT)
@@ -9369,10 +10116,37 @@ def main() -> None:
         xray = analyze_portfolio_xray(pos_list, snapshots, total_val_tl)
         exec_c = build_portfolio_executive_commentary(pos_list, xray, tot_pnl_pct, kat_weight, tot_pnl_tl=tot_pnl_tl, tot_day_tl=tot_day_tl, tot_day_pct=tot_day_pct, health_score=health_score)
 
-        pt_pos, pt_xray, pt_bt, pt_rep = st.tabs(["Pozisyonlar & Tavsiyeler", "Portföy Röntgeni & Simülatör", "Geçmiş Performans", "Rapor Merkezi (PDF / E-Posta)"])
+        ai_sugs = suggest_complementary_assets(pos_list, snapshots, all_scored, profile)
+        pt_pos, pt_ai, pt_xray, pt_bt = st.tabs([
+            "Pozisyonlarım",
+            "✨ AI Portföy Uzmanı",
+            "Portföy Röntgeni & Simülatör",
+            "Geçmiş Performans",
+        ])
 
         with pt_pos:
-            # Direct-Click Interactive Portfolio Table (Basis-Aware + Responsive Horizontal Scroll!)
+            pf_csv_df = pd.DataFrame([
+                {
+                    "Sembol": p["symbol"], "Varlık Adı": p["name"], "Piyasa": p["market_group"],
+                    "Para Birimi": p["currency"], "Adet": p["qty"], "Ort. Maliyet": p["avg_cost"],
+                    "Güncel Fiyat": p["last_price"], "Toplam Değer (TL)": round(p["val_tl"], 2),
+                    "K/Z (TL)": round(p["pnl_tl"], 2), "K/Z (%)": round(p["pnl_pct"], 2),
+                    "Ağırlık (%)": round(p["weight_pct"], 2), "Skor": p["score"],
+                    "30G Tahmin": p["fc"]["target_30d"], "Stop-Loss": p["eff_sl"],
+                    "Hedef (TP)": p["eff_tp"], "Masa Kararı": p["action_tag"],
+                }
+                for p in pos_list
+            ])
+            th_l, th_r = st.columns([4.4, 1.2], gap="small")
+            th_l.caption(f"{len(pos_list)} aktif pozisyon · Toplam değer: **{BasisConverter.format_tl_amount(total_val_tl, display_basis, usdtry_rate, gold_tl_rate)}**")
+            th_r.download_button(
+                "📥 CSV İndir",
+                data=pf_csv_df.to_csv(index=False).encode("utf-8-sig"),
+                file_name=f"alpquant_portfoy_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                use_container_width=True,
+                key="v105_pf_csv_dl",
+            )
             render_html(
                 """
                 <div class="aq-table-scroll">
@@ -9431,87 +10205,9 @@ def main() -> None:
 
             render_html("<div style='height:14px;'></div>")
 
-            # AI Portfolio Doctor + Executive Strategist Commentary + Per-Asset Unique Coaching
-            ai_sugs = suggest_complementary_assets(pos_list, snapshots, all_scored, profile)
+            # Clean Executive Status + Donut Chart (Inline cramped AI box moved to dedicated ✨ AI Portföy Uzmanı tab!)
             c_coach, c_donut = st.columns([1.6, 1.0], gap="large")
             with c_coach:
-                render_html(
-                    """
-                    <div style="background:linear-gradient(90deg, rgba(37,99,235,0.15) 0%, #131A2B 100%); border:1px solid rgba(59,130,246,0.35); border-radius:12px; padding:12px 15px; margin-bottom:10px;">
-                        <div class="aq-row-between">
-                            <span style="font-size:14.5px; font-weight:700; color:#F8FAFC;">✨ AI Portföy Doktoru & Karar Asistanı</span>
-                            <span class="aq-pill aq-pill-blue">Sade Türkçe Rehber</span>
-                        </div>
-                        <div style="font-size:12px; color:#94A3B8; margin-top:3px;">Portföyünle ilgili merak ettiğin kritik karar başlığını seç veya sorunu yaz:</div>
-                    </div>
-                    """
-                )
-                cur_ptopic = st.session_state.get("ai_pf_topic", "TEK_HAMLE")
-                qa_defs = [
-                    ("TEK_HAMLE", "⚖️ Tek Hamlede Güçlendir"),
-                    ("KORUMA", "🛡️ Kur & Enflasyon Korumam"),
-                    ("NAKIT", "💰 Yeni Nakit Dağıtımı"),
-                    ("RISK", "⚠️ En Riskli Halkam"),
-                ]
-                qc1, qc2, qc3, qc4 = st.columns(4, gap="small")
-                for i_q, (qk, ql) in enumerate(qa_defs):
-                    if [qc1, qc2, qc3, qc4][i_q].button(ql, key=f"v10_pfqa_{qk}", type="primary" if cur_ptopic == qk else "secondary", use_container_width=True):
-                        st.session_state["ai_pf_topic"] = qk
-                        st.session_state["ai_pf_custom_q"] = ""
-                        st.rerun()
-
-                extra_cash_val = 25_000.0
-                if cur_ptopic == "NAKIT":
-                    extra_cash_val = st.number_input("Dağıtılacak Yeni Nakit (TL)", 1_000.0, 50_000_000.0, 25_000.0, step=5_000.0, key="v10_pf_extra_cash")
-
-                pf_cq = st.text_input(
-                    "Portföy Sorusu",
-                    value=st.session_state.get("ai_pf_custom_q", ""),
-                    placeholder="Veya portföyün hakkında sorunu yaz (ör. 'Dolar yükselirse portföyüm ne olur?', 'Hangisini azaltmalıyım?')...",
-                    label_visibility="collapsed",
-                    key="v10_pf_cq_input",
-                )
-                if pf_cq.strip() and pf_cq != st.session_state.get("ai_pf_custom_q", ""):
-                    st.session_state["ai_pf_custom_q"] = pf_cq
-
-                eff_t_call = "OZEL" if pf_cq.strip() else cur_ptopic
-                ai_ans = AlpQuantAICopilot.answer_portfolio_question(
-                    topic_key=eff_t_call,
-                    custom_q=pf_cq,
-                    extra_cash_tl=float(extra_cash_val),
-                    pos_list=pos_list,
-                    xray=xray,
-                    sugs=ai_sugs,
-                    total_val_tl=total_val_tl,
-                    usdtry=usdtry_rate,
-                    gemini_key=st.session_state.gemini_api_key,
-                )
-                ans_html = re.sub(r"\*\*(.+?)\*\*", r"<b style='color:#F8FAFC;'>\1</b>", html.escape(ai_ans["answer"]))
-                render_html(
-                    f"""
-                    <div class="aq-card" style="background:#151E32; border-color:rgba(96,165,250,0.35); padding:13px 16px; margin-top:6px; margin-bottom:12px;">
-                        <div style="font-size:13px; color:#E2E8F0; line-height:1.6;">{ans_html}</div>
-                    </div>
-                    """
-                )
-                rec_s = ai_ans.get("recommended_symbol")
-                if rec_s and rec_s in snapshots and rec_s not in st.session_state.basket:
-                    rec_snap = snapshots[rec_s]
-                    r_fx = usdtry_rate if rec_snap.currency == "USD" else 1.0
-                    r_alloc = extra_cash_val * 0.55 if cur_ptopic == "NAKIT" else max(5_000.0, total_val_tl * 0.15)
-                    r_raw_q = r_alloc / max(rec_snap.last_price * r_fx, 1e-6)
-                    r_qty = float(max(1, int(round(r_raw_q)))) if rec_snap.asset_class == "BIST_STOCK" else round(max(0.01, r_raw_q), 4 if r_raw_q < 1 else 2)
-                    rb1, rb2 = st.columns([2.2, 1.2], gap="small")
-                    if rb1.button(f"+ Önerilen {rec_s} Varlığını Portföye Ekle (~{r_qty:,.2f} adet)", key=f"v10_pf_rec_add_{rec_s}", type="primary", use_container_width=True):
-                        holdings[rec_s] = {"qty": float(r_qty), "avg_cost": float(rec_snap.last_price), "custom_sl": 0.0, "custom_tp": 0.0}
-                        st.session_state.portfolio_holdings = holdings
-                        st.session_state.basket = list(st.session_state.basket) + [rec_s]
-                        save_persistent_state()
-                        st.rerun()
-                    if rb2.button(f"{rec_s} Detayını İncele →", key=f"v10_pf_rec_det_{rec_s}", use_container_width=True):
-                        open_detail(rec_s)
-                        st.rerun()
-
                 prio_html = "".join(f"<div style='margin-top:5px;'>• {html.escape(pr_t)}</div>" for pr_t in exec_c["priorities"])
                 render_html(
                     f"""
@@ -9533,39 +10229,38 @@ def main() -> None:
                     </div>
                     """
                 )
-                render_html("<div class='aq-h2'>Varlık Bazlı Masa & Psikoloji Koçluğu</div>")
-                for p in sorted(pos_list, key=lambda x: x["priority"]):
-                    fc = p["fc"]
-                    dec = fc["dec"]
-                    p_col = "#10B981" if p["pnl_pct"] >= 0 else "#EF4444"
-                    render_html(
-                        f"""
-                        <div class="aq-news-item">
-                            <div class="aq-row-between">
-                                <div>
-                                    <span class="aq-sym">{html.escape(p['symbol'])}</span>
-                                    <span class="{p['badge_cls']}" style="margin-left:6px;">{html.escape(p['action_tag'])}</span>
+                with st.expander("🧠 Varlık Bazlı Masa & Psikoloji Koçluğu", expanded=False):
+                    for p in sorted(pos_list, key=lambda x: x["priority"]):
+                        fc = p["fc"]
+                        p_col = "#10B981" if p["pnl_pct"] >= 0 else "#EF4444"
+                        render_html(
+                            f"""
+                            <div class="aq-news-item">
+                                <div class="aq-row-between">
+                                    <div>
+                                        <span class="aq-sym">{html.escape(p['symbol'])}</span>
+                                        <span class="{p['badge_cls']}" style="margin-left:6px;">{html.escape(p['action_tag'])}</span>
+                                    </div>
+                                    <span class="aq-mono" style="font-size:12.5px; color:{p_col}; font-weight:600;">{fmt_pct(p['pnl_pct'], 2)} ({p['pnl_tl']:+,.0f} ₺)</span>
                                 </div>
-                                <span class="aq-mono" style="font-size:12.5px; color:{p_col}; font-weight:600;">{p['pnl_pct']:+.2f}% ({p['pnl_tl']:+,.0f} ₺)</span>
+                                <div style="font-size:12.5px; color:#E2E8F0; line-height:1.55; margin-top:8px;"><b>Masa Planı:</b> {html.escape(p['advice'])}</div>
+                                <div style="font-size:12px; color:#94A3B8; margin-top:5px;"><b>Fiyat Tahmini:</b> {html.escape(fc['horizon_note'])}</div>
+                                <div style="font-size:11.5px; color:#93C5FD; margin-top:4px;"><b>Teknik & Risk/Ödül:</b> {html.escape(p['rationale'])} · {html.escape(p['rr_text'])}</div>
+                                <div style="font-size:12px; color:#CBD5E1; background:#161D2E; border-left:2px solid #8B5CF6; padding:7px 10px; border-radius:6px; margin-top:8px; line-height:1.45;">
+                                    <b style="color:#C4B5FD;">Psikolojik Değerlendirme:</b> {html.escape(p['psych_note'])}
+                                </div>
                             </div>
-                            <div style="font-size:12.5px; color:#E2E8F0; line-height:1.55; margin-top:8px;"><b>Masa Planı:</b> {html.escape(p['advice'])}</div>
-                            <div style="font-size:12px; color:#94A3B8; margin-top:5px;"><b>Fiyat Tahmini:</b> {html.escape(fc['horizon_note'])}</div>
-                            <div style="font-size:11.5px; color:#93C5FD; margin-top:4px;"><b>Teknik & Risk/Ödül:</b> {html.escape(p['rationale'])} · {html.escape(p['rr_text'])}</div>
-                            <div style="font-size:12px; color:#CBD5E1; background:#161D2E; border-left:2px solid #8B5CF6; padding:7px 10px; border-radius:6px; margin-top:8px; line-height:1.45;">
-                                <b style="color:#C4B5FD;">Psikolojik Değerlendirme:</b> {html.escape(p['psych_note'])}
-                            </div>
-                        </div>
-                        """
-                    )
+                            """
+                        )
 
             with c_donut:
                 render_html("<div class='aq-h2'>Portföy Dağılımı</div>")
                 safe_plotly_chart(build_portfolio_donut(pos_list, height=250), key="v9_donut")
                 if st.session_state.get("auth_user"):
                     u = st.session_state["auth_user"]
-                    sync_lbl = st.session_state.get("last_sync_status") or ("Supabase Bulut Aktif" if CloudAuthStore.is_cloud_enabled() else "Yerel Hesap Aktif")
+                    sync_lbl = st.session_state.get("last_sync_status") or ("Bulut Senkron Aktif" if CloudAuthStore.is_cloud_enabled() else "Yerel Hesap Aktif")
                     render_html(
-                        f"<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#F8FAFC;'>{html.escape(u['name'])}</span><span class='aq-pill aq-pill-buy'>{sync_lbl}</span></div>"
+                        f"<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#F8FAFC;'>{html.escape(u['name'])}</span><span class='aq-pill aq-pill-buy'>{html.escape(sync_lbl)}</span></div>"
                         f"<div style='font-size:12px; color:#94A3B8; margin-top:6px;'>Portföyünüz <b>{html.escape(u['email'])}</b> hesabına otomatik kaydedilir.</div></div>"
                     )
                 else:
@@ -9573,6 +10268,134 @@ def main() -> None:
                         "<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#F8FAFC;'>Misafir Oturumu</span><span class='aq-pill aq-pill-blue'>Ücretsiz Kayıt</span></div>"
                         "<div style='font-size:12px; color:#94A3B8; margin-top:6px;'>Portföyünüzü kalıcı bulut hafızasında saklamak için sağ üstten ücretsiz hesap açabilirsiniz.</div></div>"
                     )
+
+        with pt_ai:
+            has_live_llm_p = bool(st.session_state.gemini_api_key or st.session_state.get("groq_api_key") or CloudAuthStore._read_secret(("GEMINI_API_KEY", "GROQ_API_KEY")))
+            llm_pill_p = "<span class='aq-pill aq-pill-buy'>🟢 Canlı Gemini / AI Aktif</span>" if has_live_llm_p else "<span class='aq-pill aq-pill-blue'>⚙️ Kantitatif Senaryo Motoru</span>"
+            render_html(
+                f"""
+                <div style="background:linear-gradient(90deg, rgba(37,99,235,0.14) 0%, #111622 100%); border:1px solid rgba(59,130,246,0.34); border-radius:14px; padding:14px 18px; margin-bottom:12px;">
+                    <div class="aq-row-between" style="flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <div style="font-size:16px; font-weight:700; color:#F8FAFC;">✨ AI Portföy Uzmanı & Senaryo Simülatörü</div>
+                            <div style="font-size:12.5px; color:#94A3B8; margin-top:2px;">"Faiz düşerse ne olur?", "X'in yarısını satıp Altın alsam?" veya portföyün hakkında dilediğin her soruyu sor.</div>
+                        </div>
+                        {llm_pill_p}
+                    </div>
+                </div>
+                """
+            )
+            pq_chips = [
+                "Faiz düşerse portföyüme ne olur?",
+                "En büyük pozisyonumun yarısını Altına geçirsem nasıl olur?",
+                "Dolar +%15 artarsa portföyüm kaç TL etkilenir?",
+                "Portföyümdeki en zayıf halka hangisi, neyle değiştirmeliyim?",
+            ]
+            pqc_cols = st.columns(2, gap="small")
+            pending_pq = None
+            for i_pc, pc_txt in enumerate(pq_chips):
+                if pqc_cols[i_pc % 2].button(pc_txt, key=f"v105_pchip_{i_pc}", use_container_width=True):
+                    pending_pq = pc_txt
+
+            pf_chat: List[Dict[str, Any]] = list(st.session_state.get("ai_pf_chat", []))
+            for msg_i, m in enumerate(pf_chat):
+                render_ai_chat_bubble(m["role"], m["content"], provider=m.get("provider", ""))
+                if m.get("sim"):
+                    render_scenario_sim_card(m["sim"], display_basis, usdtry_rate, gold_tl_rate)
+                rec_sym_m = m.get("recommended_symbol")
+                if rec_sym_m and rec_sym_m in snapshots and rec_sym_m not in st.session_state.basket:
+                    r_sp = snapshots[rec_sym_m]
+                    r_fx = usdtry_rate if r_sp.currency == "USD" else 1.0
+                    r_qty = float(m.get("recommended_qty") or max(1.0, round((total_val_tl * 0.15) / max(r_sp.last_price * r_fx, 1e-6), 2)))
+                    rb1, rb2, _ = st.columns([1.8, 1.2, 2.0], gap="small")
+                    if rb1.button(f"+ {rec_sym_m} Portföye Ekle (~{r_qty:,.2f})", key=f"v105_padd_{msg_i}_{rec_sym_m}", type="primary", use_container_width=True):
+                        holdings[rec_sym_m] = {"qty": float(r_qty), "avg_cost": float(r_sp.last_price), "custom_sl": 0.0, "custom_tp": 0.0}
+                        st.session_state.portfolio_holdings = holdings
+                        st.session_state.basket = list(st.session_state.basket) + [rec_sym_m]
+                        save_persistent_state()
+                        st.rerun()
+                    if rb2.button(f"{rec_sym_m} İncele →", key=f"v105_pdet_{msg_i}_{rec_sym_m}", use_container_width=True):
+                        open_detail(rec_sym_m)
+                        st.rerun()
+
+            with st.form("v105_pf_chat_form", clear_on_submit=True):
+                pf_f1, pf_f2 = st.columns([4.6, 1.0], gap="small")
+                pf_in = pf_f1.text_input(
+                    "Portföy AI Sorusu",
+                    placeholder="Ör. 'Faiz artarsa ne yapayım?', 'THYAO satıp TPZ alsam nasıl olur?', '25 bin TL daha eklesem?'",
+                    label_visibility="collapsed",
+                )
+                pf_send = pf_f2.form_submit_button("Sor ➤", type="primary", use_container_width=True)
+
+            if pf_chat and st.button("Sohbeti Temizle", key="v105_pf_chat_clr"):
+                st.session_state.ai_pf_chat = []
+                st.rerun()
+
+            user_pq = pending_pq or (pf_in.strip() if pf_send and pf_in.strip() else None)
+            if user_pq:
+                pf_chat.append({"role": "user", "content": user_pq})
+                sim_res = PortfolioScenarioEngine.analyze_portfolio_query(
+                    query=user_pq, pos_list=pos_list, xray=xray, sugs=ai_sugs,
+                    snapshots=snapshots, all_scored=all_scored,
+                    macro_regime=macro_regime, usdtry=usdtry_rate,
+                )
+                hold_txt_full = "\n".join(
+                    f"- {p['symbol']} ({p['name'][:26]}): %{p['weight_pct']:.1f} | {p['qty']:,.2f} adet @ {p['avg_cost']:,.2f} {p['currency']} | "
+                    f"Güncel {p['last_price']:,.2f} | Değer {p['val_tl']:,.0f} ₺ | K/Z {fmt_pct(p['pnl_pct'], 1)} | Skor {p['score']:.0f}p ({p['sig'].action})"
+                    for p in pos_list[:15]
+                )
+                sys_p = (
+                    "Sen AlpQuantPro'nun kıdemli Türk Portföy Stratejistisin. Kullanıcının portföyü üzerinde çalışan gerçek bir matematiksel simülatörün "
+                    "çıktılarını ve canlı pozisyon verilerini aşağıda görüyorsun.\n"
+                    "KURALLAR:\n"
+                    "1. Asla genel veya sabit şablon metin yazma; doğrudan kullanıcının kendi varlık adlarını, ağırlıklarını ve hesaplanan TL / % etkilerini kullan.\n"
+                    "2. 'Faiz düşerse', 'dolar artarsa', 'şunu satıp şunu alsam' gibi sorularda hem sayısal etkiyi hem de somut stratejik aksiyon önerisini net madde işaretleriyle ver.\n"
+                    "3. Sade, güven veren ve akıcı Türkçe kullan; gereksiz teknik jargon ve uzun yasal uyarı cümleleri ekleme.\n\n"
+                    f"PORTFÖY ({BasisConverter.format_tl_amount(total_val_tl, display_basis, usdtry_rate, gold_tl_rate)}, Sağlık Skoru {health_score:.1f}/100):\n{hold_txt_full}\n\n"
+                    f"HESAPLANAN SİMÜLASYON & SENARYO SONUCU:\n{sim_res['quant_context']}"
+                )
+                with st.spinner("Portföy simülasyonu ve AI analizi hazırlanıyor..."):
+                    llm_p, prov_p = call_llm_analyst(
+                        sys_p, pf_chat,
+                        gemini_key=st.session_state.gemini_api_key,
+                        groq_key=st.session_state.get("groq_api_key", ""),
+                    )
+                if not llm_p:
+                    prov_p = "Kantitatif Senaryo Motoru"
+                    if sim_res.get("kind") == "MACRO":
+                        top_pos = sim_res["rows"][0] if sim_res.get("rows") else None
+                        bot_pos = sim_res["rows"][-1] if sim_res.get("rows") else None
+                        llm_p = (
+                            f"**{sim_res['title']}** analizine göre portföyünün tahmini toplam etkisi "
+                            f"**{sim_res['total_impact_tl']:+,.0f} ₺ ({fmt_pct(sim_res['total_impact_pct'], 2)})** "
+                            f"(senaryo sonrası ~{sim_res['after_val_tl']:,.0f} ₺).\n\n"
+                            + (f"- En güçlü etkilenen: **{top_pos['symbol']}** ({top_pos['impact_tl']:+,.0f} ₺) — {top_pos['why']}\n" if top_pos else "")
+                            + (f"- En zayıf/baskılı kalan: **{bot_pos['symbol']}** ({bot_pos['impact_tl']:+,.0f} ₺) — {bot_pos['why']}\n" if bot_pos and bot_pos != top_pos else "")
+                            + "\nAşağıdaki kırılım kartından her pozisyonun tek tek TL etkisini görebilirsin."
+                        )
+                    elif sim_res.get("kind") == "WHAT_IF":
+                        llm_p = (
+                            f"**{sim_res['title']}** uygulandığında:\n"
+                            f"- Çeşitlendirme puanın **{sim_res['old_div']:.1f} → {sim_res['new_div']:.1f}/10** seviyesine gelir.\n"
+                            f"- Kur/Altın kalkanı oranın **%{sim_res['old_fx_w']:.0f} → %{sim_res['new_fx_w']:.0f}** olur.\n"
+                            f"- Günlük kötü gün riski (VaR %95) **%{sim_res['old_var_pct']:.2f} → %{sim_res['new_var_pct']:.2f}** olarak değişir.\n"
+                            + (f"- {sim_res['avg_cost_note']}" if sim_res.get("avg_cost_note") else "")
+                        )
+                    else:
+                        diag = AlpQuantAICopilot.answer_portfolio_question(
+                            "TEK_HAMLE", user_pq, 25_000.0, pos_list, xray, ai_sugs, total_val_tl, usdtry_rate, gemini_key=""
+                        )
+                        llm_p = diag["answer"]
+                pf_chat.append({
+                    "role": "assistant",
+                    "content": llm_p,
+                    "provider": prov_p,
+                    "sim": sim_res if sim_res.get("kind") in ("MACRO", "WHAT_IF") else None,
+                    "recommended_symbol": sim_res.get("recommended_symbol"),
+                    "recommended_qty": sim_res.get("recommended_qty"),
+                })
+                st.session_state.ai_pf_chat = pf_chat[-16:]
+                st.rerun()
 
         with pt_xray:
             # ROW 1: Çeşitlendirme Röntgeni + Kriz & Stres Testi
@@ -9742,15 +10565,11 @@ def main() -> None:
                     sp = p["snap"]
                     df_conv = BasisConverter.convert_ohlcv_df(sp.df, sp.currency, display_basis, snapshots)
                     basket_snaps.append(
-                        AssetSnapshot(
-                            symbol=sp.symbol, name=sp.name, asset_class=sp.asset_class,
-                            market_group=sp.market_group, category=sp.category, sector=sp.sector,
-                            is_katilim=sp.is_katilim, indices=sp.indices, currency=basis_unit_pf,
-                            risk_level=sp.risk_level, data_source=sp.data_source, yahoo_symbol=sp.yahoo_symbol,
-                            last_price=float(df_conv["Close"].iloc[-1]) if not df_conv.empty else sp.last_price,
-                            change_pct=sp.change_pct, volume_ratio=sp.volume_ratio,
-                            pe_ratio=sp.pe_ratio, pb_ratio=sp.pb_ratio, roe_pct=sp.roe_pct, ter_pct=sp.ter_pct,
-                            df=df_conv, indicators=sp.indicators,
+                        replace(
+                            sp,
+                            currency=basis_unit_pf,
+                            last_price=float(df_conv["Close"].iloc[-1]) if (df_conv is not None and not df_conv.empty) else sp.last_price,
+                            df=df_conv,
                         )
                     )
                 basket_weights = [p["val_tl"] / max(total_val_tl, 1e-9) for p in pos_list]
@@ -9820,100 +10639,11 @@ def main() -> None:
 
             _render_port_bt_frag()
 
-        with pt_rep:
-            # Redesigned Functional Executive Report Center (PDF + HTML + CSV + Email)
-            render_html(
-                f"""
-                <div class="aq-card" style="border-color:rgba(59,130,246,0.28);">
-                    <div class="aq-row-between">
-                        <div>
-                            <div style="font-size:16px; font-weight:700; color:#F8FAFC;">Yönetici Portföy Raporu Merkezi</div>
-                            <div style="font-size:12.5px; color:#94A3B8; margin-top:3px;">
-                                {len(pos_list)} varlık · Toplam {total_val_tl:,.0f} ₺ · Gerçek adetler, K/Z, 30G/90G tahminler, stop/hedef ve stres testi dahil.
-                            </div>
-                        </div>
-                        <span class="aq-pill aq-pill-buy">Hazır · {datetime.now().strftime('%d.%m.%Y')}</span>
-                    </div>
-                </div>
-                """
-            )
-            pdf_bytes = generate_portfolio_pdf_bytes(pos_list, profile, total_val_tl, tot_pnl_tl, tot_pnl_pct, xray, exec_c)
-            html_report = EmailSignalNotifier.build_portfolio_html_report(
-                pos_list, profile, total_val_tl, tot_pnl_tl, tot_pnl_pct, xray
-            )
-            csv_df = pd.DataFrame([
-                {
-                    "Sembol": p["symbol"],
-                    "Varlık Adı": p["name"],
-                    "Piyasa": p["market_group"],
-                    "Para Birimi": p["currency"],
-                    "Adet": p["qty"],
-                    "Ort. Maliyet": p["avg_cost"],
-                    "Güncel Fiyat": p["last_price"],
-                    "Toplam Değer (TL)": round(p["val_tl"], 2),
-                    "K/Z (TL)": round(p["pnl_tl"], 2),
-                    "K/Z (%)": round(p["pnl_pct"], 2),
-                    "Ağırlık (%)": round(p["weight_pct"], 2),
-                    "AlpQuant Skor": p["score"],
-                    "30G Tahmin": p["fc"]["target_30d"],
-                    "30G Değişim (%)": p["fc"]["chg_30d_pct"],
-                    "Stop-Loss": p["eff_sl"],
-                    "Hedef (TP)": p["eff_tp"],
-                    "Masa Kararı": p["action_tag"],
-                }
-                for p in pos_list
-            ])
-            csv_bytes = csv_df.to_csv(index=False).encode("utf-8-sig")
-
-            rc1, rc2, rc3, rc4 = st.columns(4, gap="small")
-            with rc1:
-                st.download_button(
-                    "📄 PDF Rapor İndir" if HAS_FPDF else "📄 Rapor İndir (TXT)",
-                    data=pdf_bytes,
-                    file_name=f"alpquant_portfoy_raporu_{datetime.now().strftime('%Y%m%d')}.{'pdf' if HAS_FPDF else 'txt'}",
-                    mime="application/pdf" if HAS_FPDF else "text/plain",
-                    type="primary",
-                    use_container_width=True,
-                )
-            with rc2:
-                st.download_button(
-                    "🌐 HTML Rapor İndir",
-                    data=html_report.encode("utf-8"),
-                    file_name=f"alpquant_rapor_{datetime.now().strftime('%Y%m%d')}.html",
-                    mime="text/html",
-                    use_container_width=True,
-                )
-            with rc3:
-                st.download_button(
-                    "📊 Excel / CSV İndir",
-                    data=csv_bytes,
-                    file_name=f"alpquant_portfoy_{datetime.now().strftime('%Y%m%d')}.csv",
-                    mime="text/csv",
-                    use_container_width=True,
-                )
-            email_clicked = False
-            with rc4:
-                if st.button("✉️ E-Posta Gönder", use_container_width=True, key="v10_send_email_btn"):
-                    email_clicked = True
-
-            if email_clicked:
-                ok, msg = EmailSignalNotifier.send_email(
-                    st.session_state.smtp_user, st.session_state.smtp_pass, st.session_state.email_recipient,
-                    f"AlpQuant Pro v10.4 Portföy Raporu ({datetime.now().strftime('%d.%m.%Y')})", html_report,
-                )
-                if ok:
-                    st.success(msg)
-                else:
-                    st.error(f"E-Posta Gönderilemedi: {msg} Sağ üstteki **Giriş / Hesap → Sermaye & Veri** sekmesinden alıcı e-posta, SMTP adresi ve uygulama şifresini tanımlayın.")
-
-            render_html("<div class='aq-h2' style='margin-top:14px; font-size:14.5px;'>Canlı Rapor Önizlemesi</div>")
-            render_html(html_report)
-
 
     render_html(
         """
         <div style="margin-top:28px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.10); font-size:11.5px; color:#64748B; text-align:center; line-height:1.5;">
-            AlpQuant Pro v10.4 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
+            AlpQuant Pro v10.5 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
         </div>
         """
     )
