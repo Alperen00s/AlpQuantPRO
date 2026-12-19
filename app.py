@@ -5273,18 +5273,46 @@ class CloudAuthStore:
     """
 
     @staticmethod
-    def _read_secret(names: Tuple[str, ...]) -> str:
-        for nm in names:
-            v = os.environ.get(nm, "").strip()
-            if v:
-                return v
+    def _clean_secret_val(raw: Any) -> str:
+        s = str(raw if raw is not None else "").strip()
+        while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
+            s = s[1:-1].strip()
+        low = s.lower()
+        for pref in ("bearer ", "token "):
+            if low.startswith(pref):
+                s = s[len(pref):].strip()
+                break
+        return s
+
+    @classmethod
+    def _read_secret(cls, names: Tuple[str, ...]) -> str:
+        want = {nm.upper() for nm in names}
+        for k, v in os.environ.items():
+            if k.upper() in want:
+                cv = cls._clean_secret_val(v)
+                if cv:
+                    return cv
         try:
             if hasattr(st, "secrets"):
-                for nm in names:
-                    if nm in st.secrets:
-                        sv = str(st.secrets[nm]).strip()
-                        if sv:
-                            return sv
+                sec_dict = dict(st.secrets)
+                # 1. Top-level case-insensitive lookup
+                for k, v in sec_dict.items():
+                    if not isinstance(v, dict) and str(k).upper() in want:
+                        cv = cls._clean_secret_val(v)
+                        if cv:
+                            return cv
+                # 2. Nested TOML sections ([github], [general], [secrets], or any mapping section)
+                section_order = ("github", "general", "secrets")
+                checked = set()
+                for sec_name in list(section_order) + [str(k) for k in sec_dict.keys()]:
+                    for rk, rv in sec_dict.items():
+                        if str(rk).lower() == sec_name.lower() and str(rk) not in checked and hasattr(rv, "items"):
+                            checked.add(str(rk))
+                            for sk, sv in dict(rv).items():
+                                if str(sk).upper() in want:
+                                    cv = cls._clean_secret_val(sv)
+                                    if cv:
+                                        return cv
         except Exception:
             pass
         return ""
@@ -5297,9 +5325,29 @@ class CloudAuthStore:
 
     @classmethod
     def _get_github_cfg(cls) -> Tuple[str, str]:
-        tok = cls._read_secret(("GITHUB_TOKEN", "GH_TOKEN", "ALPQUANT_GITHUB_TOKEN"))
-        gist_id = cls._read_secret(("GITHUB_GIST_ID", "ALPQUANT_GIST_ID"))
+        tok = cls._read_secret(("GITHUB_TOKEN", "GH_TOKEN", "GIST_TOKEN", "GITHUB_PAT", "ALPQUANT_GITHUB_TOKEN"))
+        gist_id = cls._read_secret(("GITHUB_GIST_ID", "ALPQUANT_GIST_ID", "GIST_ID"))
         return tok, gist_id
+
+    @staticmethod
+    def _extract_gh_error(exc: Exception) -> str:
+        if isinstance(exc, urllib.error.HTTPError):
+            code = getattr(exc, "code", 0)
+            body = ""
+            try:
+                body = exc.read().decode("utf-8", errors="ignore")[:120]
+            except Exception:
+                pass
+            if code == 401:
+                return f"Token geçersiz veya süresi dolmuş (HTTP 401). {body}".strip()
+            if code in (403, 404):
+                return (
+                    f"Token'da 'gist' (Read & Write) yetkisi eksik (HTTP {code}) — "
+                    "Classic token'da 'gist' kutusunu veya Fine-grained token'da "
+                    "Account permissions → Gists: Read and write iznini açın."
+                )
+            return f"GitHub HTTP {code}: {body or exc.reason}"
+        return f"GitHub bağlantı hatası: {str(exc)[:100]}"
 
     @classmethod
     def is_cloud_enabled(cls) -> bool:
@@ -5375,7 +5423,7 @@ class CloudAuthStore:
                         _RESOLVED_GIST_ID = str(g["id"])
                         return _RESOLVED_GIST_ID, ""
         except Exception as exc:
-            return "", f"GitHub Gist listeleme hatası: {str(exc)[:100]}"
+            return "", cls._extract_gh_error(exc)
 
         # 2. Create a new private (secret) Gist automatically on first use
         try:
@@ -5403,7 +5451,7 @@ class CloudAuthStore:
                 return gid, ""
             return "", "GitHub Gist oluşturuldu ancak kimlik (id) alınamadı."
         except Exception as exc:
-            return "", f"GitHub Gist oluşturma hatası: {str(exc)[:100]}"
+            return "", cls._extract_gh_error(exc)
 
     @classmethod
     def _gist_read_db(cls, token: str, gist_id: str) -> Tuple[Optional[Dict[str, Any]], str]:
@@ -5433,7 +5481,7 @@ class CloudAuthStore:
             parsed["version"] = 2
             return parsed, ""
         except Exception as exc:
-            return None, f"GitHub bulut okuma hatası: {str(exc)[:100]}"
+            return None, cls._extract_gh_error(exc)
 
     @classmethod
     def _gist_write_db(cls, token: str, gist_id: str, db: Dict[str, Any]) -> Tuple[bool, str]:
@@ -5457,7 +5505,7 @@ class CloudAuthStore:
             with urllib.request.urlopen(req, timeout=10):
                 return True, ""
         except Exception as exc:
-            return False, f"GitHub bulut yazma hatası: {str(exc)[:100]}"
+            return False, cls._extract_gh_error(exc)
 
     @classmethod
     def _gist_upsert_user(cls, email: str, updater_fn) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -5484,6 +5532,53 @@ class CloudAuthStore:
                     return True, msg_u, ret_u
                 last_err = w_err
             return False, last_err or "GitHub bulut kaydı başarısız.", None
+
+    @classmethod
+    def verify_and_sync_cloud(
+        cls,
+        user: Optional[Dict[str, Any]] = None,
+        payload: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[bool, str]:
+        """Runs a live GitHub Private Gist test, returns masked token prefix, Gist ID & user count, and force-syncs active user."""
+        gh_tok, cfg_gid = cls._get_github_cfg()
+        if not gh_tok:
+            return False, (
+                "GITHUB_TOKEN bulunamadı! Streamlit Cloud → App Settings → Secrets içine "
+                "`GITHUB_TOKEN = \"ghp_...\"` ekleyip **Reboot app** yapın."
+            )
+        masked = f"{gh_tok[:7]}...{gh_tok[-4:]}" if len(gh_tok) > 12 else "***"
+        with _GIST_LOCK:
+            gid, gid_err = cls._resolve_or_create_gist_id(gh_tok, cfg_gid)
+            if not gid:
+                return False, f"Token okundu ({masked}) ancak GitHub Gist erişilemedi: {gid_err}"
+            db, r_err = cls._gist_read_db(gh_tok, gid)
+            if db is None:
+                return False, f"Token okundu ({masked}) ancak Gist okunamadı: {r_err}"
+            users = db.setdefault("users", {})
+            synced_note = ""
+            if user and user.get("email"):
+                em = str(user["email"]).strip().lower()
+                now = datetime.now(timezone.utc).isoformat()
+                rec = users.get(em)
+                if not isinstance(rec, dict):
+                    rec = {"full_name": user.get("name", em.split("@")[0]), "created_at": now}
+                    users[em] = rec
+                if isinstance(payload, dict):
+                    rec["portfolio"] = payload
+                rec["updated_at"] = now
+                w_ok, w_err = cls._gist_write_db(gh_tok, gid, db)
+                if not w_ok:
+                    return False, f"Token okundu ({masked}) ancak yazma başarısız: {w_err}"
+                synced_note = f" Aktif hesabınız ({em}) Gist'e yazıldı."
+            else:
+                # Touch Gist timestamp lightly only if empty so user immediately sees token usage in GitHub
+                w_ok, w_err = cls._gist_write_db(gh_tok, gid, db)
+                if not w_ok:
+                    return False, f"Token okundu ({masked}) ancak yazma testi başarısız: {w_err}"
+            return True, (
+                f"GitHub Kalıcı Bulut DOĞRULANDI! Token: `{masked}` · "
+                f"Gist ID: `{gid[:12]}…` · Toplam Kayıtlı Kullanıcı: **{len(users)}**.{synced_note}"
+            )
 
     @staticmethod
     def export_backup_code(payload: Dict[str, Any]) -> str:
@@ -5602,6 +5697,7 @@ class CloudAuthStore:
         sb_url, sb_key = cls._get_supabase_cfg()
         clean_name = full_name.strip() or em.split("@")[0]
 
+        gh_err_msg = ""
         # Tier 1: GitHub Private Gist Cloud DB (zero-pause, instant signup, no email confirmation lock)
         if gh_tok:
             pw_h, salt = cls._hash_password(password)
@@ -5645,9 +5741,10 @@ class CloudAuthStore:
                 return True, msg_g, u_obj
             if "zaten kayıtlı" in msg_g:
                 return False, msg_g, None
-            # If GitHub failed unexpectedly, continue to Supabase/SQLite fallback with warning only if neither works
+            gh_err_msg = msg_g
+            # Never hide GitHub failure silently; return clear error if Supabase isn't available
             if not (sb_url and sb_key):
-                return False, msg_g, None
+                return False, f"⚠️ GitHub Gist Hatası: {gh_err_msg}", None
 
         # Tier 2: Supabase Auth
         if sb_url and sb_key:
@@ -5663,11 +5760,13 @@ class CloudAuthStore:
                 tok = data.get("access_token") or ""
                 rt = data.get("refresh_token") or ""
                 uid = (data.get("user") or {}).get("id") or em
+                gh_warn = f" ⚠️ GitHub Gist Hatası: {gh_err_msg} (Yalnızca Supabase'e yazıldı)" if gh_err_msg else ""
                 if not tok:
-                    return True, "Kayıt oluşturuldu! E-postanıza gelen onay linkine tıkladıktan sonra giriş yapabilirsiniz.", None
-                return True, "Hesabınız bulutta oluşturuldu.", {
+                    return True, f"Kayıt oluşturuldu! E-postanıza gelen onay linkine tıkladıktan sonra giriş yapabilirsiniz.{gh_warn}", None
+                return True, f"Hesabınız bulutta oluşturuldu.{gh_warn}", {
                     "email": em, "user_id": uid, "access_token": tok, "refresh_token": rt,
                     "name": clean_name, "meta_portfolio": None, "storage": "supabase",
+                    "gh_warning": gh_err_msg,
                 }
             except urllib.error.HTTPError as he:
                 err_body = he.read().decode("utf-8", errors="ignore")
@@ -5879,6 +5978,8 @@ class CloudAuthStore:
         if gh_saved:
             return True, f"GitHub Kalıcı Bulut Güncel ({ts_lbl})"
         if sb_saved:
+            if gh_tok:
+                return False, f"⚠️ GitHub Gist Hatası: {last_err or 'bağlantı'} (Yalnızca Supabase'e yazıldı)"
             return True, f"Supabase Bulut Kaydı Güncel ({ts_lbl})"
         if gh_tok or (sb_url and sb_key):
             return False, f"Bulut kaydı uyarısı ({last_err or 'bağlantı'}) — Yedek kodu indirmeniz önerilir"
@@ -7854,6 +7955,20 @@ def main() -> None:
                                 st.rerun()
                             else:
                                 st.warning(msg)
+
+                if st.button("🔍 Bulut Bağlantısını Test Et & Şimdi Yedekle", use_container_width=True, key="v103_verify_cloud_btn"):
+                    sync_payload = {
+                        "basket": list(st.session_state.get("basket", [])),
+                        "portfolio_holdings": dict(st.session_state.get("portfolio_holdings", {})),
+                        "total_capital_tl": float(st.session_state.get("total_capital_tl", 250_000.0)),
+                        "spk_level": int(getattr(st.session_state.get("suitability_profile"), "risk_score", 5)),
+                        "spk_completed": bool(st.session_state.get("spk_completed", False)),
+                    }
+                    ok_v, msg_v = CloudAuthStore.verify_and_sync_cloud(auth_user, sync_payload if auth_user else None)
+                    if ok_v:
+                        st.success(msg_v)
+                    else:
+                        st.warning(msg_v)
 
                 if not st_info["is_permanent"]:
                     with st.expander("⚙️ Kalıcı Bulut Kurulumu (20 Gün Sıfırlanma Çözümü)"):
