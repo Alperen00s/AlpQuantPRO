@@ -1,5 +1,5 @@
 """
-AlpQuant Pro v11.0 — Institutional Multi-Asset Quantitative & AI Decision Platform
+AlpQuant Pro v11.1 — Institutional Multi-Asset Quantitative & AI Decision Platform
 Sidebar-free widescreen command-dock architecture, 2,100+ built-in / 3,200+ live multi-market universe,
 strict Participation Finance (Katılım) filtering, AI Decision Copilot & Portfolio Doctor.
 """
@@ -55,7 +55,7 @@ except Exception:
 # 1. PAGE CONFIG & TURKISH NORMALIZATION HELPERS
 # =============================================================================
 st.set_page_config(
-    page_title="AlpQuant Pro v11.0 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
+    page_title="AlpQuant Pro v11.1 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -4170,7 +4170,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.0 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.1 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     SPK Profili: Seviye {profile.risk_score}/5 (Onaylı: {lvl_txt}) &nbsp;|&nbsp;
                     Mod: {html.escape(katilim_mode)} &nbsp;|&nbsp; Tarih: {now_str}
@@ -4252,7 +4252,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.0 — Yönetici Portföy & Strateji Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.1 — Yönetici Portföy & Strateji Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     Toplam Değer: <b>{total_val_tl:,.0f} ₺</b> &nbsp;|&nbsp; Net K/Z: <b>{tot_pnl_tl:+,.0f} ₺ ({fmt_pct(tot_pnl_pct, 2)})</b> &nbsp;|&nbsp;
                     SPK Profili: Seviye {profile.risk_score}/5 ({lvl_txt}) &nbsp;|&nbsp; {div_txt} &nbsp;|&nbsp; {now_str}
@@ -4403,7 +4403,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     """Generates a downloadable executive PDF report via FPDF (or clean UTF-8 fallback)."""
     if not HAS_FPDF:
         lines = [
-            f"AlpQuant Pro v11.0 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
+            f"AlpQuant Pro v11.1 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
             f"SPK Risk Profili: Seviye {profile.risk_score}/5",
             "",
         ]
@@ -4418,7 +4418,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.0 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
+    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.1 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(
         0, 6,
@@ -4456,8 +4456,9 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
 
 @st.cache_data(ttl=300, show_spinner=False)
 def get_cached_live_news_stream(enable_live_rss: bool, gemini_key: str, _known_tuple: Tuple[str, ...]) -> List[Tuple[NewsDisclosure, DisclosureAnalysis]]:
-    """Caches live RSS + Yahoo news fetching & sentiment analysis so workspace navigation is instant."""
-    kap = KAPDisclosureAnalyzer(gemini_api_key=gemini_key)
+    """Caches live RSS + Yahoo news fetching & fast rule-based sentiment analysis (0 LLM quota drain)."""
+    _ = gemini_key
+    kap = KAPDisclosureAnalyzer(gemini_api_key="")
     items: List[NewsDisclosure] = []
     seen_titles = set()
     known_syms = list(_known_tuple)
@@ -4694,7 +4695,7 @@ def run_portfolio_basket_backtest(
     return metrics
 
 # =============================================================================
-# 8. ALPQUANT PRO v11.0 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
+# 8. ALPQUANT PRO v11.1 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
 # =============================================================================
 EMBEDDED_CSS = """
 <style>
@@ -5007,7 +5008,7 @@ div[data-testid="stSegmentedControl"] button {
     transition: width 0.2s ease;
 }
 
-/* v11.0 Flagship AI Strategist Studio */
+/* v11.1 Flagship AI Strategist Studio */
 .aq-ai-hero {
     background: linear-gradient(135deg, rgba(37,99,235,0.13) 0%, #111622 68%);
     border: 1px solid rgba(59,130,246,0.28);
@@ -6577,7 +6578,8 @@ def init_session_state() -> None:
         "use_live_rss": True,
         "use_live_yf_chart": False,
         "gemini_api_key": CloudAuthStore._read_secret(("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY")),
-        "groq_api_key": CloudAuthStore._read_secret(("GROQ_API_KEY",)),
+        "groq_api_key": CloudAuthStore._read_secret(("GROQ_API_KEY", "GROQ_KEY")),
+        "openrouter_api_key": CloudAuthStore._read_secret(("OPENROUTER_API_KEY",)),
         "smtp_user": "",
         "smtp_pass": "",
         "email_recipient": "",
@@ -6629,12 +6631,6 @@ def init_session_state() -> None:
                     approved_levels=list(range(1, rl + 1)), max_single_weight=0.10 + rl * 0.03,
                 )
         st.session_state["state_restored"] = True
-
-    try:
-        if hasattr(st, "secrets") and "GEMINI_API_KEY" in st.secrets:
-            defaults["gemini_api_key"] = str(st.secrets["GEMINI_API_KEY"])
-    except Exception:
-        pass
 
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -7485,117 +7481,376 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
 
 
 # =============================================================================
-# 10B. ALPQUANT v11.0 — GEMINI ROUTER, SCENARIO, REBALANCER & AGENTIC ENGINE
+# 10B. ALPQUANT v11.1 — GEMINI ROUTER, SCENARIO, REBALANCER & AGENTIC ENGINE
 # =============================================================================
 _LAST_LLM_ERROR: str = ""
-_LLM_HEALTH_CACHE: Dict[str, float] = {}
-_LAST_LLM_STATUS: Dict[str, Any] = {"ok": False, "model": "", "provider": "", "error": "", "ts": 0.0}
+_FALLBACK_LLM_STORE: Dict[str, Any] = {
+    "health": {},
+    "status": {"ok": False, "model": "", "provider": "", "error": "", "ts": 0.0},
+}
+_cr_fn = getattr(st, "cache_resource", None)
+if callable(_cr_fn):
+    @_cr_fn
+    def _get_llm_runtime_store() -> Dict[str, Any]:
+        return {
+            "health": {},
+            "status": {"ok": False, "model": "", "provider": "", "error": "", "ts": 0.0},
+        }
+else:
+    def _get_llm_runtime_store() -> Dict[str, Any]:
+        return _FALLBACK_LLM_STORE
 
 
 class GeminiRouter:
     """
-    Resilient Dual-Tier Gemini Router (3.5 Flash + Flash Lite):
-      - Always tries AI Studio endpoint (`generativelanguage.googleapis.com/v1beta/models`) FIRST
-        (verified working for both `AQ.` and `AIza` keys; Vertex `aiplatform` is fallback only).
-      - Maintains per-(endpoint, model) health & cooldown cache:
-          * HTTP 403 / 404 -> skip for 24h (never retry dead/disabled models)
-          * HTTP 429 / 500 / 502 / 503 / timeout -> skip for 75s & cascade instantly
-      - Preserves raw response `parts` verbatim so Gemini 3+ `thoughtSignature` stays intact
-        across multi-turn function-calling rounds.
+    Persistent Zero-Downtime Multi-Pool LLM Router (v11.1 · Seçenek A):
+      - Stores health cooldowns & last live status inside `@st.cache_resource` + `st.session_state`
+        so `st.rerun()` NEVER wipes failure/cooldown state or displays misleading green badges.
+      - Removes broken Vertex OAuth endpoint (which threw HTTP 401 and masked real Gemini errors).
+      - Cascades across 3 distinct Gemini quota pools (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`,
+        `gemini-3-flash-preview`, plus `gemini-3.5-flash` fast-timeout), with multi-key rotation,
+        auto-unstick, and automatic Groq (`llama-3.3-70b-versatile`) + OpenRouter Free failover.
     """
 
     ENDPOINTS = (
         ("generativelanguage.googleapis.com/v1beta/models", "Gemini"),
-        ("aiplatform.googleapis.com/v1/publishers/google/models", "Vertex"),
     )
     MODEL_CHAINS = {
         "DENGELI": (
-            "gemini-3.5-flash",
-            "gemini-flash-lite-latest",
             "gemini-3.5-flash-lite",
-            "gemini-3-flash-preview",
             "gemini-3.1-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-3.5-flash",
         ),
         "HIZLI": (
-            "gemini-flash-lite-latest",
-            "gemini-3.5-flash-lite",
             "gemini-3.1-flash-lite",
-            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash-preview",
         ),
     }
+    GROQ_MODELS = ("llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+    OPENROUTER_MODELS = ("meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free")
+    UA_HEADER = "Mozilla/5.0 (compatible; AlpQuantPro/11.1)"
+
+    @classmethod
+    def _store(cls) -> Dict[str, Any]:
+        try:
+            st_obj = _get_llm_runtime_store()
+            if isinstance(st_obj, dict) and "health" in st_obj and "status" in st_obj:
+                return st_obj
+        except Exception:
+            pass
+        return _FALLBACK_LLM_STORE
+
+    @classmethod
+    def _set_status(cls, ok: bool, model: str, provider: str, error: str) -> None:
+        st_rec = {"ok": bool(ok), "model": str(model or ""), "provider": str(provider or ""), "error": str(error or ""), "ts": time.time()}
+        cls._store()["status"] = st_rec
+        try:
+            ss = getattr(st, "session_state", None)
+            if ss is not None and (isinstance(ss, dict) or hasattr(ss, "__setitem__")):
+                ss["_llm_last_status"] = st_rec
+        except Exception:
+            pass
+
+    @classmethod
+    def _get_status(cls) -> Dict[str, Any]:
+        try:
+            ss = getattr(st, "session_state", None)
+            if ss is not None and "_llm_last_status" in ss:
+                s_rec = ss["_llm_last_status"]
+                if isinstance(s_rec, dict) and float(s_rec.get("ts") or 0.0) > 0:
+                    return s_rec
+        except Exception:
+            pass
+        return dict(cls._store().get("status") or {})
 
     @staticmethod
-    def resolve_key(gemini_key: str = "") -> str:
-        return (gemini_key or "").strip() or CloudAuthStore._read_secret(
-            ("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY")
-        )
+    def _split_clean_keys(raw: str) -> List[str]:
+        out: List[str] = []
+        if not raw:
+            return out
+        for part in re.split(r"[,\n;]+", str(raw)):
+            ck = CloudAuthStore._clean_secret_val(part)
+            if ck and ck not in out:
+                out.append(ck)
+        return out
+
+    @classmethod
+    def resolve_gemini_keys(cls, gemini_key: str = "") -> List[str]:
+        keys: List[str] = []
+        for ck in cls._split_clean_keys(gemini_key):
+            if ck not in keys:
+                keys.append(ck)
+        for nm_grp in (
+            ("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"),
+            ("GEMINI_API_KEY_2", "GOOGLE_API_KEY_2"),
+            ("GEMINI_API_KEY_3", "GOOGLE_API_KEY_3"),
+        ):
+            raw_s = CloudAuthStore._read_secret(nm_grp)
+            for ck in cls._split_clean_keys(raw_s):
+                if ck not in keys:
+                    keys.append(ck)
+        return keys
+
+    @classmethod
+    def resolve_key(cls, gemini_key: str = "") -> str:
+        keys = cls.resolve_gemini_keys(gemini_key)
+        return keys[0] if keys else ""
+
+    @classmethod
+    def resolve_groq_key(cls, groq_key: str = "") -> str:
+        ck = CloudAuthStore._clean_secret_val(groq_key)
+        if ck:
+            return ck
+        try:
+            ss = getattr(st, "session_state", None)
+            if ss is not None:
+                sk = CloudAuthStore._clean_secret_val(ss.get("groq_api_key", ""))
+                if sk:
+                    return sk
+        except Exception:
+            pass
+        return CloudAuthStore._read_secret(("GROQ_API_KEY", "GROQ_KEY"))
+
+    @classmethod
+    def resolve_openrouter_key(cls, or_key: str = "") -> str:
+        ck = CloudAuthStore._clean_secret_val(or_key)
+        if ck:
+            return ck
+        try:
+            ss = getattr(st, "session_state", None)
+            if ss is not None:
+                sk = CloudAuthStore._clean_secret_val(ss.get("openrouter_api_key", ""))
+                if sk:
+                    return sk
+        except Exception:
+            pass
+        return CloudAuthStore._read_secret(("OPENROUTER_API_KEY",))
 
     @classmethod
     def clear_temp_cooldowns(cls) -> None:
-        """Clears short 429/503 cooldowns (keeps 24h 403/404 skips only if recent)."""
         now = time.time()
-        to_del = [k for k, exp in _LLM_HEALTH_CACHE.items() if (exp - now) <= 300.0]
+        h = cls._store()["health"]
+        to_del = [k for k, exp in list(h.items()) if (float(exp) - now) <= 300.0]
         for k in to_del:
-            _LLM_HEALTH_CACHE.pop(k, None)
+            h.pop(k, None)
 
     @classmethod
     def reset_health_cache(cls) -> None:
-        _LLM_HEALTH_CACHE.clear()
+        cls._store()["health"].clear()
 
     @classmethod
     def _model_timeout(cls, model_name: str, override_s: Optional[float] = None) -> float:
         if override_s is not None and override_s > 0:
             return float(override_s)
-        if "lite" in model_name:
-            return 15.0
-        return 13.0
+        if model_name == "gemini-3.5-flash":
+            return 5.5
+        return 14.0
 
     @classmethod
     def _friendly_model(cls, model_name: str) -> str:
         if not model_name:
             return ""
-        if "3.5-flash-lite" in model_name or "flash-lite" in model_name:
+        if "3.5-flash-lite" in model_name:
+            return "3.5 Flash Lite"
+        if "3.1-flash-lite" in model_name:
+            return "3.1 Flash Lite"
+        if "flash-lite" in model_name:
             return "Flash Lite"
         if "3.5-flash" in model_name:
             return "3.5 Flash"
-        if "3.1-flash-lite" in model_name:
-            return "3.1 Lite"
         if "3-flash" in model_name:
             return "3 Flash"
+        if "llama-3.3-70b" in model_name:
+            return "Llama 3.3 70B"
+        if "llama-3.1-8b" in model_name:
+            return "Llama 3.1 8B"
+        if "gemma-3-27b" in model_name:
+            return "Gemma 3 27B"
         return model_name
 
     @classmethod
-    def current_badge_info(cls, gemini_key: str = "", tier: str = "DENGELI") -> Dict[str, str]:
-        gk = cls.resolve_key(gemini_key)
-        if not gk:
+    def current_badge_info(cls, gemini_key: str = "", tier: str = "DENGELI", groq_key: str = "") -> Dict[str, str]:
+        g_keys = cls.resolve_gemini_keys(gemini_key)
+        qk = cls.resolve_groq_key(groq_key)
+        ork = cls.resolve_openrouter_key()
+        if not g_keys and not qk and not ork:
             return {
                 "label": "○ Kantitatif Mod (API Anahtarı Yok)",
                 "pill_class": "aq-pill aq-pill-hold",
-                "tooltip": "Ayarlar bölümüne GEMINI_API_KEY ekleyerek canlı Gemini ajan modunu açabilirsiniz.",
+                "tooltip": "Ayarlar bölümüne GEMINI_API_KEY veya GROQ_API_KEY ekleyerek canlı AI modunu açabilirsiniz.",
             }
-        last_err = str(_LAST_LLM_STATUS.get("error") or "")
-        last_ok = bool(_LAST_LLM_STATUS.get("ok"))
-        last_model = str(_LAST_LLM_STATUS.get("model") or "")
-        last_ts = float(_LAST_LLM_STATUS.get("ts") or 0.0)
+        st_rec = cls._get_status()
+        last_err = str(st_rec.get("error") or "")
+        last_ok = bool(st_rec.get("ok"))
+        last_prov = str(st_rec.get("provider") or "")
+        last_model = str(st_rec.get("model") or "")
+        last_ts = float(st_rec.get("ts") or 0.0)
         if last_ok and last_model and (time.time() - last_ts) < 1800:
-            short_m = cls._friendly_model(last_model)
+            lbl = last_prov or f"Canlı AI · {cls._friendly_model(last_model)}"
             return {
-                "label": f"● Canlı AI · {short_m}",
+                "label": f"● {lbl}",
                 "pill_class": "aq-pill aq-pill-buy",
                 "tooltip": f"Son canlı yanıt: {last_model}",
             }
-        if last_err and not last_ok and (time.time() - last_ts) < 300:
+        if last_err and not last_ok and (time.time() - last_ts) < 600:
             return {
-                "label": "○ Yedek Mod — Geçici API Hatası",
+                "label": "○ Yedek Mod — API Kota / Bağlantı Hatası",
                 "pill_class": "aq-pill aq-pill-warn",
-                "tooltip": last_err[:140],
+                "tooltip": last_err[:180],
             }
-        target_lbl = "Flash Lite" if tier == "HIZLI" else "3.5 Flash"
+        parts = []
+        if g_keys:
+            parts.append(f"Gemini ({len(g_keys)} anahtar)" if len(g_keys) > 1 else ("Flash Lite" if tier == "HIZLI" else "Gemini"))
+        if qk:
+            parts.append("Groq")
         return {
-            "label": f"● Canlı AI Hazır · {target_lbl}",
+            "label": f"● Canlı AI Hazır · {' + '.join(parts)}",
             "pill_class": "aq-pill aq-pill-buy",
-            "tooltip": "Otomatik geçişli Gemini 3.5 Flash + Flash Lite hazır.",
+            "tooltip": "Çoklu kota havuzlu 1-pass AI yönlendirici hazır.",
         }
+
+    @staticmethod
+    def _contents_to_openai_messages(system_prompt: str, contents: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+        msgs: List[Dict[str, str]] = []
+        if system_prompt:
+            msgs.append({"role": "system", "content": str(system_prompt)})
+        for turn in contents[-10:]:
+            role = "assistant" if turn.get("role") in ("model", "assistant") else "user"
+            chunks: List[str] = []
+            for p in turn.get("parts") or []:
+                if not isinstance(p, dict):
+                    continue
+                if p.get("text"):
+                    chunks.append(str(p["text"]))
+                elif isinstance(p.get("functionResponse"), dict):
+                    fr = p["functionResponse"]
+                    chunks.append(json.dumps(fr.get("response") or {}, ensure_ascii=False)[:1800])
+            txt = "\n".join(c for c in chunks if c.strip()).strip()
+            if txt:
+                msgs.append({"role": role, "content": txt})
+        return msgs
+
+    @classmethod
+    def _call_single_gemini(
+        cls,
+        gk: str,
+        model_name: str,
+        base_payload: Dict[str, Any],
+        t_out: float,
+    ) -> Tuple[bool, Dict[str, Any], int, str]:
+        url = f"https://{cls.ENDPOINTS[0][0]}/{model_name}:generateContent"
+        payload_bytes = json.dumps(base_payload, ensure_ascii=False).encode("utf-8")
+        try:
+            req = urllib.request.Request(
+                url,
+                data=payload_bytes,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": gk,
+                    "User-Agent": cls.UA_HEADER,
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=t_out) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            cands = data.get("candidates") or []
+            if not cands:
+                return False, {}, 200, f"Gemini/{model_name}: boş aday yanıtı"
+            raw_parts = ((cands[0].get("content") or {}).get("parts")) or []
+            text_out = "\n".join(
+                str(p.get("text") or "")
+                for p in raw_parts
+                if isinstance(p, dict) and p.get("text") and not p.get("thought")
+            ).strip()
+            fcs = [
+                p["functionCall"]
+                for p in raw_parts
+                if isinstance(p, dict) and isinstance(p.get("functionCall"), dict)
+            ]
+            if text_out or fcs:
+                prov = f"Gemini · {cls._friendly_model(model_name)}"
+                return True, {
+                    "ok": True,
+                    "parts": raw_parts,
+                    "text": text_out,
+                    "function_calls": fcs,
+                    "model": model_name,
+                    "provider": prov,
+                    "error": "",
+                }, 200, ""
+            return False, {}, 200, f"Gemini/{model_name}: metin üretilmedi"
+        except urllib.error.HTTPError as he:
+            try:
+                eb = he.read().decode("utf-8", errors="ignore")[:220]
+            except Exception:
+                eb = str(he.reason)
+            m_err = re.search(r'"message"\s*:\s*"([^"]+)"', eb)
+            short_eb = (m_err.group(1) if m_err else eb)[:130]
+            return False, {}, int(he.code), f"Gemini/{model_name} HTTP {he.code}: {short_eb}"
+        except Exception as exc:
+            return False, {}, 0, f"Gemini/{model_name}: {str(exc)[:110]}"
+
+    @classmethod
+    def _call_openai_compat(
+        cls,
+        url: str,
+        api_key: str,
+        models: Tuple[str, ...],
+        messages: List[Dict[str, str]],
+        prov_prefix: str,
+        max_tokens: int,
+        temperature: float,
+        timeout_s: float = 12.0,
+        extra_headers: Optional[Dict[str, str]] = None,
+    ) -> Tuple[bool, Dict[str, Any], str]:
+        last_e = ""
+        for mdl in models:
+            payload = {
+                "model": mdl,
+                "messages": messages,
+                "temperature": float(temperature),
+                "max_tokens": int(max_tokens),
+            }
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": cls.UA_HEADER,
+            }
+            if extra_headers:
+                headers.update(extra_headers)
+            try:
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    headers=headers,
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                txt = str((data.get("choices") or [{}])[0].get("message", {}).get("content") or "").strip()
+                if txt:
+                    prov = f"{prov_prefix} · {cls._friendly_model(mdl)}"
+                    return True, {
+                        "ok": True,
+                        "parts": [{"text": txt}],
+                        "text": txt,
+                        "function_calls": [],
+                        "model": mdl,
+                        "provider": prov,
+                        "error": "",
+                    }, ""
+                last_e = f"{prov_prefix}/{mdl}: boş yanıt"
+            except urllib.error.HTTPError as he:
+                try:
+                    eb = he.read().decode("utf-8", errors="ignore")[:180]
+                except Exception:
+                    eb = str(he.reason)
+                last_e = f"{prov_prefix}/{mdl} HTTP {he.code}: {eb[:110]}"
+            except Exception as exc:
+                last_e = f"{prov_prefix}/{mdl}: {str(exc)[:100]}"
+        return False, {}, last_e
 
     @classmethod
     def generate_turn(
@@ -7604,145 +7859,162 @@ class GeminiRouter:
         contents: List[Dict[str, Any]],
         tools: Optional[List[Dict[str, Any]]] = None,
         gemini_key: str = "",
+        groq_key: str = "",
         tier: str = "DENGELI",
-        max_tokens: int = 1800,
+        max_tokens: int = 1200,
         temperature: float = 0.3,
         timeout_s: Optional[float] = None,
     ) -> Dict[str, Any]:
-        global _LAST_LLM_ERROR, _LAST_LLM_STATUS
-        gk = cls.resolve_key(gemini_key)
-        if not gk:
-            err = "GEMINI_API_KEY tanımlı değil."
-            _LAST_LLM_ERROR = err
-            return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": err}
+        global _LAST_LLM_ERROR
         if not contents:
             return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": "Boş içerik."}
 
-        chain = cls.MODEL_CHAINS.get(str(tier or "DENGELI").upper(), cls.MODEL_CHAINS["DENGELI"])
-        now = time.time()
-        last_err = ""
+        g_keys = cls.resolve_gemini_keys(gemini_key)
+        qk = cls.resolve_groq_key(groq_key)
+        ork = cls.resolve_openrouter_key()
+        if not g_keys and not qk and not ork:
+            err = "GEMINI_API_KEY veya GROQ_API_KEY tanımlı değil."
+            _LAST_LLM_ERROR = err
+            return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": err}
 
-        # Build base payload dict (with thinkingConfig; retries once without if rejected by model)
+        chain = cls.MODEL_CHAINS.get(str(tier or "DENGELI").upper(), cls.MODEL_CHAINS["DENGELI"])
+        health = cls._store()["health"]
+        now = time.time()
+        errors_seen: List[str] = []
+        skipped_short: List[Tuple[float, str, str]] = []
+
+        # Base payload WITHOUT thinkingConfig so Flash/Lite never waste output tokens or return empty text!
         base_payload: Dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": str(system_prompt or "")}]},
             "contents": contents,
             "generationConfig": {
                 "temperature": float(temperature),
                 "maxOutputTokens": int(max_tokens),
-                "thinkingConfig": {"thinkingBudget": 256},
             },
         }
         if tools:
             base_payload["tools"] = [{"functionDeclarations": tools}]
 
-        for ep_base, ep_label in cls.ENDPOINTS:
-            for model_name in chain:
-                h_key = f"{ep_base}|{model_name}"
-                if _LLM_HEALTH_CACHE.get(h_key, 0.0) > now:
+        # Tier 1: Multi-key x Distinct Gemini Pools (generativelanguage only; NO Vertex 401!)
+        for model_name in chain:
+            t_out = cls._model_timeout(model_name, timeout_s)
+            for gk in g_keys:
+                h_key = f"{gk[-6:]}|{model_name}"
+                exp_ts = float(health.get(h_key, 0.0))
+                if exp_ts > now:
+                    if (exp_ts - now) <= 95.0:
+                        skipped_short.append((exp_ts, gk, model_name))
                     continue
-                url = f"https://{ep_base}/{model_name}:generateContent"
-                t_out = cls._model_timeout(model_name, timeout_s)
-                for allow_thinking in (True, False):
-                    cur_payload = base_payload
-                    if not allow_thinking:
-                        cur_payload = {
-                            **base_payload,
-                            "generationConfig": {
-                                "temperature": float(temperature),
-                                "maxOutputTokens": int(max_tokens),
-                            },
-                        }
-                    payload_bytes = json.dumps(cur_payload, ensure_ascii=False).encode("utf-8")
-                    try:
-                        req = urllib.request.Request(
-                            url,
-                            data=payload_bytes,
-                            headers={
-                                "Content-Type": "application/json",
-                                "x-goog-api-key": gk,
-                            },
-                            method="POST",
-                        )
-                        with urllib.request.urlopen(req, timeout=t_out) as resp:
-                            data = json.loads(resp.read().decode("utf-8"))
-                        cands = data.get("candidates") or []
-                        if not cands:
-                            last_err = f"{ep_label}/{model_name}: boş aday yanıtı"
-                            break
-                        raw_parts = ((cands[0].get("content") or {}).get("parts")) or []
-                        text_out = "\n".join(
-                            str(p.get("text") or "")
-                            for p in raw_parts
-                            if isinstance(p, dict) and p.get("text") and not p.get("thought")
-                        ).strip()
-                        fcs = [
-                            p["functionCall"]
-                            for p in raw_parts
-                            if isinstance(p, dict) and isinstance(p.get("functionCall"), dict)
-                        ]
-                        if text_out or fcs:
-                            _LAST_LLM_ERROR = ""
-                            _LAST_LLM_STATUS = {
-                                "ok": True, "model": model_name, "provider": f"{ep_label} ({model_name})",
-                                "error": "", "ts": time.time(),
-                            }
-                            return {
-                                "ok": True,
-                                "parts": raw_parts,
-                                "text": text_out,
-                                "function_calls": fcs,
-                                "model": model_name,
-                                "provider": f"{ep_label} · {cls._friendly_model(model_name)}",
-                                "error": "",
-                            }
-                        last_err = f"{ep_label}/{model_name}: metin/araç üretilmedi"
-                        break
-                    except urllib.error.HTTPError as he:
-                        try:
-                            eb = he.read().decode("utf-8", errors="ignore")[:220]
-                        except Exception:
-                            eb = str(he.reason)
-                        last_err = f"{ep_label}/{model_name} HTTP {he.code}: {eb[:140]}"
-                        if he.code == 400 and allow_thinking and "thinking" in eb.lower():
-                            continue
-                        if he.code in (403, 404):
-                            _LLM_HEALTH_CACHE[h_key] = time.time() + 86400.0
-                        elif he.code in (429, 500, 502, 503):
-                            _LLM_HEALTH_CACHE[h_key] = time.time() + 75.0
-                        break
-                    except Exception as exc:
-                        last_err = f"{ep_label}/{model_name}: {str(exc)[:120]}"
-                        _LLM_HEALTH_CACHE[h_key] = time.time() + 75.0
-                        break
+                ok, res_obj, code, err_s = cls._call_single_gemini(gk, model_name, base_payload, t_out)
+                if ok:
+                    health.pop(h_key, None)
+                    _LAST_LLM_ERROR = ""
+                    cls._set_status(True, res_obj["model"], res_obj["provider"], "")
+                    return res_obj
+                errors_seen.append(err_s)
+                if code == 404:
+                    health[h_key] = time.time() + 3600.0
+                elif code == 401:
+                    health[h_key] = time.time() + 600.0
+                elif code == 403:
+                    health[h_key] = time.time() + 90.0
+                elif code in (429, 500, 502, 503, 0):
+                    health[h_key] = time.time() + 40.0
 
-        if not last_err:
-            last_err = "Tüm Gemini modelleri geçici bekleme modunda (75 sn sonra yeniden denenecek)."
-        _LAST_LLM_ERROR = last_err
-        _LAST_LLM_STATUS = {"ok": False, "model": "", "provider": "", "error": last_err, "ts": time.time()}
-        return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": last_err}
+        # Auto-Unstick: if all Gemini keys/models were temporarily skipped (<=95s), retry the soonest one once!
+        if g_keys and not errors_seen and skipped_short:
+            skipped_short.sort(key=lambda x: x[0])
+            _, s_gk, s_mdl = skipped_short[0]
+            h_key = f"{s_gk[-6:]}|{s_mdl}"
+            time.sleep(0.4)
+            ok, res_obj, code, err_s = cls._call_single_gemini(s_gk, s_mdl, base_payload, cls._model_timeout(s_mdl, timeout_s))
+            if ok:
+                health.pop(h_key, None)
+                _LAST_LLM_ERROR = ""
+                cls._set_status(True, res_obj["model"], res_obj["provider"], "")
+                return res_obj
+            errors_seen.append(err_s)
+            health[h_key] = time.time() + (90.0 if code == 403 else 40.0)
+
+        # Tier 2 (Seçenek A): Groq Llama-3.3-70B / 3.1-8B failover
+        if qk:
+            oai_msgs = cls._contents_to_openai_messages(system_prompt, contents)
+            ok_q, res_q, err_q = cls._call_openai_compat(
+                "https://api.groq.com/openai/v1/chat/completions",
+                qk, cls.GROQ_MODELS, oai_msgs, "Groq", max_tokens, temperature, timeout_s=12.0,
+            )
+            if ok_q:
+                _LAST_LLM_ERROR = ""
+                cls._set_status(True, res_q["model"], res_q["provider"], "")
+                return res_q
+            errors_seen.append(err_q)
+
+        # Tier 3: OpenRouter Free failover (only if configured)
+        if ork:
+            oai_msgs = cls._contents_to_openai_messages(system_prompt, contents)
+            ok_o, res_o, err_o = cls._call_openai_compat(
+                "https://openrouter.ai/api/v1/chat/completions",
+                ork, cls.OPENROUTER_MODELS, oai_msgs, "OpenRouter", max_tokens, temperature, timeout_s=14.0,
+                extra_headers={"HTTP-Referer": "https://alpquantpro.streamlit.app", "X-Title": "AlpQuantPro"},
+            )
+            if ok_o:
+                _LAST_LLM_ERROR = ""
+                cls._set_status(True, res_o["model"], res_o["provider"], "")
+                return res_o
+            errors_seen.append(err_o)
+
+        final_err = " | ".join(errors_seen[:3]) if errors_seen else "Tüm AI modelleri geçici bekleme modunda (40 sn sonra tekrar deneyin)."
+        _LAST_LLM_ERROR = final_err
+        cls._set_status(False, "", "", final_err)
+        return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": final_err}
 
     @classmethod
-    def ping_test(cls, gemini_key: str = "", tier: str = "DENGELI") -> Tuple[bool, str]:
-        """Runs a lightweight live connectivity check and returns (ok, Turkish status message)."""
-        gk = cls.resolve_key(gemini_key)
-        if not gk:
-            return False, "GEMINI_API_KEY tanımlı değil. Secrets veya Ayarlar kutusuna anahtarınızı girin."
-        cls.clear_temp_cooldowns()
-        t0 = time.time()
-        res = cls.generate_turn(
-            system_prompt="Yalnızca tek kelime yanıt ver.",
-            contents=[{"role": "user", "parts": [{"text": "Hazır"}]}],
-            tools=None,
-            gemini_key=gk,
-            tier=tier,
-            max_tokens=40,
-            temperature=0.0,
-            timeout_s=12.0,
-        )
-        elapsed = time.time() - t0
-        if res["ok"]:
-            return True, f"Canlı AI Aktif: {res['model']} ({elapsed:.2f} sn)"
-        return False, f"Bağlantı Hatası: {res['error']}"
+    def ping_test(cls, gemini_key: str = "", tier: str = "DENGELI", groq_key: str = "") -> Tuple[bool, str]:
+        """Clears ALL cooldowns and reports live health across every Gemini pool + Groq."""
+        _ = tier
+        cls.reset_health_cache()
+        g_keys = cls.resolve_gemini_keys(gemini_key)
+        qk = cls.resolve_groq_key(groq_key)
+        if not g_keys and not qk:
+            return False, "GEMINI_API_KEY veya GROQ_API_KEY tanımlı değil. Secrets veya Ayarlar kutusuna anahtarınızı girin."
+
+        probe_payload = {
+            "contents": [{"role": "user", "parts": [{"text": "Tamam"}]}],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 80},
+        }
+        lines: List[str] = []
+        any_ok = False
+
+        if g_keys:
+            gk = g_keys[0]
+            for mdl in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+                t0 = time.time()
+                ok, _, _, err = cls._call_single_gemini(gk, mdl, probe_payload, 10.0)
+                dt = time.time() - t0
+                if ok:
+                    any_ok = True
+                    lines.append(f"✅ {mdl} ({dt:.2f} sn)")
+                else:
+                    lines.append(f"❌ {err}")
+            if len(g_keys) > 1:
+                lines.append(f"🔑 {len(g_keys)} Gemini anahtarı tanımlı")
+
+        if qk:
+            t0 = time.time()
+            ok_q, res_q, err_q = cls._call_openai_compat(
+                "https://api.groq.com/openai/v1/chat/completions",
+                qk, cls.GROQ_MODELS[:1], [{"role": "user", "content": "Tamam"}], "Groq", 20, 0.0, timeout_s=10.0,
+            )
+            dt = time.time() - t0
+            if ok_q:
+                any_ok = True
+                lines.append(f"✅ {res_q['provider']} ({dt:.2f} sn)")
+            else:
+                lines.append(f"❌ {err_q}")
+
+        summary = " | ".join(lines)
+        cls._set_status(any_ok, "ping", "Canlı AI Aktif" if any_ok else "", "" if any_ok else summary)
+        return any_ok, summary
 
 
 def call_llm_analyst(
@@ -7750,12 +8022,11 @@ def call_llm_analyst(
     messages: List[Dict[str, str]],
     gemini_key: str = "",
     groq_key: str = "",
-    timeout_s: float = 15.0,
+    timeout_s: float = 14.0,
     max_tokens: int = 900,
     tier: str = "DENGELI",
 ) -> Tuple[str, str]:
     """Backward-compatible wrapper routing all single/multi-turn calls through GeminiRouter."""
-    _ = groq_key
     g_contents = []
     for m in messages[-10:]:
         role = "model" if m.get("role") in ("assistant", "model") else "user"
@@ -7769,6 +8040,7 @@ def call_llm_analyst(
         contents=g_contents,
         tools=None,
         gemini_key=gemini_key,
+        groq_key=groq_key,
         tier=tier,
         max_tokens=max_tokens,
         temperature=0.35,
@@ -8294,7 +8566,7 @@ class PortfolioScenarioEngine:
 
 class FactorSensitivityEngine:
     """
-    Hybrid Macro Factor Sensitivity & Anti-Chasing Heat Detector (v11.0).
+    Hybrid Macro Factor Sensitivity & Anti-Chasing Heat Detector (v11.1).
     Blends structural asset-class/sector priors (55%) with empirical 60-bar
     betas to USD/TRY, Gram Gold, and BIST proxy (45%) for differentiated pricing.
     """
@@ -8354,22 +8626,32 @@ class FactorSensitivityEngine:
     def parse_views_from_text(cls, query: str) -> List[str]:
         t = normalize_turkish_lower(query or "")
         views: List[str] = []
-        if any(w in t for w in ("faiz düş", "faiz dus", "faizlerin düş", "faiz in", "faiz indirim", "gevşeme", "rate cut", "fed indir", "tcmb indir")):
+        if re.search(r"faiz\w*\s+(?:düş|dus|in\w*|geril|azal|gevşe|gevse)", t) or any(
+            w in t for w in ("faiz indirim", "gevşeme", "rate cut", "fed indir", "tcmb indir")
+        ):
             views.append("RATE_CUT")
-        if any(w in t for w in ("faiz art", "faiz yüks", "faizlerin art", "sıkılaş", "şahin", "rate hike")):
+        if re.search(r"faiz\w*\s+(?:art|yüks|yuks|çık|cik|sıkı|siki)", t) or any(
+            w in t for w in ("faiz art", "sıkılaş", "şahin", "rate hike")
+        ):
             views.append("RATE_HIKE")
-        if any(w in t for w in ("dolar", "kur art", "kur yüks", "kur şok", "devalüasyon", "usd")):
-            if not any(w in t for w in ("dolar düş", "dolar geril", "kur düş")):
-                views.append("USD_UP")
-        if any(w in t for w in ("enflasyon", "tüfe", "hayat pahal", "kur enflasyon")):
+        if (
+            re.search(r"(?:dolar|kur|usd|döviz|euro)\w*\s+(?:da\s+|de\s+|ise\s+)?(?:art|yüks|yuks|çık|cik|patla|şok|sok|atak|deval|koru|olursa|fırla)", t)
+            or re.search(r"\b(?:dolar|doların|dolarin|usd/try|usdtry|kurun)\b", t)
+        ) and not re.search(r"(?:dolar|kur|usd)\w*\s+(?:düş|dus|geril|ucuzla)", t):
+            views.append("USD_UP")
+        if re.search(r"enflasyon\w*|tüfe\w*|hayat pahal", t):
             views.append("INFLATION_UP")
-        if any(w in t for w in ("düzeltme", "kriz", "çök", "ayı piyasa", "düşüş bekli", "sert düş", "korunmak", "defansif")):
+        if re.search(r"(?:borsa|bist|endeks)\w*.*?(?:düş|dus|çök|cok|satış|satis|düzeltme|duzeltme|kriz|ayı|ayi)", t) or any(
+            w in t for w in ("düzeltme", "kriz", "çök", "düşüş bekli", "sert düş", "korunmak", "defansif")
+        ):
             views.append("BIST_BEAR")
-        elif any(w in t for w in ("ralli", "bist yüks", "borsa yüks", "boğa", "hızlı büyüme")):
+        elif re.search(r"(?:borsa|bist|endeks)\w*.*?(?:yüks|yuks|ralli|boğa|boga|çık|cik)", t) or any(
+            w in t for w in ("ralli", "boğa", "hızlı büyüme")
+        ):
             views.append("BIST_BULL")
-        if any(w in t for w in ("altın", "altin", "ons ", "kıymetli maden")) and any(w in t for w in ("yüks", "art", "ralli", "bekli", "koruma", "güvenli")):
+        if re.search(r"(?:altın|altin|ons|gümüş|gumus|kıymetli maden)\w*.*?(?:yüks|yuks|art|ralli|bekli|koru|güvenli)", t):
             views.append("GOLD_UP")
-        if any(w in t for w in ("nasdaq", "abd", "teknoloji", "yapay zeka", "s&p", "küresel büyüme")):
+        if re.search(r"(?:nasdaq|abd|teknoloji|yapay zeka|s&p|küresel büyüme)\w*", t):
             views.append("GLOBAL_TECH_BULL")
         return list(dict.fromkeys(views))
 
@@ -8378,10 +8660,11 @@ class FactorSensitivityEngine:
         try:
             if df is None or "Close" not in df.columns or len(df) < 2:
                 return 0.0
-            c = df["Close"].astype(float)
-            look = min(len(c) - 1, max(1, int(bars)))
-            p0 = float(c.iloc[-(look + 1)])
-            p1 = float(c.iloc[-1])
+            arr = df["Close"].to_numpy(dtype=float, copy=False)
+            n = arr.shape[0]
+            look = min(n - 1, max(1, int(bars)))
+            p0 = float(arr[n - look - 1])
+            p1 = float(arr[n - 1])
             if p0 <= 0 or not (math.isfinite(p0) and math.isfinite(p1)):
                 return 0.0
             return ((p1 / p0) - 1.0) * 100.0
@@ -8407,34 +8690,41 @@ class FactorSensitivityEngine:
         return (len(reasons) > 0, round(ret_5d, 2), ", ".join(reasons))
 
     @staticmethod
-    def _empirical_beta(snap: AssetSnapshot, proxy_snap: Optional[AssetSnapshot]) -> float:
-        if proxy_snap is None or snap.df is None or proxy_snap.df is None or len(snap.df) < 20 or len(proxy_snap.df) < 20:
-            return 0.5
+    def _fast_returns(df: Optional[pd.DataFrame], window: int = 60) -> Optional[np.ndarray]:
+        if df is None or "Close" not in df.columns or len(df) < 16:
+            return None
         try:
-            a = snap.df["Close"].astype(float).tail(65).pct_change().dropna()
-            b = proxy_snap.df["Close"].astype(float).tail(65).pct_change().dropna()
-            if len(a) < 15 or len(b) < 15:
-                return 0.5
-            ai = pd.to_datetime(a.index)
-            bi = pd.to_datetime(b.index)
-            if getattr(ai, "tz", None) is not None:
-                ai = ai.tz_localize(None)
-            if getattr(bi, "tz", None) is not None:
-                bi = bi.tz_localize(None)
-            a.index = ai.normalize()
-            b.index = bi.normalize()
-            a = a[~a.index.duplicated(keep="last")]
-            b = b[~b.index.duplicated(keep="last")]
-            pair = pd.concat([a.rename("a"), b.rename("b")], axis=1).dropna()
-            if len(pair) < 15:
-                return 0.5
-            bv = float(pair["b"].var())
-            if bv <= 1e-10:
-                return 0.0
-            beta = float(pair["a"].cov(pair["b"]) / bv)
-            return float(np.clip(beta, -0.8, 2.2)) if math.isfinite(beta) else 0.5
+            arr = df["Close"].to_numpy(dtype=float, copy=False)
+            tail = arr[-(window + 1):]
+            if tail.shape[0] < 16:
+                return None
+            prev = tail[:-1]
+            mask = np.isfinite(prev) & np.isfinite(tail[1:]) & (prev > 1e-9)
+            r = np.zeros(tail.shape[0] - 1, dtype=float)
+            r[mask] = (tail[1:][mask] / prev[mask]) - 1.0
+            return r
         except Exception:
+            return None
+
+    @classmethod
+    def _empirical_beta(cls, snap: AssetSnapshot, proxy_snap: Optional[AssetSnapshot]) -> float:
+        if proxy_snap is None:
             return 0.5
+        a = cls._fast_returns(snap.df, 60)
+        b = cls._fast_returns(proxy_snap.df, 60)
+        if a is None or b is None:
+            return 0.5
+        m = min(a.shape[0], b.shape[0])
+        if m < 15:
+            return 0.5
+        aa = a[-m:]
+        bb = b[-m:]
+        bv = float(np.var(bb))
+        if bv <= 1e-10 or not math.isfinite(bv):
+            return 0.0
+        cov = float(np.mean((aa - np.mean(aa)) * (bb - np.mean(bb))))
+        beta = cov / bv
+        return float(np.clip(beta, -0.8, 2.2)) if math.isfinite(beta) else 0.5
 
     @classmethod
     def _single_view_prior(cls, snap: AssetSnapshot, view: str) -> Tuple[float, str]:
@@ -8665,70 +8955,90 @@ class FactorSensitivityEngine:
 
 class ThesisDiscoveryEngine:
     """
-    Institutional Anti-Chasing, Portfolio-Aware Investment Discovery Engine (v11.0).
+    Institutional Anti-Chasing, Portfolio-Aware Investment Discovery Engine (v11.1).
     Replaces naive 'top composite score of the day' with strategic asset-sleeve allocation,
     6M structural trend minus 5D spike scoring, low-correlation portfolio complementarity,
     2-tranche entry levels, and invalidation stops.
     """
 
+    FLAGSHIP_GLOBAL_SYMS = frozenset({
+        "SPY", "QQQ", "VOO", "VTI", "GLD", "IAU", "SLV", "TLT", "SGOV", "SCHD",
+        "SOXX", "SMH", "GDX", "HLAL", "SPUS", "UMMA", "SPSK",
+        "NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO", "AMD",
+        "BRK-B", "LLY", "JPM", "V", "MA", "NFLX", "COST", "BTC-USD", "ETH-USD", "SOL-USD",
+    })
+    FLAGSHIP_BIST_MID = frozenset({
+        "DOAS", "TTRAK", "CCOLA", "ULKER", "AEFES", "MAVI", "ENJSA", "AKSEN",
+        "CIMSA", "AKCNS", "OYAKC", "TAVHL", "MPARK", "SELEC", "TURSG", "ANSGR",
+        "AGESA", "ANHYT", "ISMEN", "TRGYO", "BRISA", "OTKAR", "LOGO", "SOKM",
+        "VESBE", "TKFEN", "ECILC", "DEVA", "CLEBI", "ISDMR", "GWIND", "ENERY",
+    })
+
     @staticmethod
-    def _build_portfolio_return_series(pos_list: Optional[List[Dict[str, Any]]]) -> Optional[pd.Series]:
+    def _build_portfolio_return_series(pos_list: Optional[List[Dict[str, Any]]]) -> Optional[np.ndarray]:
         if not pos_list:
             return None
-        series_list = []
         tot_w = sum(max(0.0, float(p.get("weight_pct", 0.0))) for p in pos_list)
         if tot_w <= 0:
             return None
+        arrs: List[Tuple[np.ndarray, float]] = []
+        min_len = 9999
         for p in pos_list:
-            sp = p.get("snap")
-            if sp is None or sp.df is None or "Close" not in sp.df.columns or len(sp.df) < 15:
+            r = FactorSensitivityEngine._fast_returns(getattr(p.get("snap"), "df", None), 60)
+            if r is None:
                 continue
-            r = sp.df["Close"].astype(float).tail(65).pct_change().dropna()
-            if len(r) < 12:
-                continue
-            idx = pd.to_datetime(r.index)
-            if getattr(idx, "tz", None) is not None:
-                idx = idx.tz_localize(None)
-            r.index = idx.normalize()
-            r = r[~r.index.duplicated(keep="last")]
             w = float(p.get("weight_pct", 0.0)) / tot_w
-            series_list.append(r.rename(sp.symbol) * w)
-        if not series_list:
+            arrs.append((r, w))
+            min_len = min(min_len, r.shape[0])
+        if not arrs or min_len < 15:
             return None
-        comb = pd.concat(series_list, axis=1).fillna(0.0).sum(axis=1)
-        return comb if len(comb) >= 12 else None
+        comb = np.zeros(min_len, dtype=float)
+        for r, w in arrs:
+            comb += r[-min_len:] * w
+        return comb
 
     @staticmethod
-    def _corr_to_series(snap: AssetSnapshot, pf_ret: Optional[pd.Series]) -> float:
-        if pf_ret is None or snap.df is None or len(snap.df) < 15:
+    def _corr_to_series(snap: AssetSnapshot, pf_ret: Optional[np.ndarray]) -> float:
+        if pf_ret is None:
             return 0.0
-        try:
-            r = snap.df["Close"].astype(float).tail(65).pct_change().dropna()
-            idx = pd.to_datetime(r.index)
-            if getattr(idx, "tz", None) is not None:
-                idx = idx.tz_localize(None)
-            r.index = idx.normalize()
-            r = r[~r.index.duplicated(keep="last")]
-            pair = pd.concat([r.rename("a"), pf_ret.rename("p")], axis=1).dropna()
-            if len(pair) < 12 or float(pair["a"].std()) < 1e-8 or float(pair["p"].std()) < 1e-8:
-                return 0.0
-            c = float(pair["a"].corr(pair["p"]))
-            return round(c * 100.0, 0) if math.isfinite(c) else 0.0
-        except Exception:
+        r = FactorSensitivityEngine._fast_returns(snap.df, 60)
+        if r is None:
             return 0.0
+        m = min(r.shape[0], pf_ret.shape[0])
+        if m < 15:
+            return 0.0
+        aa = r[-m:]
+        pp = pf_ret[-m:]
+        sa = float(np.std(aa))
+        sp = float(np.std(pp))
+        if sa < 1e-8 or sp < 1e-8 or not (math.isfinite(sa) and math.isfinite(sp)):
+            return 0.0
+        c = float(np.corrcoef(aa, pp)[0, 1])
+        return round(c * 100.0, 0) if math.isfinite(c) else 0.0
 
-    @staticmethod
-    def _institutional_bonus(snap: AssetSnapshot) -> float:
+    @classmethod
+    def _is_flagship_candidate(cls, snap: AssetSnapshot) -> bool:
         idxs = set(snap.indices or [])
-        if "BIST_30" in idxs:
-            return 6.5
-        if "BIST_100" in idxs or snap.asset_class in ("GLOBAL_ETF", "FX_GOLD_SUKUK"):
-            return 4.5
+        if "BIST_30" in idxs or snap.symbol in cls.FLAGSHIP_BIST_MID or snap.symbol in cls.FLAGSHIP_GLOBAL_SYMS:
+            return True
+        if snap.asset_class in ("TEFAS_FUND", "FX_GOLD_SUKUK"):
+            return True
+        if snap.asset_class == "BIST_STOCK" and "BIST_100" in idxs:
+            return True
+        return False
+
+    @classmethod
+    def _institutional_bonus(cls, snap: AssetSnapshot) -> float:
+        idxs = set(snap.indices or [])
+        if "BIST_30" in idxs or snap.asset_class == "FX_GOLD_SUKUK" or snap.symbol in cls.FLAGSHIP_GLOBAL_SYMS:
+            return 14.0
         if snap.asset_class == "TEFAS_FUND":
-            return 4.0
-        if "BIST_HIGH_BETA" in idxs:
-            return -5.5
-        return 1.0
+            return 12.5
+        if snap.symbol in cls.FLAGSHIP_BIST_MID:
+            return 7.5
+        if "BIST_100" in idxs:
+            return 3.0
+        return -14.0
 
     @classmethod
     def _thesis_score(
@@ -8931,7 +9241,7 @@ class ThesisDiscoveryEngine:
         pf_ret = cls._build_portfolio_return_series(pos_list)
 
         # Strict Anti-Chasing Pool (excludes held symbols + overheated runners + SPK-blocked)
-        eligible: List[Tuple[AssetSnapshot, SignalResult]] = []
+        eligible_raw: List[Tuple[AssetSnapshot, SignalResult]] = []
         skipped_hot = 0
         for s in snapshots.values():
             g = all_scored.get(s.symbol)
@@ -8951,7 +9261,11 @@ class ThesisDiscoveryEngine:
             if is_hot:
                 skipped_hot += 1
                 continue
-            eligible.append((s, g))
+            eligible_raw.append((s, g))
+
+        # Prefer flagship TR/Global instruments whenever >= 6 flagship candidates exist
+        flagship_only = [(s, g) for s, g in eligible_raw if cls._is_flagship_candidate(s)]
+        eligible = flagship_only if len(flagship_only) >= 6 else eligible_raw
 
         sleeves = cls._sleeve_defs(eff_goal, views, eff_mg, eff_budget)
         chosen: List[Dict[str, Any]] = []
@@ -8965,6 +9279,11 @@ class ThesisDiscoveryEngine:
                 cands = [(s, g) for s, g in eligible if s.symbol not in used_syms and not is_steady_carry_asset(s)]
             if not cands:
                 continue
+
+            # Pre-filter to top 80 fast-scored candidates before empirical beta/corr refinement
+            if len(cands) > 80:
+                cands.sort(key=lambda sg: float(sg[1].composite_score) + cls._institutional_bonus(sg[0]), reverse=True)
+                cands = cands[:80]
 
             scored_c = []
             for s, g in cands:
@@ -9060,7 +9379,7 @@ class ThesisDiscoveryEngine:
 
 class ViewRebalancer:
     """
-    Expectation-to-Action Portfolio Rebalancer (v11.0).
+    Expectation-to-Action Portfolio Rebalancer (v11.1).
     Translates user macro expectations (e.g. 'faiz düşecek', 'dolar yükselecek')
     into 3 concrete, risk-capped action plans (Temkinli / Dengeli / Cesur) with
     before->after metrics, exact trade amounts, staged execution, and counter-scenario stress test.
@@ -9184,9 +9503,9 @@ class ViewRebalancer:
         crypto_cap = 0.25 if int(profile.risk_score) >= 5 else 0.15
         held_syms = {p["symbol"] for p in pos_list}
 
-        # Select top 12 anti-chasing, distinct-bucket external beneficiaries
+        # Select top 12 anti-chasing, flagship-prioritized, distinct-bucket external beneficiaries
         defensive_view = any(v in ("RATE_HIKE", "BIST_BEAR") for v in eff_views)
-        cand_pool = []
+        cand_raw = []
         for s in snapshots.values():
             g = all_scored.get(s.symbol)
             if g is None or s.symbol in held_syms:
@@ -9202,8 +9521,26 @@ class ViewRebalancer:
             is_hot, _, _ = FactorSensitivityEngine.is_overheated(s, g)
             if is_hot:
                 continue
+            cand_raw.append((s, g))
+
+        flag_raw = [(s, g) for s, g in cand_raw if ThesisDiscoveryEngine._is_flagship_candidate(s)]
+        cand_base = flag_raw if len(flag_raw) >= 6 else cand_raw
+        # Pre-filter to top 80 fast-scored candidates before empirical beta blending (< 80 ms!)
+        if len(cand_base) > 80:
+            cand_base.sort(
+                key=lambda sg: (
+                    FactorSensitivityEngine._single_view_prior(sg[0], primary_v)[0] * 0.65
+                    + (float(sg[1].composite_score) - 52.0) * 0.14
+                    + ThesisDiscoveryEngine._institutional_bonus(sg[0]) * 0.35
+                ),
+                reverse=True,
+            )
+            cand_base = cand_base[:80]
+
+        cand_pool = []
+        for s, g in cand_base:
             exp_p, cnt_p, why_p = FactorSensitivityEngine.asset_view_return_pct(s, g, eff_views, snapshots)
-            inst_b = ThesisDiscoveryEngine._institutional_bonus(s) * 0.30
+            inst_b = ThesisDiscoveryEngine._institutional_bonus(s) * 0.35
             util = exp_p * 0.65 + (float(g.composite_score) - 52.0) * 0.14 - max(0.0, -cnt_p) * 0.25 + inst_b
             cand_pool.append((util, exp_p, cnt_p, why_p, s, g))
         cand_pool.sort(key=lambda x: x[0], reverse=True)
@@ -9407,7 +9744,7 @@ class ViewRebalancer:
 
 class AlpQuantAgent:
     """
-    8-Tool Agentic Investment & Portfolio Strategist (v11.0).
+    8-Tool Agentic Investment & Portfolio Strategist (v11.1).
     Uses Gemini 3.5 Flash / Flash Lite function calling (preserving thoughtSignature verbatim)
     so the AI NEVER fabricates numbers — it selects and invokes AlpQuant's live quant engines.
     Falls back transparently to the exact same engines offline when no key/quota is available.
@@ -9803,28 +10140,31 @@ class AlpQuantAgent:
         ctx: Dict[str, Any],
         artifacts: Dict[str, Any],
         tool_trace: List[Dict[str, Any]],
+        carry_views: Optional[List[str]] = None,
     ) -> str:
-        """Smart offline dispatcher using the EXACT same quantitative tools when LLM is unreachable."""
+        """Deterministic quantitative dispatcher shared by 1-Pass Live AI & Offline mode."""
         snapshots: Dict[str, AssetSnapshot] = ctx["snapshots"]
         pos_list: List[Dict[str, Any]] = ctx.get("pos_list") or []
         held_syms = [p["symbol"] for p in pos_list]
         q_low = normalize_turkish_lower(query or "")
         mentioned = PortfolioScenarioEngine.extract_symbols(query, snapshots, held_syms)
-        views = FactorSensitivityEngine.parse_views_from_text(query)
+        parsed_v = FactorSensitivityEngine.parse_views_from_text(query)
+        views = list(dict.fromkeys((carry_views or []) + parsed_v)) if carry_views else parsed_v
         money_in = PortfolioScenarioEngine.parse_money_tl(query, 0.0)
         only_k = any(w in q_low for w in ("katılım", "katilim", "faizsiz", "helal", "islami"))
 
         is_action_intent = any(
             w in q_low for w in (
-                "ne yap", "nasıl değiştir", "nasil degistir", "bekliyorum", "öner", "oner",
-                "revize", "azalt", "artır", "artir", "dengele", "hazırlan", "hazirlan",
-                "korun", "zayıf halka", "zayif halka", "iyileştir", "iyilestir", "strateji",
-                "düzenle", "duzenle", "taşı", "tasi",
+                "ne yap", "nasıl değiştir", "nasil degistir", "nasıl güncelle", "nasil guncelle",
+                "bekliyorum", "öner", "oner", "revize", "azalt", "artır", "artir",
+                "dengele", "hazırlan", "hazirlan", "korun", "zayıf halka", "zayif halka",
+                "iyileştir", "iyilestir", "strateji", "düzenle", "duzenle", "taşı", "tasi",
             )
         )
         is_compare = len(mentioned) >= 2 and any(w in q_low for w in (" mı", " mi", " mu", " mü", "karşılaştır", "karsilastir", "hangisi", "vs"))
         is_swap_sim = any(w in q_low for w in ("satıp", "satip", "geçsem", "gecsem", "alsam", "eklesem", "satsam", "geçir", "gecir"))
         is_passive_impact = any(w in q_low for w in ("ne olur", "kaç tl", "kac tl", "etkisi", "etkilenir")) and not is_action_intent
+        is_backtest_q = any(w in q_low for w in ("geçmiş", "gecmis", "backtest", "6 ay", "6a "))
 
         def _run_t(t_name: str, t_args: Dict[str, Any]) -> Dict[str, Any]:
             t0 = time.time()
@@ -9875,6 +10215,8 @@ class AlpQuantAgent:
 
             # Default for PORTFOLIO: Build concrete 3-tier action plan!
             res = _run_t("build_rebalance_plan", {"views": views, "extra_cash_tl": money_in, "only_katilim": only_k})
+            if is_backtest_q and pos_list:
+                _run_t("backtest_basket", {"symbols": [p["symbol"] for p in pos_list[:8]], "initial_capital_tl": max(sum(p["val_tl"] for p in pos_list), 100_000.0)})
             bal_t = artifacts["rebalance_plan"]["tiers"]["DENGELI"]
             if not bal_t["trades"]:
                 return (
@@ -9894,7 +10236,7 @@ class AlpQuantAgent:
                 f"İşlemleri aracı kurumunda yaptıktan sonra portföyünü **+ Yeni Varlık Ekle / ✎ Düzenle** menüsünden güncelleyebilirsin."
             )
 
-        # DISCOVERY mode offline
+        # DISCOVERY mode
         if is_compare:
             res = _run_t("compare_assets", {"symbols": mentioned[:4]})
             rows = res.get("comparison") or []
@@ -9917,6 +10259,8 @@ class AlpQuantAgent:
             "market_filter": "Tüm Piyasalar", "only_katilim": only_k, "horizon": "ORTA",
         })
         picks = res.get("picks") or []
+        if is_backtest_q and picks:
+            _run_t("backtest_basket", {"symbols": [pk["symbol"] for pk in picks], "initial_capital_tl": bud})
         if not picks:
             return "Seçili kısıtlara uygun zirve dışı varlık bulunamadı. Filtreleri genişleterek tekrar sorabilirsin."
         lines = "\n".join(f"- **{pk['symbol']}** ({pk['role']} · {pk['alloc_tl']:,.0f} ₺): {pk['why']}" for pk in picks)
@@ -9926,6 +10270,46 @@ class AlpQuantAgent:
             "Beğendiğin varlıkları kart üzerinden **İncele** veya **⭐ Takibe Al** ile listene ekleyebilirsin."
         )
 
+    @staticmethod
+    def _build_quant_digest(artifacts: Dict[str, Any], pos_list: List[Dict[str, Any]]) -> str:
+        digest: Dict[str, Any] = {}
+        if artifacts.get("rebalance_plan"):
+            rp = artifacts["rebalance_plan"]
+            d = rp["tiers"]["DENGELI"]
+            digest["rebalance_plan"] = {
+                "view_title": rp["view_title"],
+                "counter_title": rp["counter_title"],
+                "invalidation_rule": rp["invalidation_rule"],
+                "dengeli_before_after": f"{d['before_view_tl']:+,.0f} TL ({fmt_pct(d['before_view_pct'], 1)}) -> {d['after_view_tl']:+,.0f} TL ({fmt_pct(d['after_view_pct'], 1)})",
+                "counter_before_after": f"{d['before_counter_tl']:+,.0f} TL -> {d['after_counter_tl']:+,.0f} TL",
+                "div_change": f"{d['old_div']} -> {d['new_div']}/10",
+                "fx_hedge_change": f"%{d['old_fx_w']:.0f} -> %{d['new_fx_w']:.0f}",
+                "var_95_change": f"%{d['old_var_pct']:.2f} -> %{d['new_var_pct']:.2f}",
+                "trades": [
+                    f"{t['action']} {t['symbol']} ({t['name'][:22]}): {t['amount_tl']:,.0f} TL (%{t['old_w_pct']:.0f}->%{t['new_w_pct']:.0f}) — {t['why']}"
+                    for t in d["trades"][:5]
+                ],
+            }
+        if artifacts.get("thesis_basket"):
+            tb = artifacts["thesis_basket"]
+            digest["thesis_basket"] = {
+                "budget_tl": tb["budget_tl"],
+                "view_title": tb["view_title"],
+                "skipped_overheated": tb["skipped_overheated"],
+                "picks": [
+                    f"{pk['symbol']} ({pk['name'][:22]}, {pk['role']}, {pk['alloc_tl']:,.0f} TL, %{pk['weight_pct']}, Korelasyon {fmt_pct(pk['corr_to_pf_pct'], 0)}): {pk['thesis_why']}"
+                    for pk in tb["picks"]
+                ],
+            }
+        if artifacts.get("sim"):
+            sm = artifacts["sim"]
+            digest["simulation"] = {k: v for k, v in sm.items() if k in ("title", "total_impact_tl", "total_impact_pct", "old_div", "new_div", "old_fx_w", "new_fx_w", "old_var_pct", "new_var_pct", "quant_context")}
+        if artifacts.get("comparison_card"):
+            digest["comparison"] = artifacts["comparison_card"].get("rows", [])[:4]
+        if not digest and pos_list:
+            digest["portfolio"] = [f"{p['symbol']} (%{p['weight_pct']:.0f}, skor {p['score']:.0f}p)" for p in pos_list[:10]]
+        return json.dumps(digest, ensure_ascii=False)[:3200]
+
     @classmethod
     def run_query(
         cls,
@@ -9934,10 +10318,16 @@ class AlpQuantAgent:
         chat_history: List[Dict[str, Any]],
         ctx: Dict[str, Any],
         gemini_key: str = "",
+        groq_key: str = "",
         tier: str = "DENGELI",
         on_step=None,
     ) -> Dict[str, Any]:
-        """Executes up to 3 tool-calling rounds via GeminiRouter; falls back transparently if offline."""
+        """
+        1-Pass Grounded Quantitative Agent (v11.1):
+          1. Computes exact quantitative results locally in <80ms (0 LLM quota wasted on tool selection).
+          2. Sends ONE grounded LLM request with full multi-turn context + computed quant digest.
+          3. Cascades cleanly across Gemini 3.5 Lite -> 3.1 Lite -> 3 Flash -> 3.5 Flash -> Groq Llama 3.3 70B.
+        """
         ctx = dict(ctx)
         ctx["query"] = query
         artifacts: Dict[str, Any] = {}
@@ -9950,89 +10340,77 @@ class AlpQuantAgent:
                 except Exception:
                     pass
 
-        gk = GeminiRouter.resolve_key(gemini_key)
-        if gk:
-            _notify("Soru ve portföy bağlamı Gemini ajanına aktarılıyor...")
+        # Multi-turn view carryover for follow-ups ("Peki dolar da yükselirse bu planı nasıl güncellersin?")
+        q_low = normalize_turkish_lower(query or "")
+        carry_views: List[str] = []
+        if any(w in q_low for w in ("peki", "bu plan", "ek olarak", "aynı zamanda", "ayni zamanda", " da ", " de ", "bunun üstüne")):
+            for prev in reversed(chat_history or []):
+                if prev.get("role") == "assistant" and isinstance(prev.get("rebalance_plan"), dict):
+                    carry_views = list(prev["rebalance_plan"].get("views") or [])
+                    break
+
+        # Step 1: Execute deterministic quant engines locally (< 80 ms)
+        _notify("Kantitatif portföy ve senaryo motorları çalıştırılıyor...")
+        off_txt = cls._offline_dispatch(query, mode, ctx, artifacts, tool_trace, carry_views=carry_views)
+
+        # Step 2: ONE single grounded LLM synthesis call (Gemini multi-pool -> Groq failover)
+        has_any_key = bool(
+            GeminiRouter.resolve_gemini_keys(gemini_key)
+            or GeminiRouter.resolve_groq_key(groq_key)
+            or GeminiRouter.resolve_openrouter_key()
+        )
+        if has_any_key:
+            _notify("Canlı AI stratejisti kantitatif sonuçları sentezliyor...")
             pos_list = ctx.get("pos_list") or []
             tot_tl = sum(float(p["val_tl"]) for p in pos_list)
             pf_brief = (
                 ", ".join(f"{p['symbol']} (%{p['weight_pct']:.0f}, skor {p['score']:.0f}p)" for p in pos_list[:10])
                 if pos_list else "Portföy şu an boş"
             )
-            mode_guide = (
-                "Kullanıcı 'PORTFÖYÜM' ekranında. Beklentiye dayalı 'ne yapayım / nasıl değiştireyim / dengelerim' sorularında MUTLAKA `build_rebalance_plan` aracını çağır (pasif 'ne olur' sorusuysa `run_macro_scenario`, tekil takas/ekleme sorusuysa `simulate_trades`)."
-                if mode == "PORTFOLIO"
-                else "Kullanıcı 'KEŞFET' ekranında. Yatırım önerisi veya sepet sorularında MUTLAKA `build_discovery_basket` aracını çağır (2+ sembol karşılaştırmasında `compare_assets`, kriter taramasında `screen_assets`)."
-            )
+            macro_r = ctx.get("macro_regime") or {}
+            quant_digest = cls._build_quant_digest(artifacts, pos_list)
             sys_prompt = (
                 "Sen AlpQuantPro'nun kıdemli Türk kantitatif yatırım stratejistisin.\n"
-                f"BAĞLAM: Mod={mode}. {mode_guide}\n"
+                f"EKRAN: {mode} | MAKRO: BIST genişlik %{macro_r.get('bist_breadth_pct', 50):.0f} ({macro_r.get('bist_regime', 'Dengeli')}), Kur {macro_r.get('fx_regime', 'Dengeli')}.\n"
                 f"PORTFÖY ({tot_tl:,.0f} ₺): {pf_brief}\n"
                 "KURALLAR:\n"
-                "1. ASLA rakam veya getiri tahmini uydurma; önce uygun aracı çağır, çıkan gerçek verilerle konuş.\n"
-                "2. Yanıt yapın net olsun: ilk satırda **Net Karar:** ile tek cümlelik özet -> ardından en fazla 3-4 kısa, veriye dayalı madde -> en sonda 1 kısa uygulama/risk notu. Aşağıda zaten görsel kart gösterileceği için uzun tabloları metinde tekrarlama.\n"
+                "1. Yalnızca aşağıda verilen HESAPLANAN GERÇEK VERİLER içindeki sembol, ağırlık, TL tutarı ve risk rakamlarını kullan; ASLA farklı rakam uydurma.\n"
+                "2. Doğrudan soruya odaklan: ilk satırda **Net Karar:** ile tek cümlelik özet -> ardından en fazla 3-4 kısa, aksiyon odaklı madde -> en sonda 1 kısa ters senaryo/risk notu.\n"
                 "3. 'Portföyünüz otomatik güncellendi' DEME; işlemleri kullanıcı kendi aracı kurumunda yapıp manuel güncelleyecek.\n"
-                "4. Uzun SPK uyarısı veya ders kitabı tanımı yazma.\n"
+                "4. Uzun SPK uyarısı veya genel ders kitabı tanımı yazma.\n"
                 "5. Yanıtının EN SON satırında yalnızca şu formatta 3 kısa takip sorusu ekle:\n"
                 "TAKIP_SORULARI: soru 1 | soru 2 | soru 3"
             )
 
             g_contents: List[Dict[str, Any]] = []
-            for m in (chat_history or [])[-8:]:
+            for m in (chat_history or [])[-6:]:
                 r = "model" if m.get("role") in ("assistant", "model") else "user"
                 c_txt = str(m.get("content") or "").strip()
                 if c_txt:
-                    g_contents.append({"role": r, "parts": [{"text": c_txt[:1500]}]})
-            if not g_contents or g_contents[-1].get("role") != "user":
-                g_contents.append({"role": "user", "parts": [{"text": query}]})
+                    g_contents.append({"role": r, "parts": [{"text": c_txt[:900]}]})
+            # Ensure final user turn carries the exact freshly computed quant digest!
+            grounded_user_msg = f"SORU: {query}\n\nHESAPLANAN GERÇEK VERİLER:\n{quant_digest}"
+            if g_contents and g_contents[-1].get("role") == "user":
+                g_contents[-1] = {"role": "user", "parts": [{"text": grounded_user_msg}]}
+            else:
+                g_contents.append({"role": "user", "parts": [{"text": grounded_user_msg}]})
 
-            final_text = ""
-            final_provider = ""
-            is_live_ok = False
-
-            for rnd in range(3):
-                res = GeminiRouter.generate_turn(
-                    system_prompt=sys_prompt,
-                    contents=g_contents,
-                    tools=cls.TOOL_DECLARATIONS,
-                    gemini_key=gk,
-                    tier=tier,
-                    max_tokens=1600,
-                    temperature=0.3,
-                )
-                if not res["ok"]:
-                    break
-                final_provider = res["provider"]
-                fcs = res["function_calls"]
-                if fcs:
-                    # CRITICAL: Append model raw parts VERBATIM to preserve Gemini 3+ thoughtSignature & id!
-                    g_contents.append({"role": "model", "parts": res["parts"]})
-                    resp_parts = []
-                    for fc in fcs[:4]:
-                        fn_name = str(fc.get("name") or "")
-                        fn_args = fc.get("args") if isinstance(fc.get("args"), dict) else {}
-                        _notify(f"Hesaplanıyor: {cls.TOOL_LABELS.get(fn_name, fn_name)}...")
-                        t0 = time.time()
-                        t_out, t_sum = cls._execute_tool(fn_name, fn_args, ctx, artifacts)
-                        tool_trace.append({"tool": fn_name, "summary": t_sum, "ms": round((time.time() - t0) * 1000)})
-                        fr_obj: Dict[str, Any] = {"name": fn_name, "response": {"result": t_out}}
-                        if fc.get("id"):
-                            fr_obj["id"] = fc["id"]
-                        resp_parts.append({"functionResponse": fr_obj})
-                    g_contents.append({"role": "user", "parts": resp_parts})
-                    continue
-
-                if res["text"]:
-                    final_text = res["text"]
-                    is_live_ok = True
-                    break
-
-            if is_live_ok and final_text:
-                _notify("Analiz ve aksiyon kartları hazır.")
-                cleaned, followups = cls._extract_followups(final_text, mode, artifacts)
+            res = GeminiRouter.generate_turn(
+                system_prompt=sys_prompt,
+                contents=g_contents,
+                tools=None,
+                gemini_key=gemini_key,
+                groq_key=groq_key,
+                tier=tier,
+                max_tokens=1050,
+                temperature=0.3,
+            )
+            if res["ok"] and res["text"]:
+                _notify("Canlı AI strateji analizi hazır.")
+                cleaned, followups = cls._extract_followups(res["text"], mode, artifacts)
                 return {
                     "content": cleaned,
-                    "provider": f"● {final_provider}",
+                    "provider": f"● {res['provider']}",
                     "is_live_llm": True,
                     "rebalance_plan": artifacts.get("rebalance_plan"),
                     "thesis_basket": artifacts.get("thesis_basket"),
@@ -10042,9 +10420,8 @@ class AlpQuantAgent:
                     "followups": followups,
                 }
 
-        # Transparent deterministic offline mode (same quantitative engines!)
-        _notify("Canlı Gemini yanıt vermedi — yerel kantitatif strateji motoru çalıştırılıyor...")
-        off_txt = cls._offline_dispatch(query, mode, ctx, artifacts, tool_trace)
+        # Transparent deterministic offline fallback (same quantitative outputs!)
+        _notify("Canlı AI yanıt vermedi — yerel kantitatif özet gösteriliyor.")
         cleaned_o, followups_o = cls._extract_followups(off_txt, mode, artifacts)
         return {
             "content": cleaned_o,
@@ -10432,7 +10809,7 @@ class AlpQuantAICopilot:
 
 
 # =============================================================================
-# 11. ASSET DETAIL VIEW (v11.0 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
+# 11. ASSET DETAIL VIEW (v11.1 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
 # =============================================================================
 def render_asset_detail_view(
     symbol: str,
@@ -10789,7 +11166,7 @@ def render_asset_detail_view(
         if not sym_news:
             st.info(f"Son günlerde yalnızca **{snap.symbol} ({snap.name})** özelinde yayınlanmış yeni bir KAP veya piyasa haberi bulunamadı.")
         else:
-            kap = KAPDisclosureAnalyzer(gemini_api_key=st.session_state.gemini_api_key)
+            kap = KAPDisclosureAnalyzer(gemini_api_key="")
             for d in sym_news:
                 a = kap.analyze_disclosure(d)
                 p_cls = {"OLUMLU": "aq-pill aq-pill-buy", "OLUMSUZ": "aq-pill aq-pill-sell", "HARD VETO": "aq-pill aq-pill-sell"}.get(a.sentiment, "aq-pill aq-pill-hold")
@@ -11184,10 +11561,14 @@ def render_ai_studio_workspace(
     usdtry_rate: float,
     gold_tl_rate: float,
 ) -> None:
-    """Unified Flagship v11.0 AI Studio for both Portföyüm & Keşfet (Zero Auto-Mutation)."""
+    """Unified Flagship v11.1 AI Studio for both Portföyüm & Keşfet (Zero Auto-Mutation)."""
     is_pf = mode == "PORTFOLIO"
     tier_cur = str(st.session_state.get("ai_model_tier") or "DENGELI")
-    badge = GeminiRouter.current_badge_info(st.session_state.gemini_api_key, tier=tier_cur)
+    badge = GeminiRouter.current_badge_info(
+        st.session_state.gemini_api_key,
+        tier=tier_cur,
+        groq_key=st.session_state.get("groq_api_key", ""),
+    )
     title = "✨ AI Portföy Stratejisti" if is_pf else "✨ AI Yatırım Tezi & Keşif Uzmanı"
     sub = (
         "Beklentini yaz — portföyün için Temkinli/Dengeli/Cesur işlem planı, önce→sonra etkisi ve 'Ya yanılırsam?' stres testini al."
@@ -11298,6 +11679,7 @@ def render_ai_studio_workspace(
                 reply = AlpQuantAgent.run_query(
                     query=user_q, mode=mode, chat_history=chat_hist,
                     ctx=ctx_bundle, gemini_key=st.session_state.gemini_api_key,
+                    groq_key=st.session_state.get("groq_api_key", ""),
                     tier=st.session_state.get("ai_model_tier", "DENGELI"),
                     on_step=_step_cb,
                 )
@@ -11310,6 +11692,7 @@ def render_ai_studio_workspace(
                 reply = AlpQuantAgent.run_query(
                     query=user_q, mode=mode, chat_history=chat_hist,
                     ctx=ctx_bundle, gemini_key=st.session_state.gemini_api_key,
+                    groq_key=st.session_state.get("groq_api_key", ""),
                     tier=st.session_state.get("ai_model_tier", "DENGELI"),
                 )
         chat_hist.append({"role": "assistant", **reply})
@@ -11337,7 +11720,7 @@ def _passes_kesfet_strategy(s: AssetSnapshot, g: SignalResult, strategy: str, wl
 
 
 # =============================================================================
-# 12. MAIN APPLICATION — ALPQUANT PRO v11.0
+# 12. MAIN APPLICATION — ALPQUANT PRO v11.1
 # =============================================================================
 def main() -> None:
     inject_terminal_css()
@@ -11617,14 +12000,19 @@ def main() -> None:
                 st.session_state.use_live_rss = st.checkbox("Canlı KAP & Finans Haberleri", value=st.session_state.use_live_rss)
                 st.session_state.use_live_yf_chart = st.checkbox("Grafikte Canlı Yahoo Finance", value=st.session_state.use_live_yf_chart)
                 st.session_state.gemini_api_key = st.text_input(
-                    "Gemini API Anahtarı (Canlı AI Ajanı · 3.5 Flash & Flash Lite)", value=st.session_state.gemini_api_key, type="password",
-                    help="Streamlit Cloud Secrets'ta GEMINI_API_KEY tanımlıysa otomatik kullanılır."
+                    "Gemini API Anahtarı (Birincil · Çoklu anahtar virgülle ayrılabilir)", value=st.session_state.gemini_api_key, type="password",
+                    help="Streamlit Cloud Secrets'ta GEMINI_API_KEY (veya GEMINI_API_KEY_2) tanımlıysa otomatik kullanılır."
+                )
+                st.session_state.groq_api_key = st.text_input(
+                    "Groq API Anahtarı (Ücretsiz Yedek Canlı AI · gsk_...)", value=st.session_state.get("groq_api_key", ""), type="password",
+                    help="Gemini kotası dolarsa otomatik Llama-3.3-70B'ye geçer. Streamlit Secrets: GROQ_API_KEY."
                 )
                 if st.button("🔌 AI Bağlantı Testi", key="v11_ai_ping_btn", use_container_width=True):
-                    with st.spinner("Gemini modelleri test ediliyor..."):
+                    with st.spinner("Gemini havuzları ve Groq test ediliyor..."):
                         ok_p, msg_p = GeminiRouter.ping_test(
                             st.session_state.gemini_api_key,
                             st.session_state.get("ai_model_tier", "DENGELI"),
+                            groq_key=st.session_state.get("groq_api_key", ""),
                         )
                     if ok_p:
                         st.success(msg_p)
@@ -11909,7 +12297,7 @@ def main() -> None:
                 tuple(list(snapshots.keys())[:300]),
             )
             if not cached_news:
-                kap_fb = KAPDisclosureAnalyzer(gemini_api_key=st.session_state.gemini_api_key)
+                kap_fb = KAPDisclosureAnalyzer(gemini_api_key="")
                 fb_discs = kap_fb.fetch_live_stream(snapshots, max_items=6, enable_live_rss=False)
                 cached_news = [(d, kap_fb.analyze_disclosure(d)) for d in fb_discs]
 
@@ -12912,7 +13300,7 @@ def main() -> None:
     render_html(
         """
         <div style="margin-top:28px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.10); font-size:11.5px; color:#64748B; text-align:center; line-height:1.5;">
-            AlpQuant Pro v11.0 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
+            AlpQuant Pro v11.1 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
         </div>
         """
     )
