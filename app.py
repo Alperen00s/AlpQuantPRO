@@ -1,5 +1,5 @@
 """
-AlpQuant Pro v11.2 — Institutional Multi-Asset Quantitative & AI Decision Platform
+AlpQuant Pro v11.3 — Institutional Multi-Asset Quantitative & AI Decision Platform
 Sidebar-free widescreen command-dock architecture, 2,100+ built-in / 3,200+ live multi-market universe,
 strict Participation Finance (Katılım) filtering, AI Decision Copilot & Portfolio Doctor.
 """
@@ -55,7 +55,7 @@ except Exception:
 # 1. PAGE CONFIG & TURKISH NORMALIZATION HELPERS
 # =============================================================================
 st.set_page_config(
-    page_title="AlpQuant Pro v11.2 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
+    page_title="AlpQuant Pro v11.3 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -4170,7 +4170,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.2 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.3 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     SPK Profili: Seviye {profile.risk_score}/5 (Onaylı: {lvl_txt}) &nbsp;|&nbsp;
                     Mod: {html.escape(katilim_mode)} &nbsp;|&nbsp; Tarih: {now_str}
@@ -4252,7 +4252,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.2 — Yönetici Portföy & Strateji Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.3 — Yönetici Portföy & Strateji Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     Toplam Değer: <b>{total_val_tl:,.0f} ₺</b> &nbsp;|&nbsp; Net K/Z: <b>{tot_pnl_tl:+,.0f} ₺ ({fmt_pct(tot_pnl_pct, 2)})</b> &nbsp;|&nbsp;
                     SPK Profili: Seviye {profile.risk_score}/5 ({lvl_txt}) &nbsp;|&nbsp; {div_txt} &nbsp;|&nbsp; {now_str}
@@ -4403,7 +4403,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     """Generates a downloadable executive PDF report via FPDF (or clean UTF-8 fallback)."""
     if not HAS_FPDF:
         lines = [
-            f"AlpQuant Pro v11.2 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
+            f"AlpQuant Pro v11.3 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
             f"SPK Risk Profili: Seviye {profile.risk_score}/5",
             "",
         ]
@@ -4418,7 +4418,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.2 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
+    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.3 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(
         0, 6,
@@ -4695,7 +4695,7 @@ def run_portfolio_basket_backtest(
     return metrics
 
 # =============================================================================
-# 8. ALPQUANT PRO v11.2 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
+# 8. ALPQUANT PRO v11.3 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
 # =============================================================================
 EMBEDDED_CSS = """
 <style>
@@ -5008,7 +5008,7 @@ div[data-testid="stSegmentedControl"] button {
     transition: width 0.2s ease;
 }
 
-/* v11.2 Flagship AI Strategist Studio */
+/* v11.3 Flagship AI Strategist Studio */
 .aq-ai-hero {
     background: linear-gradient(135deg, rgba(37,99,235,0.13) 0%, #111622 68%);
     border: 1px solid rgba(59,130,246,0.28);
@@ -5627,8 +5627,9 @@ class CloudAuthStore:
 
     @staticmethod
     def _clean_secret_val(raw: Any) -> str:
-        s = str(raw if raw is not None else "")
-        s = re.sub(r"[\u200b\u200c\u200d\ufeff\r\n\t]+", "", s).strip()
+        s = re.sub(r"[\u200b\u200c\u200d\ufeff\r\n\t]+", "", str(raw if raw is not None else "")).strip()
+        _wrap = " <>[](){}`'\"‘’“”,;"
+        s = s.strip(_wrap)
         while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
             s = s[1:-1].strip()
         # Strip accidental pasted TOML/env assignment prefixes like `GEMINI_API_KEY = "..."`
@@ -5638,6 +5639,7 @@ class CloudAuthStore:
             s,
             flags=re.IGNORECASE,
         ).strip()
+        s = s.strip(_wrap)
         while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
             s = s[1:-1].strip()
         low = s.lower()
@@ -7491,7 +7493,7 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
 
 
 # =============================================================================
-# 10B. ALPQUANT v11.2 — GEMINI ROUTER, SCENARIO, REBALANCER & AGENTIC ENGINE
+# 10B. ALPQUANT v11.3 — GEMINI ROUTER, SCENARIO, REBALANCER & AGENTIC ENGINE
 # =============================================================================
 _LAST_LLM_ERROR: str = ""
 _FALLBACK_LLM_STORE: Dict[str, Any] = {
@@ -7513,7 +7515,7 @@ else:
 
 class GeminiRouter:
     """
-    Persistent Zero-Downtime Multi-Pool LLM Router (v11.2 · Seçenek A):
+    Persistent Zero-Downtime Multi-Pool LLM Router (v11.3 · Seçenek A):
       - Stores health cooldowns & last live status inside `@st.cache_resource` + `st.session_state`
         so `st.rerun()` NEVER wipes failure/cooldown state or displays misleading green badges.
       - Removes broken Vertex OAuth endpoint (which threw HTTP 401 and masked real Gemini errors).
@@ -7548,7 +7550,7 @@ class GeminiRouter:
         "llama-3.1-8b-instant",
     )
     OPENROUTER_MODELS = ("meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free")
-    UA_HEADER = "Mozilla/5.0 (compatible; AlpQuantPro/11.2)"
+    UA_HEADER = "Mozilla/5.0 (compatible; AlpQuantPro/11.3)"
 
     @classmethod
     def _store(cls) -> Dict[str, Any]:
@@ -7815,10 +7817,9 @@ class GeminiRouter:
 
     @staticmethod
     def _contents_to_openai_messages(system_prompt: str, contents: List[Dict[str, Any]]) -> List[Dict[str, str]]:
-        msgs: List[Dict[str, str]] = []
-        if system_prompt:
-            msgs.append({"role": "system", "content": str(system_prompt)})
-        for turn in contents[-10:]:
+        """Converts Gemini contents to strictly alternating OpenAI/Groq messages with zero dropped context."""
+        raw_msgs: List[Tuple[str, str]] = []
+        for turn in contents[-12:]:
             role = "assistant" if turn.get("role") in ("model", "assistant") else "user"
             chunks: List[str] = []
             for p in turn.get("parts") or []:
@@ -7831,7 +7832,18 @@ class GeminiRouter:
                     chunks.append(json.dumps(fr.get("response") or {}, ensure_ascii=False)[:1800])
             txt = "\n".join(c for c in chunks if c.strip()).strip()
             if txt:
-                msgs.append({"role": role, "content": txt})
+                raw_msgs.append((role, txt))
+        merged: List[Tuple[str, str]] = []
+        for r, t in raw_msgs:
+            if merged and merged[-1][0] == r:
+                merged[-1] = (r, merged[-1][1] + "\n\n" + t)
+            else:
+                merged.append((r, t))
+        msgs: List[Dict[str, str]] = []
+        if system_prompt:
+            msgs.append({"role": "system", "content": str(system_prompt)})
+        for r, t in merged:
+            msgs.append({"role": r, "content": t})
         return msgs
 
     @classmethod
@@ -7915,6 +7927,8 @@ class GeminiRouter:
                 "temperature": float(temperature),
                 "max_tokens": int(max_tokens),
             }
+            if mdl.startswith("openai/gpt-oss"):
+                payload["reasoning_effort"] = "low"
             headers = {
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
@@ -7931,7 +7945,9 @@ class GeminiRouter:
                 )
                 with urllib.request.urlopen(req, timeout=timeout_s) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                txt = str((data.get("choices") or [{}])[0].get("message", {}).get("content") or "").strip()
+                txt = str((data.get("choices") or [{}])[0].get("message", {}).get("content") or "")
+                txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.DOTALL | re.IGNORECASE).strip()
+                txt = re.sub(r"^.*?</think>", "", txt, flags=re.DOTALL | re.IGNORECASE).strip()
                 if txt:
                     prov = f"{prov_prefix} · {cls._friendly_model(mdl)}"
                     return True, {
@@ -8119,7 +8135,7 @@ class GeminiRouter:
             g_mdls = cls._get_active_groq_models(qk)[:4]
             ok_q, res_q, err_q = cls._call_openai_compat(
                 "https://api.groq.com/openai/v1/chat/completions",
-                qk, g_mdls, [{"role": "user", "content": "Tamam"}], "Groq", 24, 0.0, timeout_s=10.0,
+                qk, g_mdls, [{"role": "user", "content": "Tamam"}], "Groq", 200, 0.0, timeout_s=10.0,
             )
             dt = time.time() - t0
             if ok_q:
@@ -8799,7 +8815,7 @@ class PortfolioScenarioEngine:
 
 class FactorSensitivityEngine:
     """
-    Hybrid Macro Factor Sensitivity & Anti-Chasing Heat Detector (v11.2).
+    Hybrid Macro Factor Sensitivity & Anti-Chasing Heat Detector (v11.3).
     Blends structural asset-class/sector priors (55%) with empirical 60-bar
     betas to USD/TRY, Gram Gold, and BIST proxy (45%) for differentiated pricing.
     """
@@ -9188,7 +9204,7 @@ class FactorSensitivityEngine:
 
 class ThesisDiscoveryEngine:
     """
-    Institutional Anti-Chasing, Portfolio-Aware Investment Discovery Engine (v11.2).
+    Institutional Anti-Chasing, Portfolio-Aware Investment Discovery Engine (v11.3).
     Replaces naive 'top composite score of the day' with strategic asset-sleeve allocation,
     6M structural trend minus 5D spike scoring, low-correlation portfolio complementarity,
     2-tranche entry levels, and invalidation stops.
@@ -9612,7 +9628,7 @@ class ThesisDiscoveryEngine:
 
 class ViewRebalancer:
     """
-    Expectation-to-Action Portfolio Rebalancer (v11.2).
+    Expectation-to-Action Portfolio Rebalancer (v11.3).
     Translates user macro expectations (e.g. 'faiz düşecek', 'dolar yükselecek')
     into 3 concrete, risk-capped action plans (Temkinli / Dengeli / Cesur) with
     before->after metrics, exact trade amounts, staged execution, and counter-scenario stress test.
@@ -9977,7 +9993,7 @@ class ViewRebalancer:
 
 class AlpQuantAgent:
     """
-    8-Tool Agentic Investment & Portfolio Strategist (v11.2).
+    8-Tool Agentic Investment & Portfolio Strategist (v11.3).
     Uses Gemini 3.5 Flash / Flash Lite function calling (preserving thoughtSignature verbatim)
     so the AI NEVER fabricates numbers — it selects and invokes AlpQuant's live quant engines.
     Falls back transparently to the exact same engines offline when no key/quota is available.
@@ -10386,6 +10402,7 @@ class AlpQuantAgent:
         artifacts: Dict[str, Any],
         tool_trace: List[Dict[str, Any]],
         carry_views: Optional[List[str]] = None,
+        prior_state: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Deterministic quantitative dispatcher shared by 1-Pass Live AI & Offline mode."""
         snapshots: Dict[str, AssetSnapshot] = ctx["snapshots"]
@@ -10402,7 +10419,15 @@ class AlpQuantAgent:
         views = list(dict.fromkeys((carry_views or []) + parsed_v)) if carry_views else parsed_v
         money_in = PortfolioScenarioEngine.parse_money_tl(query, 0.0)
         explicit_k = any(w in q_low for w in ("katılım", "katilim", "faizsiz", "helal", "islami"))
-        only_k = cls._infer_portfolio_katilim(pos_list, explicit_k, q_low)
+        explicit_non_k = any(w in q_low for w in ("konvansiyonel", "faizli", "tüm evren", "tum evren", "sınır olmadan"))
+        if explicit_k:
+            only_k = True
+        elif explicit_non_k:
+            only_k = False
+        elif prior_state and prior_state.get("prev_only_katilim") is True and mode == "DISCOVERY":
+            only_k = True
+        else:
+            only_k = cls._infer_portfolio_katilim(pos_list, False, q_low)
 
         is_no_sell_dilution = bool(
             pos_list and (
@@ -10516,6 +10541,23 @@ class AlpQuantAgent:
                     f"- **Yaklaşım:** {focus_p['advice']}"
                 )
 
+            # Anti-generic-reset guard: on follow-up turns without macro view or explicit full rebalance request,
+            # NEVER overwrite the conversation with a brand-new 'Genel Portföy Optimizasyonu' card!
+            has_prior_turn = bool(prior_state and prior_state.get("has_prior"))
+            explicit_full_opt = any(
+                w in q_low for w in (
+                    "portföyümü", "portfoyumu", "dengele", "optimize", "değişiklik", "degisiklik",
+                    "zayıf halka", "zayif halka", "dağıt", "dagit", "yeniden kur", "baştan kur", "bastan kur",
+                )
+            )
+            if has_prior_turn and not views and not explicit_full_opt and pos_list:
+                focus_p = next((p for p in pos_list if p["symbol"] in mentioned), max(pos_list, key=lambda p: p["weight_pct"]))
+                tool_trace.append({"tool": "get_portfolio_overview", "summary": f"Bağlam korundu ({focus_p['symbol']} ve portföy özeti)", "ms": 1})
+                return (
+                    f"**Portföy Bağlamı:** Toplam portföy değerin **{sum(float(p['val_tl']) for p in pos_list):,.0f} ₺** · Çeşitlendirme **{xray.get('div_score', 5):.1f}/10** · Günlük VaR **%{xray.get('var_95_pct', 0):.2f}**.\n"
+                    f"- En yüksek ağırlık: **{focus_p['symbol']}** (%{focus_p['weight_pct']:.1f}, skor {focus_p['score']:.0f}/100, {focus_p['sig'].action})."
+                )
+
             # Default for PORTFOLIO: Build concrete 3-tier action plan (respect locked symbols if 'satmadan'/'dokunmadan')!
             locked_s = [s for s in mentioned if s in held_syms] if any(w in q_low for w in ("satmadan", "dokunmadan", "bozmadan")) else None
             t0 = time.time()
@@ -10564,16 +10606,27 @@ class AlpQuantAgent:
                     + "\n".join(f"- **{r['symbol']}**: Skor {r['score']:.0f}p | 6A {fmt_pct(r['ret_6m_pct'], 1)} | RSI {r['rsi_14']:.0f}" for r in rows)
                 )
 
-        bud = money_in if money_in >= 1_000.0 else 50_000.0
+        bud = money_in if money_in >= 1_000.0 else (
+            float(prior_state["prev_budget_tl"]) if (prior_state and float(prior_state.get("prev_budget_tl") or 0.0) >= 1_000.0) else 50_000.0
+        )
         goal_d = "KORUMA" if any(w in q_low for w in ("koru", "güvenli", "düşük risk", "defansif")) else (
             "DIP" if any(w in q_low for w in ("dip", "ucuz kal", "düşmüş")) else (
                 "BUYUME" if any(w in q_low for w in ("büyüme", "dinamik")) else "DENGELI"
             )
         )
+        mf_d = "Tüm Piyasalar"
+        if any(w in q_low for w in ("tefas", "sadece fon", "fonlarıyla", "fonlariyla", "fonlarla")):
+            mf_d = "TEFAS Fonları"
+        elif any(w in q_low for w in ("sadece bist", "borsa istanbul")):
+            mf_d = "BIST Payları"
+        elif any(w in q_low for w in ("sadece abd", "nasdaq", "abd hisse")):
+            mf_d = "Küresel ETF & ABD"
+        elif any(w in q_low for w in ("sadece kripto", "bitcoin")):
+            mf_d = "Kripto & 3x ETF"
         res = _run_t("build_discovery_basket", {
             "goal": goal_d, "budget_tl": bud,
             "macro_view": views[0] if views else "",
-            "market_filter": "Tüm Piyasalar", "only_katilim": only_k, "horizon": "ORTA",
+            "market_filter": mf_d, "only_katilim": only_k, "horizon": "ORTA",
         })
         picks = res.get("picks") or []
         if is_backtest_q and picks:
@@ -10620,12 +10673,325 @@ class AlpQuantAgent:
             }
         if artifacts.get("sim"):
             sm = artifacts["sim"]
-            digest["simulation"] = {k: v for k, v in sm.items() if k in ("title", "total_impact_tl", "total_impact_pct", "old_div", "new_div", "old_fx_w", "new_fx_w", "old_var_pct", "new_var_pct", "quant_context")}
+            if sm.get("kind") == "DILUTION":
+                digest["dilution_plan"] = {
+                    "symbol": sm.get("symbol"),
+                    "cur_w_pct": sm.get("cur_w_pct"),
+                    "sym_val_tl": sm.get("sym_val_tl"),
+                    "t1_w": sm.get("t1_w"),
+                    "need_t1_tl": sm.get("need_t1_tl"),
+                    "m3_tl": sm.get("m3_tl"),
+                    "m6_tl": sm.get("m6_tl"),
+                    "t2_w": sm.get("t2_w"),
+                    "need_t2_tl": sm.get("need_t2_tl"),
+                    "verdict_tag": sm.get("verdict_tag"),
+                    "only_katilim": bool(sm.get("only_katilim")),
+                    "picks": [
+                        f"{pk['symbol']} ({pk['alloc_tl']:,.0f} TL, {pk['role']})"
+                        for pk in (sm.get("new_buy_picks") or [])
+                    ],
+                    "quant_context": str(sm.get("quant_context") or "")[:900],
+                }
+            else:
+                digest["simulation"] = {k: v for k, v in sm.items() if k in ("title", "total_impact_tl", "total_impact_pct", "old_div", "new_div", "old_fx_w", "new_fx_w", "old_var_pct", "new_var_pct", "quant_context")}
+        if artifacts.get("backtest"):
+            digest["backtest"] = artifacts["backtest"]
         if artifacts.get("comparison_card"):
             digest["comparison"] = artifacts["comparison_card"].get("rows", [])[:4]
         if not digest and pos_list:
             digest["portfolio"] = [f"{p['symbol']} (%{p['weight_pct']:.0f}, skor {p['score']:.0f}p)" for p in pos_list[:10]]
-        return json.dumps(digest, ensure_ascii=False)[:3200]
+        return json.dumps(digest, ensure_ascii=False)[:3600]
+
+    @staticmethod
+    def _history_to_contents(chat_history: List[Dict[str, Any]], current_query: str, limit: int = 12) -> List[Dict[str, Any]]:
+        """
+        Builds a clean alternating multi-turn LLM history so the model truly remembers the conversation:
+        previous assistant answers are kept (up to 1600 chars) together with the exact quantitative
+        digest that was computed in THAT turn, consecutive same-role turns are merged and the
+        current (not-yet-answered) user message is excluded.
+        """
+        hist = list(chat_history or [])
+        if hist and hist[-1].get("role") == "user" and str(hist[-1].get("content") or "").strip() == str(current_query or "").strip():
+            hist = hist[:-1]
+        items: List[Tuple[str, str]] = []
+        for m in hist[-limit:]:
+            role = "model" if m.get("role") in ("assistant", "model") else "user"
+            txt = str(m.get("content") or "").strip()
+            if not txt:
+                continue
+            if role == "model":
+                txt = txt[:1600]
+                dg = str(m.get("quant_digest") or "").strip()
+                if dg and dg != "{}":
+                    txt += f"\n[O turda hesaplanan gerçek veriler: {dg[:1500]}]"
+            else:
+                txt = txt[:900]
+            items.append((role, txt))
+        merged: List[Tuple[str, str]] = []
+        for r, t in items:
+            if merged and merged[-1][0] == r:
+                merged[-1] = (r, merged[-1][1] + "\n" + t)
+            else:
+                merged.append((r, t))
+        while merged and merged[0][0] != "user":
+            merged.pop(0)
+        return [{"role": r, "parts": [{"text": t}]} for r, t in merged]
+
+    @staticmethod
+    def _extract_prior_state(chat_history: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Extracts structured state (active artifact kind, views, picks, budget, Katılım mode) from recent turns."""
+        hist = list(chat_history or [])
+        prev_msg = next((m for m in reversed(hist) if m.get("role") == "assistant"), None)
+        if not prev_msg:
+            return {
+                "has_prior": False, "prev_user_q": "", "prev_digest": "", "prev_kind": "NONE",
+                "prev_views": [], "prev_symbols": [], "prev_budget_tl": 0.0,
+                "prev_only_katilim": None, "prev_sim": None,
+            }
+        trim_hist = hist[:-1] if (hist and hist[-1].get("role") == "user") else hist
+        prev_user_q = next(
+            (str(m.get("content") or "").strip() for m in reversed(trim_hist) if m.get("role") == "user" and str(m.get("content") or "").strip()),
+            "",
+        )
+        prev_digest = str(prev_msg.get("quant_digest") or "")
+        # Walk back to find the most recent substantive artifact if the immediately prior turn was a pure follow-up
+        prev_kind = "CHAT"
+        prev_views: List[str] = []
+        prev_symbols: List[str] = []
+        prev_budget_tl = 0.0
+        prev_only_katilim: Optional[bool] = None
+        prev_sim: Optional[Dict[str, Any]] = None
+
+        def _add_sym(s_val: Any) -> None:
+            su = str(s_val or "").strip().upper()
+            if su and su not in prev_symbols:
+                prev_symbols.append(su)
+
+        for m in reversed(hist):
+            if m.get("role") != "assistant":
+                continue
+            rp = m.get("rebalance_plan")
+            tb = m.get("thesis_basket")
+            cc = m.get("comparison_card")
+            sm = m.get("sim")
+            if isinstance(rp, dict):
+                prev_kind = "REBALANCE_PLAN"
+                prev_views = list(rp.get("views") or [])
+                prev_budget_tl = float(rp.get("extra_cash_tl") or 0.0)
+                if rp.get("only_katilim") is not None:
+                    prev_only_katilim = bool(rp.get("only_katilim"))
+                d_tier = ((rp.get("tiers") or {}).get("DENGELI") or {})
+                for tr in d_tier.get("trades") or []:
+                    _add_sym(tr.get("symbol"))
+                break
+            if isinstance(tb, dict):
+                prev_kind = "THESIS_BASKET"
+                prev_views = list(tb.get("views") or [])
+                prev_budget_tl = float(tb.get("budget_tl") or 0.0)
+                if tb.get("only_katilim") is not None:
+                    prev_only_katilim = bool(tb.get("only_katilim"))
+                for pk in tb.get("picks") or []:
+                    _add_sym(pk.get("symbol"))
+                break
+            if isinstance(sm, dict) and sm.get("kind"):
+                prev_kind = str(sm.get("kind"))
+                prev_sim = sm
+                if prev_kind == "DILUTION":
+                    _add_sym(sm.get("symbol"))
+                    prev_budget_tl = float(sm.get("need_t1_tl") or 0.0)
+                    if sm.get("only_katilim") is not None:
+                        prev_only_katilim = bool(sm.get("only_katilim"))
+                    for pk in sm.get("new_buy_picks") or []:
+                        _add_sym(pk.get("symbol"))
+                else:
+                    if sm.get("recommended_symbol"):
+                        _add_sym(sm.get("recommended_symbol"))
+                    for r in sm.get("rows") or []:
+                        _add_sym(r.get("symbol"))
+                break
+            if isinstance(cc, dict):
+                prev_kind = "COMPARISON"
+                for r in cc.get("rows") or []:
+                    _add_sym(r.get("symbol"))
+                break
+
+        return {
+            "has_prior": True,
+            "prev_user_q": prev_user_q,
+            "prev_digest": prev_digest,
+            "prev_kind": prev_kind,
+            "prev_views": prev_views,
+            "prev_symbols": prev_symbols,
+            "prev_budget_tl": prev_budget_tl,
+            "prev_only_katilim": prev_only_katilim,
+            "prev_sim": prev_sim,
+        }
+
+    @staticmethod
+    def _build_followup_context_facts(
+        query: str,
+        prior_state: Dict[str, Any],
+        ctx: Dict[str, Any],
+    ) -> Tuple[str, str]:
+        """
+        Builds live verified metrics for symbols referenced in the follow-up + prior turn,
+        and exact pre-computed dilution timeline math when user follows up with a TL amount.
+        Returns (facts_for_llm, offline_fallback_text).
+        """
+        snapshots: Dict[str, AssetSnapshot] = ctx.get("snapshots") or {}
+        all_scored: Dict[str, SignalResult] = ctx.get("all_scored") or {}
+        pos_list: List[Dict[str, Any]] = ctx.get("pos_list") or []
+        held_syms = [p["symbol"] for p in pos_list]
+        mentioned = PortfolioScenarioEngine.extract_symbols(query, snapshots, held_syms)
+
+        target_syms: List[str] = []
+        for s in list(mentioned) + list(prior_state.get("prev_symbols") or []):
+            if s in snapshots and s not in target_syms:
+                target_syms.append(s)
+            if len(target_syms) >= 7:
+                break
+
+        lines: List[str] = []
+        dilution_offline = ""
+        amt = PortfolioScenarioEngine.parse_money_tl(query, 0.0)
+        ps = prior_state.get("prev_sim")
+        if prior_state.get("prev_kind") == "DILUTION" and isinstance(ps, dict) and amt > 0.0:
+            sym = str(ps.get("symbol") or "")
+            sym_val = float(ps.get("sym_val_tl") or 0.0)
+            tot_tl = sum(float(p["val_tl"]) for p in pos_list)
+            t1_w = float(ps.get("t1_w") or 25.0)
+            t2_w = float(ps.get("t2_w") or 20.0)
+            need1 = float(ps.get("need_t1_tl") or 0.0)
+            need2 = float(ps.get("need_t2_tl") or 0.0)
+            m_t1 = need1 / max(amt, 1.0)
+            m_t2 = need2 / max(amt, 1.0)
+            new_tot = tot_tl + amt
+            new_w = (sym_val / max(new_tot, 1.0)) * 100.0
+            cur_w = float(ps.get("cur_w_pct") or 0.0)
+            lines.append("DİLÜSYON / YENİ ALIM TAKİP HESABI (DOĞRULANMIŞ KESİN RAKAMLAR, 0 ₺ SATIŞ):")
+            lines.append(
+                f"- Aylık +{amt:,.0f} ₺ diğer varlıklara düzenli yeni alım yapılırsa: "
+                f"{sym} %{cur_w:.1f} → %{t1_w:.0f} hedefi yaklaşık **{m_t1:.1f} ay** sürer (+{need1:,.0f} ₺ toplam yeni alım); "
+                f"%{t2_w:.0f} hedefi yaklaşık **{m_t2:.1f} ay** sürer (+{need2:,.0f} ₺ toplam yeni alım)."
+            )
+            lines.append(
+                f"- Tek seferde +{amt:,.0f} ₺ diğer varlıklara eklenirse: Toplam portföy {tot_tl:,.0f} ₺ → {new_tot:,.0f} ₺ olur, "
+                f"{sym} ağırlığı %{cur_w:.1f} → **%{new_w:.1f}** seviyesine iner."
+            )
+            dilution_offline = (
+                f"**{sym} Satmadan Seyreltme Takip Hesabı ({amt:,.0f} ₺):**\n\n"
+                f"- **Aylık düzenli +{amt:,.0f} ₺ ekleme:** %{t1_w:.0f} hedefine (+{need1:,.0f} ₺) yaklaşık **{m_t1:.1f} ayda**, "
+                f"%{t2_w:.0f} hedefine (+{need2:,.0f} ₺) yaklaşık **{m_t2:.1f} ayda** ulaşırsın.\n"
+                f"- **Tek seferde +{amt:,.0f} ₺ ekleme:** Toplam portföy {tot_tl:,.0f} ₺ → **{new_tot:,.0f} ₺** olur ve {sym} ağırlığı **%{cur_w:.1f} → %{new_w:.1f}** bandına geriler."
+            )
+
+        if target_syms:
+            lines.append("İLGİLİ VARLIKLARIN GÜNCEL CANLI METRİKLERİ:")
+            for s in target_syms:
+                sp = snapshots[s]
+                sg = all_scored.get(s)
+                if not sg:
+                    continue
+                fc = compute_price_forecast(sp, sg)
+                dec = fc["dec"]
+                r6m = FactorSensitivityEngine._trailing_return_pct(sp.df, 126)
+                val_m = (
+                    f"F/K {sp.pe_ratio:.1f}x"
+                    if sp.pe_ratio is not None
+                    else (f"TER %{sp.ter_pct:.2f}" if sp.ter_pct is not None else "—")
+                )
+                kat_s = "Katılım" if sp.is_katilim else "Standart"
+                lines.append(
+                    f"- {s} ({sp.name[:24]} · {kat_s}): {sp.last_price:,.{dec}f} {sp.currency} | "
+                    f"Skor {sg.composite_score:.0f}/100 ({sg.action}) | RSI {sg.rsi_14:.0f} | 6A {fmt_pct(r6m, 1)} | "
+                    f"{val_m} | Stop {sg.stop_loss:,.{dec}f} | 90G Hedef {fc['target_90d']:,.{dec}f}"
+                )
+
+        if not lines:
+            return "Ek sembol metriği gerekmedi; önceki sohbet verisi kullanılacak.", ""
+        return "\n".join(lines), dilution_offline
+
+    @classmethod
+    def _classify_turn_intent(
+        cls,
+        query: str,
+        mode: str,
+        chat_history: List[Dict[str, Any]],
+        ctx: Dict[str, Any],
+    ) -> Tuple[str, Dict[str, Any]]:
+        """
+        3-way multi-turn conversational intent router:
+          - 'CONVERSATIONAL_FOLLOWUP': answer naturally from prior turn + live facts, NO redundant card reset.
+          - 'REFINED_CALCULATION': run a focused calculation (backtest prior basket, carry over views/budget/Katılım).
+          - 'NEW_TOPIC': fresh standalone analysis / card.
+        """
+        prior = cls._extract_prior_state(chat_history)
+        if not prior["has_prior"]:
+            return "NEW_TOPIC", prior
+
+        q_low = normalize_turkish_lower(query or "")
+        # Scrub past-reference forms of 'öner-' so 'önerdiğin varlıklardan hangisi?' never triggers imperative 'öner'!
+        q_no_past_ref = re.sub(r"\b(?:önerdiğin|onerdigin|önerdiğiniz|onerdiginiz|önerilen|onerilen)\w*", "", q_low)
+
+        snapshots: Dict[str, AssetSnapshot] = ctx.get("snapshots") or {}
+        held_syms = [p["symbol"] for p in (ctx.get("pos_list") or [])]
+        mentioned = PortfolioScenarioEngine.extract_symbols(query, snapshots, held_syms)
+        prev_syms_set = set(prior.get("prev_symbols") or [])
+        parsed_views = FactorSensitivityEngine.parse_views_from_text(query)
+        money_in = PortfolioScenarioEngine.parse_money_tl(query, 0.0)
+
+        explicit_no_sell_dilution = bool(
+            re.search(r"sat\w*\s+yapmak\s+yerine|satmak\s+yerine|satmadan.*(?:oran|ağırlık|agirlik|düşür|dusur|seyrelt)", q_low)
+        )
+        explicit_compare = len(mentioned) >= 2 and (
+            any(w in q_low for w in ("karşılaştır", "karsilastir", " vs ", "kıyasla", "kiyasla"))
+            or (
+                any(w in q_low for w in (" mı", " mi", " mu", " mü"))
+                and any(s not in prev_syms_set for s in mentioned)
+            )
+        )
+        explicit_swap = (not explicit_no_sell_dilution) and bool(mentioned) and any(
+            w in q_low for w in ("satıp", "satip", "satsam", "geçsem", "gecsem", "bozdurup")
+        )
+        explicit_backtest = any(
+            w in q_low for w in ("backtest", "geçmiş performans", "gecmis performans", "6 aylık geçmiş", "6 aylik gecmis")
+        )
+        explicit_rebalance = (
+            bool(parsed_views) and any(
+                w in q_low for w in ("ne yap", "nasıl değiştir", "nasil degistir", "plan", "dengele", "güncelle", "guncelle", "revize", "uyarla", "bekliyorum")
+            )
+        ) or any(
+            w in q_low for w in ("planı yeniden kur", "plani yeniden kur", "yeniden dengele", "portföyümü dengele", "portföyümü optimize", "portfoyumu optimize", "yeni plan kur")
+        )
+        explicit_passive_macro = bool(parsed_views) and any(
+            w in q_low for w in ("ne olur", "kaç tl etkilenir", "kac tl etkilenir", "etkisi ne")
+        )
+        explicit_new_basket = any(
+            w in q_no_past_ref for w in (
+                "sepet öner", "sepet oner", "sepet kur", "alternatif öner", "alternatif oner",
+                "başka varlık öner", "baska varlik oner", "yeniden öner", "yeniden oner",
+            )
+        ) or (
+            mode == "DISCOVERY" and money_in >= 1_000.0 and any(w in q_low for w in ("bütçe", "butce", "tl ile", "₺ ile", "sepet"))
+        )
+
+        # Rule 1: Keep DILUTION follow-ups strictly conversational (never reset to AZALT KPC / Genel Optimizasyon!)
+        if prior["prev_kind"] == "DILUTION" and not (
+            explicit_rebalance or explicit_compare or explicit_swap or explicit_passive_macro or explicit_new_basket
+        ):
+            return "CONVERSATIONAL_FOLLOWUP", prior
+
+        # Rule 2: Explicit calculation / card requests
+        if any((explicit_no_sell_dilution, explicit_compare, explicit_swap, explicit_rebalance, explicit_passive_macro, explicit_new_basket, explicit_backtest)):
+            is_carry_phrase = any(
+                w in q_low for w in ("peki", "ek olarak", "aynı zamanda", "ayni zamanda", " da ", " de ", "bunun üstüne", "bu plan", "bu sepet", "alternatif", "sadece tefas", "sadece katılım", "sadece katilim")
+            )
+            if (explicit_backtest and prior["prev_symbols"]) or (is_carry_phrase and (prior["prev_views"] or prior["prev_budget_tl"] > 0 or prior["prev_only_katilim"] is not None)):
+                return "REFINED_CALCULATION", prior
+            return "NEW_TOPIC", prior
+
+        # Rule 3: No explicit new-card command -> pure conversational follow-up!
+        return "CONVERSATIONAL_FOLLOWUP", prior
 
     @classmethod
     def run_query(
@@ -10640,10 +11006,12 @@ class AlpQuantAgent:
         on_step=None,
     ) -> Dict[str, Any]:
         """
-        1-Pass Grounded Quantitative Agent (v11.2):
-          1. Computes exact quantitative results locally in <80ms (0 LLM quota wasted on tool selection).
-          2. Sends ONE grounded LLM request with full multi-turn context + computed quant digest.
-          3. Cascades cleanly across Gemini 3.5 Lite -> 3.1 Lite -> 3 Flash -> 3.5 Flash -> Groq Llama 3.3 70B.
+        1-Pass Grounded Quantitative Agent (v11.3 — true multi-turn continuity):
+          1. Classifies turn as CONVERSATIONAL_FOLLOWUP / REFINED_CALCULATION / NEW_TOPIC.
+          2. Follow-ups NEVER overwrite prior plans with unrelated generic cards; instead they carry
+             live verified metrics + pre-computed math (e.g. exact dilution months & post-inflow weight).
+          3. Refined calculations inherit prior views/budget/Katılım/symbols cleanly.
+          4. Sends full alternating multi-turn history (with per-turn quant digests) to Gemini or Groq.
         """
         ctx = dict(ctx)
         ctx["query"] = query
@@ -10657,18 +11025,58 @@ class AlpQuantAgent:
                 except Exception:
                     pass
 
-        # Multi-turn view carryover for follow-ups ("Peki dolar da yükselirse bu planı nasıl güncellersin?")
+        intent_mode, prior_state = cls._classify_turn_intent(query, mode, chat_history, ctx)
         q_low = normalize_turkish_lower(query or "")
-        carry_views: List[str] = []
-        if any(w in q_low for w in ("peki", "bu plan", "ek olarak", "aynı zamanda", "ayni zamanda", " da ", " de ", "bunun üstüne")):
-            for prev in reversed(chat_history or []):
-                if prev.get("role") == "assistant" and isinstance(prev.get("rebalance_plan"), dict):
-                    carry_views = list(prev["rebalance_plan"].get("views") or [])
-                    break
+        off_txt = ""
+        followup_facts = ""
 
-        # Step 1: Execute deterministic quant engines locally (< 80 ms)
-        _notify("Kantitatif portföy ve senaryo motorları çalıştırılıyor...")
-        off_txt = cls._offline_dispatch(query, mode, ctx, artifacts, tool_trace, carry_views=carry_views)
+        if intent_mode == "CONVERSATIONAL_FOLLOWUP":
+            _notify("Sohbet bağlamı ve önceki hesaplamalar kullanılıyor...")
+            followup_facts, dil_off = cls._build_followup_context_facts(query, prior_state, ctx)
+            tool_trace.append({
+                "tool": "sohbet_baglami",
+                "summary": "Önceki analiz korundu; yeni kart açılmadan bağlamlı yanıt hazırlanıyor",
+                "ms": 1,
+            })
+            quant_digest = prior_state["prev_digest"]
+            off_txt = dil_off
+        elif intent_mode == "REFINED_CALCULATION":
+            explicit_bt = any(w in q_low for w in ("backtest", "geçmiş performans", "gecmis performans", "6 aylık geçmiş", "6 aylik gecmis"))
+            has_new_views = bool(FactorSensitivityEngine.parse_views_from_text(query))
+            explicit_new_b = any(w in q_low for w in ("alternatif öner", "alternatif oner", "sadece tefas", "sepet öner", "sepet oner", "sepet kur"))
+            if explicit_bt and prior_state["prev_symbols"] and not has_new_views and not explicit_new_b:
+                _notify("Önceki sepetin 6 aylık geçmiş performansı test ediliyor...")
+                t0 = time.time()
+                cap_bt = float(prior_state["prev_budget_tl"]) if float(prior_state["prev_budget_tl"] or 0.0) >= 1_000.0 else 100_000.0
+                bt_res, bt_sm = cls._execute_tool(
+                    "backtest_basket",
+                    {"symbols": prior_state["prev_symbols"][:8], "initial_capital_tl": cap_bt},
+                    ctx,
+                    artifacts,
+                )
+                artifacts["backtest"] = bt_res
+                tool_trace.append({"tool": "backtest_basket", "summary": bt_sm, "ms": round((time.time() - t0) * 1000)})
+                quant_digest = cls._build_quant_digest(artifacts, ctx.get("pos_list") or [])
+                if "error" not in bt_res:
+                    off_txt = (
+                        f"**6 Aylık Geçmiş Performans Testi ({', '.join(bt_res.get('symbols') or [])}):**\n\n"
+                        f"- **Strateji Getirisi:** {fmt_pct(bt_res['strategy_ret_pct'], 1)} | **Al-Tut Getirisi:** {fmt_pct(bt_res['buy_hold_ret_pct'], 1)}\n"
+                        f"- **En Sert Düşüş (Max DD):** {fmt_pct(bt_res['max_dd_pct'], 1)} | **Sharpe:** {bt_res['sharpe']:.2f} | **Sortino:** {bt_res['sortino']:.2f}"
+                    )
+            else:
+                carry_views = list(prior_state["prev_views"] or []) if (
+                    mode == "PORTFOLIO"
+                    and any(w in q_low for w in ("peki", "bu plan", "ek olarak", "aynı zamanda", "ayni zamanda", " da ", " de ", "bunun üstüne", "sadece katılım", "sadece katilim"))
+                ) else []
+                _notify("Önceki bağlam korunarak güncel kantitatif hesap yapılıyor...")
+                off_txt = cls._offline_dispatch(
+                    query, mode, ctx, artifacts, tool_trace, carry_views=carry_views, prior_state=prior_state
+                )
+                quant_digest = cls._build_quant_digest(artifacts, ctx.get("pos_list") or [])
+        else:
+            _notify("Kantitatif portföy ve senaryo motorları çalıştırılıyor...")
+            off_txt = cls._offline_dispatch(query, mode, ctx, artifacts, tool_trace, prior_state=prior_state)
+            quant_digest = cls._build_quant_digest(artifacts, ctx.get("pos_list") or [])
 
         # Step 2: ONE single grounded LLM synthesis call (Gemini multi-pool -> Groq failover)
         has_any_key = bool(
@@ -10685,30 +11093,37 @@ class AlpQuantAgent:
                 if pos_list else "Portföy şu an boş"
             )
             macro_r = ctx.get("macro_regime") or {}
-            quant_digest = cls._build_quant_digest(artifacts, pos_list)
             sys_prompt = (
-                "Sen AlpQuantPro'nun kıdemli Türk kantitatif yatırım stratejistisin.\n"
+                "Sen AlpQuantPro'nun kıdemli Türk kantitatif yatırım stratejistisin ve kullanıcıyla SÜREKLİ BİR SOHBET yürütüyorsun.\n"
                 f"EKRAN: {mode} | MAKRO: BIST genişlik %{macro_r.get('bist_breadth_pct', 50):.0f} ({macro_r.get('bist_regime', 'Dengeli')}), Kur {macro_r.get('fx_regime', 'Dengeli')}.\n"
                 f"PORTFÖY ({tot_tl:,.0f} ₺): {pf_brief}\n"
                 "KURALLAR:\n"
-                "1. Yalnızca aşağıda verilen HESAPLANAN GERÇEK VERİLER içindeki sembol, ağırlık, TL tutarı ve risk rakamlarını kullan; ASLA farklı rakam uydurma.\n"
-                "2. Doğrudan soruya odaklan: ilk satırda **Net Karar:** ile tek cümlelik özet -> ardından en fazla 3-4 kısa, aksiyon odaklı madde -> en sonda 1 kısa ters senaryo/risk notu.\n"
-                "3. 'Portföyünüz otomatik güncellendi' DEME; işlemleri kullanıcı kendi aracı kurumunda yapıp manuel güncelleyecek.\n"
-                "4. Uzun SPK uyarısı veya genel ders kitabı tanımı yazma.\n"
-                "5. Yanıtının EN SON satırında yalnızca şu formatta 3 kısa takip sorusu ekle:\n"
+                "1. SOHBET SÜREKLİLİĞİ: Konuşma geçmişini dikkate al. Kullanıcı 'şunu', 'bunu', 'önerdiğin', 'peki', 'neden', 'o zaman', 'ya ... olursa', 'ayda X TL' gibi ifadelerle önceki cevabına atıf yapıyorsa konuyu SIFIRLAMA; önceki cevabındaki varlıkları ve rakamları hatırla ve onların devamı olarak yanıtla.\n"
+                "2. RAKAMLAR: Sembol, ağırlık, TL tutarı, ay sayısı ve risk rakamları için yalnızca konuşma geçmişindeki '[O turda hesaplanan gerçek veriler]' ve bu mesajdaki DOĞRULANMIŞ verileri kullan; ASLA rakam uydurma. Veride olmayan bir şey sorulursa bunu dürüstçe söyle ve hangi analizi isteyeceğini öner.\n"
+                "3. BIÇİM: Yeni bir plan/sepet/senaryo isteniyorsa ilk satırda **Net Karar:** ile tek cümlelik özet, ardından en fazla 3-4 kısa aksiyon maddesi, sonda 1 kısa risk notu yaz. Sohbet devamı / açıklama sorusuysa şablon başlık kullanma; doğrudan, kısa ve doğal konuşur gibi cevap ver.\n"
+                "4. 'Portföyünüz otomatik güncellendi' DEME; işlemleri kullanıcı kendi aracı kurumunda yapıp manuel güncelleyecek.\n"
+                "5. Uzun SPK uyarısı veya genel ders kitabı tanımı yazma.\n"
+                "6. Yanıtının EN SON satırında yalnızca şu formatta 3 kısa takip sorusu ekle:\n"
                 "TAKIP_SORULARI: soru 1 | soru 2 | soru 3"
             )
 
-            g_contents: List[Dict[str, Any]] = []
-            for m in (chat_history or [])[-6:]:
-                r = "model" if m.get("role") in ("assistant", "model") else "user"
-                c_txt = str(m.get("content") or "").strip()
-                if c_txt:
-                    g_contents.append({"role": r, "parts": [{"text": c_txt[:900]}]})
-            # Ensure final user turn carries the exact freshly computed quant digest!
-            grounded_user_msg = f"SORU: {query}\n\nHESAPLANAN GERÇEK VERİLER:\n{quant_digest}"
+            g_contents = cls._history_to_contents(chat_history, query)
+            if intent_mode == "CONVERSATIONAL_FOLLOWUP":
+                grounded_user_msg = (
+                    f"SORU (önceki konuşmanın doğrudan devamı): {query}\n\n"
+                    f"ÖNCEKİ TURDA KONUŞULAN / HESAPLANAN VERİLER:\n{prior_state['prev_digest'] or 'Yok'}\n\n"
+                    f"BU SORU İÇİN DOĞRULANMIŞ CANLI METRİKLER & HESAP:\n{followup_facts}"
+                )
+            elif intent_mode == "REFINED_CALCULATION" and prior_state["prev_digest"]:
+                grounded_user_msg = (
+                    f"SORU (önceki analizin güncellenmiş devamı): {query}\n\n"
+                    f"ÖNCEKİ TUR ÖZETİ:\n{prior_state['prev_digest'][:1000]}\n\n"
+                    f"BU TURDA HESAPLANAN YENİ VERİLER:\n{quant_digest}"
+                )
+            else:
+                grounded_user_msg = f"SORU: {query}\n\nBU TURDA HESAPLANAN GERÇEK VERİLER:\n{quant_digest}"
             if g_contents and g_contents[-1].get("role") == "user":
-                g_contents[-1] = {"role": "user", "parts": [{"text": grounded_user_msg}]}
+                g_contents[-1]["parts"][0]["text"] += "\n\n" + grounded_user_msg
             else:
                 g_contents.append({"role": "user", "parts": [{"text": grounded_user_msg}]})
 
@@ -10735,10 +11150,17 @@ class AlpQuantAgent:
                     "sim": artifacts.get("sim"),
                     "tool_trace": tool_trace,
                     "followups": followups,
+                    "quant_digest": quant_digest,
                 }
 
         # Transparent deterministic offline fallback (same quantitative outputs!)
         _notify("Canlı AI yanıt vermedi — yerel kantitatif özet gösteriliyor.")
+        if intent_mode == "CONVERSATIONAL_FOLLOWUP" and not off_txt:
+            off_txt = (
+                "Bu soru bir önceki analizinin devamı; canlı AI şu an yanıt vermedi, bu yüzden bağlamlı serbest açıklama yapamıyorum. "
+                "Önceki planda hesaplanan rakamlar yukarıdaki kartlarda duruyor. "
+                "Yeni bir hesaplama için beklentini, bütçeni veya sembolü yaz (ör. 'Dolar 60 olursa ne olur?')."
+            )
         cleaned_o, followups_o = cls._extract_followups(off_txt, mode, artifacts)
         return {
             "content": cleaned_o,
@@ -10750,6 +11172,7 @@ class AlpQuantAgent:
             "sim": artifacts.get("sim"),
             "tool_trace": tool_trace,
             "followups": followups_o,
+            "quant_digest": quant_digest,
         }
 
 
@@ -11126,7 +11549,7 @@ class AlpQuantAICopilot:
 
 
 # =============================================================================
-# 11. ASSET DETAIL VIEW (v11.2 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
+# 11. ASSET DETAIL VIEW (v11.3 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
 # =============================================================================
 def render_asset_detail_view(
     symbol: str,
@@ -11912,7 +12335,7 @@ def render_ai_studio_workspace(
     usdtry_rate: float,
     gold_tl_rate: float,
 ) -> None:
-    """Unified Flagship v11.2 AI Studio for both Portföyüm & Keşfet (Zero Auto-Mutation)."""
+    """Unified Flagship v11.3 AI Studio for both Portföyüm & Keşfet (Zero Auto-Mutation)."""
     is_pf = mode == "PORTFOLIO"
     tier_cur = str(st.session_state.get("ai_model_tier") or "DENGELI")
     badge = GeminiRouter.current_badge_info(
@@ -12071,7 +12494,7 @@ def _passes_kesfet_strategy(s: AssetSnapshot, g: SignalResult, strategy: str, wl
 
 
 # =============================================================================
-# 12. MAIN APPLICATION — ALPQUANT PRO v11.2
+# 12. MAIN APPLICATION — ALPQUANT PRO v11.3
 # =============================================================================
 def main() -> None:
     inject_terminal_css()
@@ -13674,7 +14097,7 @@ def main() -> None:
     render_html(
         """
         <div style="margin-top:28px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.10); font-size:11.5px; color:#64748B; text-align:center; line-height:1.5;">
-            AlpQuant Pro v11.2 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
+            AlpQuant Pro v11.3 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
         </div>
         """
     )
