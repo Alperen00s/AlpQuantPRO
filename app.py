@@ -1,5 +1,5 @@
 """
-AlpQuant Pro v11.1 — Institutional Multi-Asset Quantitative & AI Decision Platform
+AlpQuant Pro v11.2 — Institutional Multi-Asset Quantitative & AI Decision Platform
 Sidebar-free widescreen command-dock architecture, 2,100+ built-in / 3,200+ live multi-market universe,
 strict Participation Finance (Katılım) filtering, AI Decision Copilot & Portfolio Doctor.
 """
@@ -55,7 +55,7 @@ except Exception:
 # 1. PAGE CONFIG & TURKISH NORMALIZATION HELPERS
 # =============================================================================
 st.set_page_config(
-    page_title="AlpQuant Pro v11.1 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
+    page_title="AlpQuant Pro v11.2 | Yapay Zeka Destekli Yatırım & Portföy Platformu",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -4170,7 +4170,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.1 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.2 — Çoklu Varlık Kantitatif Sinyal Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     SPK Profili: Seviye {profile.risk_score}/5 (Onaylı: {lvl_txt}) &nbsp;|&nbsp;
                     Mod: {html.escape(katilim_mode)} &nbsp;|&nbsp; Tarih: {now_str}
@@ -4252,7 +4252,7 @@ class EmailSignalNotifier:
         raw_html = f"""
         <div style="background-color:#0B0F17; color:#F8FAFC; font-family:Inter, -apple-system, BlinkMacSystemFont, sans-serif; border:1px solid #1E293B; border-radius:10px; overflow-x:auto;">
             <div style="background:linear-gradient(90deg, #0F172A 0%, #172554 100%); padding:18px 20px; border-bottom:2px solid #2563EB;">
-                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.1 — Yönetici Portföy & Strateji Raporu</div>
+                <div style="font-size:18px; font-weight:800; color:#F8FAFC; letter-spacing:-0.01em;">AlpQuant Pro v11.2 — Yönetici Portföy & Strateji Raporu</div>
                 <div style="font-size:12px; color:#CBD5E1; margin-top:4px;">
                     Toplam Değer: <b>{total_val_tl:,.0f} ₺</b> &nbsp;|&nbsp; Net K/Z: <b>{tot_pnl_tl:+,.0f} ₺ ({fmt_pct(tot_pnl_pct, 2)})</b> &nbsp;|&nbsp;
                     SPK Profili: Seviye {profile.risk_score}/5 ({lvl_txt}) &nbsp;|&nbsp; {div_txt} &nbsp;|&nbsp; {now_str}
@@ -4403,7 +4403,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     """Generates a downloadable executive PDF report via FPDF (or clean UTF-8 fallback)."""
     if not HAS_FPDF:
         lines = [
-            f"AlpQuant Pro v11.1 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
+            f"AlpQuant Pro v11.2 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
             f"SPK Risk Profili: Seviye {profile.risk_score}/5",
             "",
         ]
@@ -4418,7 +4418,7 @@ def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile)
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.1 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
+    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.2 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
     pdf.set_font("Helvetica", "", 9)
     pdf.cell(
         0, 6,
@@ -4695,7 +4695,7 @@ def run_portfolio_basket_backtest(
     return metrics
 
 # =============================================================================
-# 8. ALPQUANT PRO v11.1 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
+# 8. ALPQUANT PRO v11.2 — CALM MASTER-DETAIL DESIGN SYSTEM (100% SELF-CONTAINED)
 # =============================================================================
 EMBEDDED_CSS = """
 <style>
@@ -5008,7 +5008,7 @@ div[data-testid="stSegmentedControl"] button {
     transition: width 0.2s ease;
 }
 
-/* v11.1 Flagship AI Strategist Studio */
+/* v11.2 Flagship AI Strategist Studio */
 .aq-ai-hero {
     background: linear-gradient(135deg, rgba(37,99,235,0.13) 0%, #111622 68%);
     border: 1px solid rgba(59,130,246,0.28);
@@ -5627,7 +5627,17 @@ class CloudAuthStore:
 
     @staticmethod
     def _clean_secret_val(raw: Any) -> str:
-        s = str(raw if raw is not None else "").strip()
+        s = str(raw if raw is not None else "")
+        s = re.sub(r"[\u200b\u200c\u200d\ufeff\r\n\t]+", "", s).strip()
+        while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
+            s = s[1:-1].strip()
+        # Strip accidental pasted TOML/env assignment prefixes like `GEMINI_API_KEY = "..."`
+        s = re.sub(
+            r"^(?:GEMINI_API_KEY(?:_\d+)?|GOOGLE_API_KEY(?:_\d+)?|VERTEX_API_KEY|GROQ_API_KEY|GROQ_KEY|OPENROUTER_API_KEY)\s*=\s*",
+            "",
+            s,
+            flags=re.IGNORECASE,
+        ).strip()
         while len(s) >= 2 and s[0] == s[-1] and s[0] in ("'", '"'):
             s = s[1:-1].strip()
         low = s.lower()
@@ -7481,7 +7491,7 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
 
 
 # =============================================================================
-# 10B. ALPQUANT v11.1 — GEMINI ROUTER, SCENARIO, REBALANCER & AGENTIC ENGINE
+# 10B. ALPQUANT v11.2 — GEMINI ROUTER, SCENARIO, REBALANCER & AGENTIC ENGINE
 # =============================================================================
 _LAST_LLM_ERROR: str = ""
 _FALLBACK_LLM_STORE: Dict[str, Any] = {
@@ -7503,7 +7513,7 @@ else:
 
 class GeminiRouter:
     """
-    Persistent Zero-Downtime Multi-Pool LLM Router (v11.1 · Seçenek A):
+    Persistent Zero-Downtime Multi-Pool LLM Router (v11.2 · Seçenek A):
       - Stores health cooldowns & last live status inside `@st.cache_resource` + `st.session_state`
         so `st.rerun()` NEVER wipes failure/cooldown state or displays misleading green badges.
       - Removes broken Vertex OAuth endpoint (which threw HTTP 401 and masked real Gemini errors).
@@ -7528,9 +7538,17 @@ class GeminiRouter:
             "gemini-3-flash-preview",
         ),
     }
-    GROQ_MODELS = ("llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+    GROQ_MODELS = (
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "meta-llama/llama-4-maverick-17b-128e-instruct",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "qwen/qwen3-32b",
+        "moonshotai/kimi-k2-instruct",
+        "llama-3.1-8b-instant",
+    )
     OPENROUTER_MODELS = ("meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free")
-    UA_HEADER = "Mozilla/5.0 (compatible; AlpQuantPro/11.1)"
+    UA_HEADER = "Mozilla/5.0 (compatible; AlpQuantPro/11.2)"
 
     @classmethod
     def _store(cls) -> Dict[str, Any]:
@@ -7576,11 +7594,38 @@ class GeminiRouter:
                 out.append(ck)
         return out
 
+    @staticmethod
+    def _is_valid_gemini_format(k: str) -> bool:
+        s = str(k or "").strip()
+        if len(s) < 12 or " " in s:
+            return False
+        if "mock" in s.lower():
+            return True
+        return len(s) >= 28 and (s.startswith("AIza") or s.startswith("AQ."))
+
+    @staticmethod
+    def _is_valid_groq_format(k: str) -> bool:
+        s = str(k or "").strip()
+        if len(s) < 8 or " " in s:
+            return False
+        if "mock" in s.lower():
+            return True
+        return len(s) >= 20 and s.startswith("gsk_")
+
+    @staticmethod
+    def _mask_key(k: str) -> str:
+        s = str(k or "").strip()
+        if not s:
+            return "boş"
+        if len(s) <= 8:
+            return f"*** ({len(s)} krk)"
+        return f"{s[:4]}...{s[-4:]} ({len(s)} krk)"
+
     @classmethod
     def resolve_gemini_keys(cls, gemini_key: str = "") -> List[str]:
         keys: List[str] = []
         for ck in cls._split_clean_keys(gemini_key):
-            if ck not in keys:
+            if cls._is_valid_gemini_format(ck) and ck not in keys:
                 keys.append(ck)
         for nm_grp in (
             ("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"),
@@ -7589,7 +7634,7 @@ class GeminiRouter:
         ):
             raw_s = CloudAuthStore._read_secret(nm_grp)
             for ck in cls._split_clean_keys(raw_s):
-                if ck not in keys:
+                if cls._is_valid_gemini_format(ck) and ck not in keys:
                     keys.append(ck)
         return keys
 
@@ -7599,19 +7644,66 @@ class GeminiRouter:
         return keys[0] if keys else ""
 
     @classmethod
-    def resolve_groq_key(cls, groq_key: str = "") -> str:
-        ck = CloudAuthStore._clean_secret_val(groq_key)
-        if ck:
-            return ck
+    def resolve_groq_key(cls, groq_key: str = "", gemini_fallback: str = "") -> str:
+        candidates: List[str] = []
+        if groq_key:
+            candidates.append(CloudAuthStore._clean_secret_val(groq_key))
         try:
             ss = getattr(st, "session_state", None)
-            if ss is not None:
-                sk = CloudAuthStore._clean_secret_val(ss.get("groq_api_key", ""))
-                if sk:
-                    return sk
+            if ss is not None and ss.get("groq_api_key"):
+                candidates.append(CloudAuthStore._clean_secret_val(ss.get("groq_api_key", "")))
         except Exception:
             pass
-        return CloudAuthStore._read_secret(("GROQ_API_KEY", "GROQ_KEY"))
+        sec_g = CloudAuthStore._read_secret(("GROQ_API_KEY", "GROQ_KEY"))
+        if sec_g:
+            candidates.append(sec_g)
+        # Also catch a Groq `gsk_` key accidentally pasted into GEMINI_API_KEY!
+        for raw_m in (gemini_fallback, CloudAuthStore._read_secret(("GEMINI_API_KEY",))):
+            for part in cls._split_clean_keys(raw_m):
+                if part.startswith("gsk_"):
+                    candidates.append(part)
+        for ck in candidates:
+            if cls._is_valid_groq_format(ck):
+                return ck
+        return ""
+
+    @classmethod
+    def _get_active_groq_models(cls, api_key: str) -> Tuple[str, ...]:
+        """Discovers active 2026 chat models dynamically from Groq /openai/v1/models (cached 1h)."""
+        if not api_key or "mock" in api_key.lower():
+            return cls.GROQ_MODELS
+        store = cls._store()
+        cache = store.get("groq_models_cache")
+        now = time.time()
+        k_tag = api_key[-6:]
+        if isinstance(cache, dict) and cache.get("k") == k_tag and float(cache.get("exp", 0.0)) > now:
+            mdls = cache.get("models")
+            if mdls:
+                return tuple(mdls)
+        try:
+            req = urllib.request.Request(
+                "https://api.groq.com/openai/v1/models",
+                headers={"Authorization": f"Bearer {api_key}", "User-Agent": cls.UA_HEADER},
+                method="GET",
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            skip_toks = ("whisper", "tts", "guard", "embed", "playai", "orpheus", "vision-preview", "safeguard")
+            discovered = []
+            for item in data.get("data") or []:
+                mid = str(item.get("id") or "").strip()
+                ml = mid.lower()
+                if mid and not any(st_t in ml for st_t in skip_toks):
+                    discovered.append(mid)
+            if discovered:
+                # Priority seed models first, then any remaining live chat models
+                ordered = [m for m in cls.GROQ_MODELS if m in discovered]
+                ordered += [m for m in discovered if m not in ordered]
+                store["groq_models_cache"] = {"k": k_tag, "exp": now + 3600.0, "models": ordered}
+                return tuple(ordered)
+        except Exception:
+            pass
+        return cls.GROQ_MODELS
 
     @classmethod
     def resolve_openrouter_key(cls, or_key: str = "") -> str:
@@ -7662,6 +7754,16 @@ class GeminiRouter:
             return "3.5 Flash"
         if "3-flash" in model_name:
             return "3 Flash"
+        if "gpt-oss-120b" in model_name:
+            return "GPT-OSS 120B"
+        if "gpt-oss-20b" in model_name:
+            return "GPT-OSS 20B"
+        if "llama-4" in model_name:
+            return "Llama 4"
+        if "qwen3" in model_name:
+            return "Qwen3 32B"
+        if "kimi-k2" in model_name:
+            return "Kimi K2"
         if "llama-3.3-70b" in model_name:
             return "Llama 3.3 70B"
         if "llama-3.1-8b" in model_name:
@@ -7848,6 +7950,10 @@ class GeminiRouter:
                 except Exception:
                     eb = str(he.reason)
                 last_e = f"{prov_prefix}/{mdl} HTTP {he.code}: {eb[:110]}"
+                if he.code in (404, 400) and any(tok in eb.lower() for tok in ("model_not_found", "does not exist", "decommission", "not supported")):
+                    continue
+                if he.code in (401, 403):
+                    break
             except Exception as exc:
                 last_e = f"{prov_prefix}/{mdl}: {str(exc)[:100]}"
         return False, {}, last_e
@@ -7870,10 +7976,10 @@ class GeminiRouter:
             return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": "Boş içerik."}
 
         g_keys = cls.resolve_gemini_keys(gemini_key)
-        qk = cls.resolve_groq_key(groq_key)
+        qk = cls.resolve_groq_key(groq_key, gemini_fallback=gemini_key)
         ork = cls.resolve_openrouter_key()
         if not g_keys and not qk and not ork:
-            err = "GEMINI_API_KEY veya GROQ_API_KEY tanımlı değil."
+            err = "Geçerli GEMINI_API_KEY (AIza.../AQ....) veya GROQ_API_KEY (gsk_...) bulunamadı."
             _LAST_LLM_ERROR = err
             return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": err}
 
@@ -7936,12 +8042,13 @@ class GeminiRouter:
             errors_seen.append(err_s)
             health[h_key] = time.time() + (90.0 if code == 403 else 40.0)
 
-        # Tier 2 (Seçenek A): Groq Llama-3.3-70B / 3.1-8B failover
+        # Tier 2 (Seçenek A): Groq Dynamic Active 2026 Models (openai/gpt-oss-120b, Llama 4, Qwen3...)
         if qk:
             oai_msgs = cls._contents_to_openai_messages(system_prompt, contents)
+            g_mdls = cls._get_active_groq_models(qk)[:4]
             ok_q, res_q, err_q = cls._call_openai_compat(
                 "https://api.groq.com/openai/v1/chat/completions",
-                qk, cls.GROQ_MODELS, oai_msgs, "Groq", max_tokens, temperature, timeout_s=12.0,
+                qk, g_mdls, oai_msgs, "Groq", max_tokens, temperature, timeout_s=12.0,
             )
             if ok_q:
                 _LAST_LLM_ERROR = ""
@@ -7963,19 +8070,26 @@ class GeminiRouter:
                 return res_o
             errors_seen.append(err_o)
 
-        final_err = " | ".join(errors_seen[:3]) if errors_seen else "Tüm AI modelleri geçici bekleme modunda (40 sn sonra tekrar deneyin)."
+        gem_errs = [e for e in errors_seen if e.startswith("Gemini/")][:2]
+        other_errs = [e for e in errors_seen if not e.startswith("Gemini/")][:2]
+        shown_errs = gem_errs + other_errs
+        final_err = " | ".join(shown_errs) if shown_errs else "Tüm AI modelleri geçici bekleme modunda (40 sn sonra tekrar deneyin)."
         _LAST_LLM_ERROR = final_err
         cls._set_status(False, "", "", final_err)
         return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": final_err}
 
     @classmethod
     def ping_test(cls, gemini_key: str = "", tier: str = "DENGELI", groq_key: str = "") -> Tuple[bool, str]:
-        """Clears ALL cooldowns and reports live health across every Gemini pool + Groq."""
+        """Clears ALL cooldowns and reports live health across every Gemini pool + dynamic Groq 2026 models."""
         _ = tier
         cls.reset_health_cache()
+        cls._store().pop("groq_models_cache", None)
         g_keys = cls.resolve_gemini_keys(gemini_key)
-        qk = cls.resolve_groq_key(groq_key)
+        qk = cls.resolve_groq_key(groq_key, gemini_fallback=gemini_key)
         if not g_keys and not qk:
+            raw_g = CloudAuthStore._read_secret(("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"))
+            if raw_g:
+                return False, f"GEMINI_API_KEY formatı geçersiz ({cls._mask_key(raw_g)}). AIza... veya AQ.... ile başlamalı."
             return False, "GEMINI_API_KEY veya GROQ_API_KEY tanımlı değil. Secrets veya Ayarlar kutusuna anahtarınızı girin."
 
         probe_payload = {
@@ -7989,28 +8103,30 @@ class GeminiRouter:
             gk = g_keys[0]
             for mdl in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
                 t0 = time.time()
-                ok, _, _, err = cls._call_single_gemini(gk, mdl, probe_payload, 10.0)
+                ok, _, code, err = cls._call_single_gemini(gk, mdl, probe_payload, 10.0)
                 dt = time.time() - t0
                 if ok:
                     any_ok = True
                     lines.append(f"✅ {mdl} ({dt:.2f} sn)")
                 else:
-                    lines.append(f"❌ {err}")
+                    hint = f" [anahtar: {cls._mask_key(gk)}]" if code in (400, 401, 403) else ""
+                    lines.append(f"❌ {err}{hint}")
             if len(g_keys) > 1:
                 lines.append(f"🔑 {len(g_keys)} Gemini anahtarı tanımlı")
 
         if qk:
             t0 = time.time()
+            g_mdls = cls._get_active_groq_models(qk)[:4]
             ok_q, res_q, err_q = cls._call_openai_compat(
                 "https://api.groq.com/openai/v1/chat/completions",
-                qk, cls.GROQ_MODELS[:1], [{"role": "user", "content": "Tamam"}], "Groq", 20, 0.0, timeout_s=10.0,
+                qk, g_mdls, [{"role": "user", "content": "Tamam"}], "Groq", 24, 0.0, timeout_s=10.0,
             )
             dt = time.time() - t0
             if ok_q:
                 any_ok = True
                 lines.append(f"✅ {res_q['provider']} ({dt:.2f} sn)")
             else:
-                lines.append(f"❌ {err_q}")
+                lines.append(f"❌ {err_q} [anahtar: {cls._mask_key(qk)}]")
 
         summary = " | ".join(lines)
         cls._set_status(any_ok, "ping", "Canlı AI Aktif" if any_ok else "", "" if any_ok else summary)
@@ -8563,10 +8679,127 @@ class PortfolioScenarioEngine:
             ),
         }
 
+    @classmethod
+    def run_dilution_analysis(
+        cls,
+        target_sym: str,
+        pos_list: List[Dict[str, Any]],
+        xray: Dict[str, Any],
+        snapshots: Dict[str, AssetSnapshot],
+        all_scored: Dict[str, SignalResult],
+        profile: SuitabilityProfile,
+        macro_regime: Dict[str, Any],
+        usdtry: float = 50.80,
+        only_katilim: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        No-Sell Dilution Analyzer ('satış yapmak yerine yeni alımlarla oran düşürme').
+        Computes exact new TL inflows required into OTHER assets (0 TL sold from target_sym!)
+        to reduce weight to safe concentration bands, plus 3-month/6-month pacing and
+        complementary Katılım-aware purchase candidates.
+        """
+        total_val_tl = sum(float(p["val_tl"]) for p in pos_list)
+        if not pos_list or total_val_tl <= 0:
+            return {"kind": "DIAGNOSTIC", "title": "Portföy Boş", "quant_context": "Portföyde pozisyon bulunmuyor."}
+        tgt_pos = next((p for p in pos_list if p["symbol"] == target_sym), None) or max(pos_list, key=lambda p: p["weight_pct"])
+        sym = tgt_pos["symbol"]
+        sym_val = float(tgt_pos["val_tl"])
+        cur_w = float(tgt_pos["weight_pct"])
+        t1_w = 25.0 if cur_w > 28.0 else max(10.0, round(cur_w * 0.72, 0))
+        t2_w = 20.0 if cur_w > 28.0 else max(8.0, round(cur_w * 0.58, 0))
+        need_t1 = round(max(5_000.0, (sym_val / (t1_w / 100.0)) - total_val_tl), 0)
+        need_t2 = round(max(need_t1 + 5_000.0, (sym_val / (t2_w / 100.0)) - total_val_tl), 0)
+        m3_tl = round(need_t1 / 3.0, 0)
+        m6_tl = round(need_t1 / 6.0, 0)
+
+        sc = float(tgt_pos["score"])
+        act = str(tgt_pos["sig"].action)
+        above_sl = float(tgt_pos["last_price"]) > float(tgt_pos["eff_sl"])
+        if act != "SAT" and above_sl:
+            verdict_tag = "MANTIKLI (Satmadan Seyreltme Uygun)"
+            verdict_reason = (
+                f"{sym} şu an {sc:.0f}/100 skor ({act}) ile zarar-kes seviyesinin üstünde seyrediyor. "
+                f"Satış yapmak yerine yeni alımları diğer varlıklara yönlendirmek T+1/T+2 valör kaybını, "
+                f"komisyon/spread ve olası stopaj maliyetini önlerken tek varlık yoğunluğunu (%{cur_w:.0f} → %{t1_w:.0f}) kademeli düşürür."
+            )
+        else:
+            verdict_tag = "DİKKATLİ (Kısmi Azaltım + Seyreltme Hibriti)"
+            verdict_reason = (
+                f"{sym} şu an {sc:.0f}/100 skor ({act}) bölgesinde ve portföyün %{cur_w:.0f}'ini taşıyor. "
+                f"Sadece yeni alımlarla %{t1_w:.0f} seviyesine inmek {need_t1:,.0f} ₺ gerektirdiğinden, "
+                f"bu tutarı 6 ay içinde ekleyemeyeceksen küçük bir kısmi azaltımla yeni alımları birleştirmek daha güvenli olur."
+            )
+
+        basket = ThesisDiscoveryEngine.build_discovery_basket(
+            goal="DENGELI",
+            budget_tl=need_t1,
+            macro_view="",
+            market_filter="Tüm Piyasalar",
+            only_katilim=only_katilim,
+            horizon="ORTA",
+            pos_list=pos_list,
+            snapshots=snapshots,
+            all_scored=all_scored,
+            profile=profile,
+            macro_regime=macro_regime,
+            usdtry=usdtry,
+        )
+        picks = basket.get("picks") or []
+        old_div = float(xray.get("div_score", 5.0))
+        old_var_pct = float(xray.get("var_95_pct", 2.0))
+        old_fx_w = round(sum(float(p["weight_pct"]) for p in pos_list if cls._is_fx_or_gold(p["snap"])), 1)
+        old_hhi = sum((float(p["weight_pct"]) / 100.0) ** 2 for p in pos_list)
+        old_ac_n = len({p["snap"].asset_class for p in pos_list})
+        old_atr_w = sum((float(p["weight_pct"]) / 100.0) * float(p["sig"].atr_pct) for p in pos_list)
+        shadow: Dict[str, float] = {p["symbol"]: float(p["val_tl"]) for p in pos_list}
+        for pk in picks:
+            shadow[pk["symbol"]] = shadow.get(pk["symbol"], 0.0) + float(pk["alloc_tl"])
+        new_div, new_fx_w, new_var_pct = ViewRebalancer._estimate_div_and_var(
+            shadow, snapshots, all_scored, old_div, old_hhi, old_ac_n, old_var_pct, old_atr_w
+        )
+        picks_txt = "\n".join(
+            f"- YENİ ALIM {pk['symbol']} ({pk['name'][:24]}, {pk['alloc_tl']:,.0f} ₺ · {pk['role']}): {pk['thesis_why']}"
+            for pk in picks
+        )
+        kat_lbl = " (%100 Katılım Uyumlu)" if only_katilim else ""
+        q_ctx = (
+            f"SATMADAN SEYRELTME ANALİZİ — {sym} (0 ₺ Satış!){kat_lbl}\n"
+            f"Mevcut {sym} Değeri: {sym_val:,.0f} ₺ (%{cur_w:.1f} ağırlık, Skor {sc:.0f}/100, {act}, K/Z {fmt_pct(tgt_pos['pnl_pct'], 1)})\n"
+            f"Değerlendirme: {verdict_tag} — {verdict_reason}\n"
+            f"Hedef %{t1_w:.0f} İçin Diğer Varlıklara Gerekli Yeni Alım: +{need_t1:,.0f} ₺ (3 ayda ayda ~{m3_tl:,.0f} ₺ | 6 ayda ayda ~{m6_tl:,.0f} ₺)\n"
+            f"Hedef %{t2_w:.0f} İçin Diğer Varlıklara Gerekli Yeni Alım: +{need_t2:,.0f} ₺\n"
+            f"Seyreltme Sonrası Risk: Çeşitlendirme {old_div:.1f} → {new_div:.1f}/10 | Kur/Altın Kalkanı %{old_fx_w:.0f} → %{new_fx_w:.0f} | VaR %{old_var_pct:.2f} → %{new_var_pct:.2f}\n"
+            f"Yeni Alımların Yönlendirileceği Tamamlayıcı Varlıklar (KPC SATILMAZ):\n{picks_txt}"
+        )
+        return {
+            "kind": "DILUTION",
+            "title": f"Satmadan Seyreltme Planı: {sym} (%0 Satış)",
+            "symbol": sym,
+            "cur_w_pct": round(cur_w, 1),
+            "sym_val_tl": round(sym_val, 0),
+            "t1_w": t1_w,
+            "need_t1_tl": need_t1,
+            "m3_tl": m3_tl,
+            "m6_tl": m6_tl,
+            "t2_w": t2_w,
+            "need_t2_tl": need_t2,
+            "verdict_tag": verdict_tag,
+            "verdict_reason": verdict_reason,
+            "new_buy_picks": picks,
+            "old_div": round(old_div, 1),
+            "new_div": new_div,
+            "old_fx_w": old_fx_w,
+            "new_fx_w": new_fx_w,
+            "old_var_pct": round(old_var_pct, 2),
+            "new_var_pct": new_var_pct,
+            "only_katilim": only_katilim,
+            "quant_context": q_ctx,
+        }
+
 
 class FactorSensitivityEngine:
     """
-    Hybrid Macro Factor Sensitivity & Anti-Chasing Heat Detector (v11.1).
+    Hybrid Macro Factor Sensitivity & Anti-Chasing Heat Detector (v11.2).
     Blends structural asset-class/sector priors (55%) with empirical 60-bar
     betas to USD/TRY, Gram Gold, and BIST proxy (45%) for differentiated pricing.
     """
@@ -8955,7 +9188,7 @@ class FactorSensitivityEngine:
 
 class ThesisDiscoveryEngine:
     """
-    Institutional Anti-Chasing, Portfolio-Aware Investment Discovery Engine (v11.1).
+    Institutional Anti-Chasing, Portfolio-Aware Investment Discovery Engine (v11.2).
     Replaces naive 'top composite score of the day' with strategic asset-sleeve allocation,
     6M structural trend minus 5D spike scoring, low-correlation portfolio complementarity,
     2-tranche entry levels, and invalidation stops.
@@ -9379,7 +9612,7 @@ class ThesisDiscoveryEngine:
 
 class ViewRebalancer:
     """
-    Expectation-to-Action Portfolio Rebalancer (v11.1).
+    Expectation-to-Action Portfolio Rebalancer (v11.2).
     Translates user macro expectations (e.g. 'faiz düşecek', 'dolar yükselecek')
     into 3 concrete, risk-capped action plans (Temkinli / Dengeli / Cesur) with
     before->after metrics, exact trade amounts, staged execution, and counter-scenario stress test.
@@ -9744,7 +9977,7 @@ class ViewRebalancer:
 
 class AlpQuantAgent:
     """
-    8-Tool Agentic Investment & Portfolio Strategist (v11.1).
+    8-Tool Agentic Investment & Portfolio Strategist (v11.2).
     Uses Gemini 3.5 Flash / Flash Lite function calling (preserving thoughtSignature verbatim)
     so the AI NEVER fabricates numbers — it selects and invokes AlpQuant's live quant engines.
     Falls back transparently to the exact same engines offline when no key/quota is available.
@@ -10132,6 +10365,18 @@ class AlpQuantAgent:
                 ]
         return clean_txt, followups
 
+    @staticmethod
+    def _infer_portfolio_katilim(pos_list: List[Dict[str, Any]], explicit_flag: bool, query_low: str) -> bool:
+        """Auto-inherits Katılım mode when >=85% of the user's current portfolio is Katılım-compliant."""
+        if explicit_flag:
+            return True
+        if any(w in (query_low or "") for w in ("konvansiyonel", "faizli", "tüm evren", "tum evren", "sınır olmadan")):
+            return False
+        if not pos_list:
+            return False
+        kat_w = sum(float(p.get("weight_pct", 0.0)) for p in pos_list if p.get("is_katilim"))
+        return kat_w >= 85.0
+
     @classmethod
     def _offline_dispatch(
         cls,
@@ -10144,15 +10389,30 @@ class AlpQuantAgent:
     ) -> str:
         """Deterministic quantitative dispatcher shared by 1-Pass Live AI & Offline mode."""
         snapshots: Dict[str, AssetSnapshot] = ctx["snapshots"]
+        all_scored: Dict[str, SignalResult] = ctx["all_scored"]
         pos_list: List[Dict[str, Any]] = ctx.get("pos_list") or []
+        xray: Dict[str, Any] = ctx.get("xray") or {}
+        profile: SuitabilityProfile = ctx.get("profile") or SuitabilityProfile()
+        macro_regime: Dict[str, Any] = ctx.get("macro_regime") or {}
+        usdtry: float = float(ctx.get("usdtry") or 50.80)
         held_syms = [p["symbol"] for p in pos_list]
         q_low = normalize_turkish_lower(query or "")
         mentioned = PortfolioScenarioEngine.extract_symbols(query, snapshots, held_syms)
         parsed_v = FactorSensitivityEngine.parse_views_from_text(query)
         views = list(dict.fromkeys((carry_views or []) + parsed_v)) if carry_views else parsed_v
         money_in = PortfolioScenarioEngine.parse_money_tl(query, 0.0)
-        only_k = any(w in q_low for w in ("katılım", "katilim", "faizsiz", "helal", "islami"))
+        explicit_k = any(w in q_low for w in ("katılım", "katilim", "faizsiz", "helal", "islami"))
+        only_k = cls._infer_portfolio_katilim(pos_list, explicit_k, q_low)
 
+        is_no_sell_dilution = bool(
+            pos_list and (
+                re.search(r"sat\w*\s+yapmak\s+yerine|satmak\s+yerine|satmadan|bozmadan|dokunmadan", q_low)
+                and any(w in q_low for w in ("oran", "ağırlık", "agirlik", "düşür", "dusur", "azalt", "dengele", "seyrelt", "başka varlık", "baska varlik", "alım", "alim", "ekleme"))
+            )
+        )
+        is_evaluative = any(
+            w in q_low for w in ("mantıklı mı", "mantikli mi", "mantıklı olur mu", "mantikli olur mu", "ne dersin", "yorumla", "değerlendir", "maliyet düşür", "maliyet dusur", "bekleyeyim mi", "satayım mı", "satayim mi", "tutayım mı", "tutayim mi")
+        )
         is_action_intent = any(
             w in q_low for w in (
                 "ne yap", "nasıl değiştir", "nasil degistir", "nasıl güncelle", "nasil guncelle",
@@ -10162,7 +10422,7 @@ class AlpQuantAgent:
             )
         )
         is_compare = len(mentioned) >= 2 and any(w in q_low for w in (" mı", " mi", " mu", " mü", "karşılaştır", "karsilastir", "hangisi", "vs"))
-        is_swap_sim = any(w in q_low for w in ("satıp", "satip", "geçsem", "gecsem", "alsam", "eklesem", "satsam", "geçir", "gecir"))
+        is_swap_sim = (not is_no_sell_dilution) and any(w in q_low for w in ("satıp", "satip", "geçsem", "gecsem", "alsam", "eklesem", "satsam", "geçir", "gecir"))
         is_passive_impact = any(w in q_low for w in ("ne olur", "kaç tl", "kac tl", "etkisi", "etkilenir")) and not is_action_intent
         is_backtest_q = any(w in q_low for w in ("geçmiş", "gecmis", "backtest", "6 ay", "6a "))
 
@@ -10173,6 +10433,33 @@ class AlpQuantAgent:
             return res
 
         if mode == "PORTFOLIO":
+            # Priority 1: No-Sell Dilution ('satış yapmak yerine yeni alımlarla oran düşürme')
+            if is_no_sell_dilution:
+                t0 = time.time()
+                tgt_held = next((s for s in mentioned if s in held_syms), "")
+                dil = PortfolioScenarioEngine.run_dilution_analysis(
+                    target_sym=tgt_held, pos_list=pos_list, xray=xray,
+                    snapshots=snapshots, all_scored=all_scored, profile=profile,
+                    macro_regime=macro_regime, usdtry=usdtry, only_katilim=only_k,
+                )
+                artifacts["sim"] = dil
+                tool_trace.append({
+                    "tool": "run_dilution_analysis",
+                    "summary": f"{dil['symbol']} satmadan %{dil['cur_w_pct']:.0f}→%{dil['t1_w']:.0f} (+{dil['need_t1_tl']:,.0f} ₺)",
+                    "ms": round((time.time() - t0) * 1000),
+                })
+                picks_lines = "\n".join(
+                    f"- **YENİ ALIM {pk['symbol']}** ({pk['alloc_tl']:,.0f} ₺ · {pk['role']}): {pk['thesis_why']}"
+                    for pk in dil.get("new_buy_picks") or []
+                )
+                kat_note = " (portföyün Katılım ağırlıklı olduğu için %100 Katılım uyumlu adaylar seçildi)" if only_k else ""
+                return (
+                    f"**Net Karar ({dil['verdict_tag']}):** {dil['symbol']} pozisyonunu **hiç satmadan** yeni alımlarla **%{dil['cur_w_pct']:.0f} → %{dil['t1_w']:.0f}** bandına indirmek için diğer varlıklara toplam **+{dil['need_t1_tl']:,.0f} ₺** yönlendirmen gerekir (6 ayda ayda ~{dil['m6_tl']:,.0f} ₺, 3 ayda ~{dil['m3_tl']:,.0f} ₺).\n\n"
+                    f"- **Neden?** {dil['verdict_reason']}\n"
+                    f"- **Daha düşük hedef (%{dil['t2_w']:.0f}):** Diğer varlıklara toplam **+{dil['need_t2_tl']:,.0f} ₺** yeni alım.\n"
+                    f"- **Yeni alımlarda öne çıkanlar{kat_note}:**\n{picks_lines}"
+                )
+
             if is_compare:
                 res = _run_t("compare_assets", {"symbols": mentioned[:4]})
                 rows = res.get("comparison") or []
@@ -10213,11 +10500,41 @@ class AlpQuantAgent:
                         + "\nPozisyon bazlı etkiyi aşağıda inceleyebilir; yeniden dengeleme istersen *'ne yapayım?'* diye sorabilirsin."
                     )
 
-            # Default for PORTFOLIO: Build concrete 3-tier action plan!
-            res = _run_t("build_rebalance_plan", {"views": views, "extra_cash_tl": money_in, "only_katilim": only_k})
+            # Open-ended evaluative/diagnostic question without explicit macro rebalance view
+            if is_evaluative and not views and pos_list:
+                focus_p = next((p for p in pos_list if p["symbol"] in mentioned), max(pos_list, key=lambda p: p["weight_pct"]))
+                diag_sugs = suggest_complementary_assets(pos_list, snapshots, all_scored, profile)
+                if only_k:
+                    diag_sugs = [sg for sg in diag_sugs if sg["snap"].is_katilim]
+                diag = PortfolioScenarioEngine.analyze_portfolio_query(query, pos_list, xray, diag_sugs, snapshots, all_scored, macro_regime, usdtry)
+                artifacts["sim"] = diag
+                tool_trace.append({"tool": "get_portfolio_overview", "summary": f"{focus_p['symbol']} ve portföy teşhisi", "ms": 2})
+                return (
+                    f"**Net Değerlendirme:** **{focus_p['symbol']}** pozisyonun portföyün **%{focus_p['weight_pct']:.1f}'ini** oluşturuyor; güncel K/Z **{fmt_pct(focus_p['pnl_pct'], 1)}** ve skor **{focus_p['score']:.0f}/100 ({focus_p['sig'].action})**.\n\n"
+                    f"- **Stop / Hedef Disiplini:** SL {focus_p['eff_sl']:,.2f} {focus_p['currency']} · TP {focus_p['eff_tp']:,.2f} {focus_p['currency']}.\n"
+                    f"- **Portföy Riski:** Çeşitlendirme {xray.get('div_score', 5):.1f}/10 · Günlük VaR %{xray.get('var_95_pct', 0):.2f}.\n"
+                    f"- **Yaklaşım:** {focus_p['advice']}"
+                )
+
+            # Default for PORTFOLIO: Build concrete 3-tier action plan (respect locked symbols if 'satmadan'/'dokunmadan')!
+            locked_s = [s for s in mentioned if s in held_syms] if any(w in q_low for w in ("satmadan", "dokunmadan", "bozmadan")) else None
+            t0 = time.time()
+            plan = ViewRebalancer.build_rebalance_plan(
+                views=views, pos_list=pos_list, xray=xray,
+                snapshots=snapshots, all_scored=all_scored, profile=profile,
+                macro_regime=macro_regime, usdtry=usdtry,
+                extra_cash_tl=money_in, only_katilim=only_k, locked_symbols=locked_s,
+            )
+            artifacts["rebalance_plan"] = plan
+            bal_t = plan["tiers"]["DENGELI"]
+            res = {"view_title": plan["view_title"]}
+            tool_trace.append({
+                "tool": "build_rebalance_plan",
+                "summary": f"{plan['view_title']} için 3 plan ({len(bal_t['trades'])} dengeli işlem)",
+                "ms": round((time.time() - t0) * 1000),
+            })
             if is_backtest_q and pos_list:
                 _run_t("backtest_basket", {"symbols": [p["symbol"] for p in pos_list[:8]], "initial_capital_tl": max(sum(p["val_tl"] for p in pos_list), 100_000.0)})
-            bal_t = artifacts["rebalance_plan"]["tiers"]["DENGELI"]
             if not bal_t["trades"]:
                 return (
                     f"**Net Karar:** Mevcut portföyün **{res['view_title']}** beklentisine karşı zaten dengeli konumlanmış; zorunlu değişim gerekmiyor.\n\n"
@@ -10323,7 +10640,7 @@ class AlpQuantAgent:
         on_step=None,
     ) -> Dict[str, Any]:
         """
-        1-Pass Grounded Quantitative Agent (v11.1):
+        1-Pass Grounded Quantitative Agent (v11.2):
           1. Computes exact quantitative results locally in <80ms (0 LLM quota wasted on tool selection).
           2. Sends ONE grounded LLM request with full multi-turn context + computed quant digest.
           3. Cascades cleanly across Gemini 3.5 Lite -> 3.1 Lite -> 3 Flash -> 3.5 Flash -> Groq Llama 3.3 70B.
@@ -10809,7 +11126,7 @@ class AlpQuantAICopilot:
 
 
 # =============================================================================
-# 11. ASSET DETAIL VIEW (v11.1 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
+# 11. ASSET DETAIL VIEW (v11.2 — BASIS CONVERTER + 4-FACTOR TRANSPARENCY)
 # =============================================================================
 def render_asset_detail_view(
     symbol: str,
@@ -11289,6 +11606,40 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
         )
 
 
+    elif kind == "DILUTION":
+        d_col = "#34D399" if float(sim["new_div"]) >= float(sim["old_div"]) else "#FCA5A5"
+        v_col = "#34D399" if float(sim["new_var_pct"]) <= float(sim["old_var_pct"]) else "#FCD34D"
+        p_rows = "".join(
+            f"<div class='aq-trade-row' style='grid-template-columns:0.85fr 1.6fr 1.25fr 2.4fr;'>"
+            f"<div><span class='aq-trade-pill-buy'>YENİ ALIM</span></div>"
+            f"<div><b style='color:#F8FAFC;'>{html.escape(pk['symbol'])}</b>{' <span style=\"color:#34D399; font-size:10px;\">● Katılım</span>' if pk.get('is_katilim') else ''}<div style='font-size:10.5px; color:#64748B;'>{html.escape(pk['role'])}</div></div>"
+            f"<div class='aq-mono' style='color:#93C5FD; font-size:12px;'><b>{BasisConverter.format_tl_amount(pk['alloc_tl'], display_basis, usdtry, gold_tl)}</b><div style='font-size:10.5px; color:#64748B;'>~{pk['qty']:,.2f} adet</div></div>"
+            f"<div style='font-size:11.5px; color:#94A3B8; line-height:1.4;'>{html.escape(pk['thesis_why'])}</div></div>"
+            for pk in (sim.get("new_buy_picks") or [])
+        )
+        m6_s = BasisConverter.format_tl_amount(float(sim["m6_tl"]), display_basis, usdtry, gold_tl)
+        t1_s = BasisConverter.format_tl_amount(float(sim["need_t1_tl"]), display_basis, usdtry, gold_tl)
+        t2_s = BasisConverter.format_tl_amount(float(sim["need_t2_tl"]), display_basis, usdtry, gold_tl)
+        render_html(
+            f"""
+            <div class="aq-plan-card">
+                <div class="aq-row-between" style="flex-wrap:wrap; gap:6px;">
+                    <span style="font-size:13.5px; font-weight:700; color:#F8FAFC;">🧭 {html.escape(sim['title'])}</span>
+                    <span class="aq-pill aq-pill-buy">{html.escape(sim['verdict_tag'])}</span>
+                </div>
+                <div class="aq-plan-kpi-grid">
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">Mevcut {html.escape(sim['symbol'])} Payı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#F8FAFC;">{fmt_pct(sim['cur_w_pct'], 1, signed=False)}</div><div style="font-size:10.5px; color:#64748B;">0 ₺ satış</div></div>
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">{fmt_pct(sim['t1_w'], 0, signed=False)} Hedefi Yeni Alım</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#34D399;">+{t1_s}</div><div style="font-size:10.5px; color:#64748B;">6 ay × {m6_s}/ay</div></div>
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">{fmt_pct(sim['t2_w'], 0, signed=False)} Hedefi Yeni Alım</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#93C5FD;">+{t2_s}</div><div style="font-size:10.5px; color:#64748B;">Uzun vade denge</div></div>
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">Çeşitlendirme / VaR</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:{d_col};">{sim['old_div']:.1f} → {sim['new_div']:.1f}</div><div style="font-size:10.5px; color:{v_col};">VaR {fmt_pct(sim['old_var_pct'], 2, signed=False)} → {fmt_pct(sim['new_var_pct'], 2, signed=False)}</div></div>
+                </div>
+                <div style="font-size:11.5px; font-weight:600; color:#64748B; text-transform:uppercase; letter-spacing:0.04em; margin:8px 0 6px 0;">Yeni Alımların Yönlendirileceği Tamamlayıcı Varlıklar</div>
+                {p_rows}
+            </div>
+            """
+        )
+
+
 def _toggle_watchlist_sym(sym: str) -> None:
     wl = list(dict.fromkeys(st.session_state.get("watchlist", [])))
     if sym in wl:
@@ -11561,7 +11912,7 @@ def render_ai_studio_workspace(
     usdtry_rate: float,
     gold_tl_rate: float,
 ) -> None:
-    """Unified Flagship v11.1 AI Studio for both Portföyüm & Keşfet (Zero Auto-Mutation)."""
+    """Unified Flagship v11.2 AI Studio for both Portföyüm & Keşfet (Zero Auto-Mutation)."""
     is_pf = mode == "PORTFOLIO"
     tier_cur = str(st.session_state.get("ai_model_tier") or "DENGELI")
     badge = GeminiRouter.current_badge_info(
@@ -11720,7 +12071,7 @@ def _passes_kesfet_strategy(s: AssetSnapshot, g: SignalResult, strategy: str, wl
 
 
 # =============================================================================
-# 12. MAIN APPLICATION — ALPQUANT PRO v11.1
+# 12. MAIN APPLICATION — ALPQUANT PRO v11.2
 # =============================================================================
 def main() -> None:
     inject_terminal_css()
@@ -11999,16 +12350,39 @@ def main() -> None:
                 st.session_state.use_live_tv = st.checkbox("Canlı Piyasa Fiyatları", value=st.session_state.use_live_tv)
                 st.session_state.use_live_rss = st.checkbox("Canlı KAP & Finans Haberleri", value=st.session_state.use_live_rss)
                 st.session_state.use_live_yf_chart = st.checkbox("Grafikte Canlı Yahoo Finance", value=st.session_state.use_live_yf_chart)
-                st.session_state.gemini_api_key = st.text_input(
-                    "Gemini API Anahtarı (Birincil · Çoklu anahtar virgülle ayrılabilir)", value=st.session_state.gemini_api_key, type="password",
-                    help="Streamlit Cloud Secrets'ta GEMINI_API_KEY (veya GEMINI_API_KEY_2) tanımlıysa otomatik kullanılır."
+                _raw_sec_g = CloudAuthStore._read_secret(("GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"))
+                _raw_sec_q = CloudAuthStore._read_secret(("GROQ_API_KEY", "GROQ_KEY"))
+                if _raw_sec_g:
+                    if GeminiRouter._is_valid_gemini_format(_raw_sec_g):
+                        st.caption(f"🟢 Secrets Gemini yüklü: `{GeminiRouter._mask_key(_raw_sec_g)}`")
+                    else:
+                        st.warning(f"⚠️ Secrets GEMINI_API_KEY formatı geçersiz (`{GeminiRouter._mask_key(_raw_sec_g)}`). `AIza...` veya `AQ....` ile başlamalı.")
+                if _raw_sec_q:
+                    st.caption(f"🟢 Secrets Groq yüklü: `{GeminiRouter._mask_key(_raw_sec_q)}`")
+                _gem_ovr = st.text_input(
+                    "Gemini API Anahtarı (İsteğe Bağlı Geçici Override)",
+                    value="",
+                    type="password",
+                    placeholder="Boş bırakılırsa Streamlit Secrets kullanılır",
+                    key="v112_gem_override",
+                    help="Safari şifre otomatik doldurmasına karşı boş tutulur; yalnızca geçerli AIza.../AQ.... anahtarı yazıldığında geçersiz kılar.",
                 )
-                st.session_state.groq_api_key = st.text_input(
-                    "Groq API Anahtarı (Ücretsiz Yedek Canlı AI · gsk_...)", value=st.session_state.get("groq_api_key", ""), type="password",
-                    help="Gemini kotası dolarsa otomatik Llama-3.3-70B'ye geçer. Streamlit Secrets: GROQ_API_KEY."
+                if _gem_ovr.strip() and GeminiRouter._is_valid_gemini_format(CloudAuthStore._clean_secret_val(_gem_ovr)):
+                    st.session_state.gemini_api_key = CloudAuthStore._clean_secret_val(_gem_ovr)
+                elif _gem_ovr.strip() and GeminiRouter._is_valid_groq_format(CloudAuthStore._clean_secret_val(_gem_ovr)):
+                    st.session_state.groq_api_key = CloudAuthStore._clean_secret_val(_gem_ovr)
+                _groq_ovr = st.text_input(
+                    "Groq API Anahtarı (İsteğe Bağlı Geçici Override · gsk_...)",
+                    value="",
+                    type="password",
+                    placeholder="Boş bırakılırsa Streamlit Secrets kullanılır",
+                    key="v112_groq_override",
+                    help="Gemini kotası dolarsa veya anahtar geçersizse otomatik aktif Groq 2026 modeline (GPT-OSS 120B) geçer.",
                 )
+                if _groq_ovr.strip() and GeminiRouter._is_valid_groq_format(CloudAuthStore._clean_secret_val(_groq_ovr)):
+                    st.session_state.groq_api_key = CloudAuthStore._clean_secret_val(_groq_ovr)
                 if st.button("🔌 AI Bağlantı Testi", key="v11_ai_ping_btn", use_container_width=True):
-                    with st.spinner("Gemini havuzları ve Groq test ediliyor..."):
+                    with st.spinner("Gemini havuzları ve aktif Groq modelleri test ediliyor..."):
                         ok_p, msg_p = GeminiRouter.ping_test(
                             st.session_state.gemini_api_key,
                             st.session_state.get("ai_model_tier", "DENGELI"),
@@ -13300,7 +13674,7 @@ def main() -> None:
     render_html(
         """
         <div style="margin-top:28px; padding-top:14px; border-top:1px solid rgba(148,163,184,0.10); font-size:11.5px; color:#64748B; text-align:center; line-height:1.5;">
-            AlpQuant Pro v11.1 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
+            AlpQuant Pro v11.2 · Burada yer alan kantitatif skorlar, AI karar özetleri, al/sat sinyalleri, 30–90 günlük olasılık bantları ve makro yorumlar istatistiksel modellere dayanır; SPK mevzuatı kapsamında bireysel yatırım danışmanlığı niteliği taşımaz. Finansal piyasalarda hiçbir model %100 kesinlik garanti etmez.
         </div>
         """
     )
