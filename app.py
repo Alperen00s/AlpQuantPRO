@@ -13972,8 +13972,8 @@ def main() -> None:
                 portfolio_rows=pos_list,
                 macro_regime=macro_regime,
                 total_val_tl=total_val_tl,
-                total_pnl_tl=total_pnl_tl,
-                total_pnl_pct=total_pnl_pct,
+                total_pnl_tl=tot_pnl_tl,
+                total_pnl_pct=tot_pnl_pct,
             )
             th_pdf.download_button(
                 "📄 PDF Rapor",
