@@ -5454,23 +5454,112 @@ button[data-testid="stPopoverButton"]:hover,
     color: #4F46E5 !important;
     border: 1px solid rgba(79, 70, 229, 0.22) !important;
 }
+/* Tabs: force crisp contrast on inner <p>/<span> regardless of OS dark mode */
 .stTabs [data-baseweb="tab-highlight"] {
     background-color: #4F46E5 !important;
 }
-.stTabs [data-baseweb="tab"][aria-selected="true"] {
+.stTabs [data-baseweb="tab"],
+.stTabs [data-baseweb="tab"] p,
+.stTabs [data-baseweb="tab"] span,
+.stTabs [data-baseweb="tab"] div {
+    color: #475569 !important;
+    font-weight: 500 !important;
+}
+.stTabs [data-baseweb="tab"]:hover,
+.stTabs [data-baseweb="tab"]:hover p,
+.stTabs [data-baseweb="tab"]:hover span {
+    color: #0F172A !important;
+}
+.stTabs [data-baseweb="tab"][aria-selected="true"],
+.stTabs [data-baseweb="tab"][aria-selected="true"] p,
+.stTabs [data-baseweb="tab"][aria-selected="true"] span,
+.stTabs [data-baseweb="tab"][aria-selected="true"] div {
+    color: #0F172A !important;
+    font-weight: 600 !important;
+}
+
+/* Segmented Control & Pills: light surface unselected + crisp Indigo active (zero black/red) */
+div[data-testid="stButtonGroup"] button,
+div[data-testid="stPills"] button,
+div[data-testid="stSegmentedControl"] button,
+button[kind="pills"],
+[data-testid="stBaseButton-pills"],
+button[kind="segmented_control"],
+[data-testid="stBaseButton-segmented_control"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #334155 !important;
+    font-weight: 500 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    white-space: nowrap !important;
+}
+div[data-testid="stButtonGroup"] button p,
+div[data-testid="stButtonGroup"] button span,
+div[data-testid="stPills"] button p,
+div[data-testid="stPills"] button span,
+div[data-testid="stSegmentedControl"] button p,
+div[data-testid="stSegmentedControl"] button span {
+    color: #334155 !important;
+    font-weight: 500 !important;
+}
+div[data-testid="stButtonGroup"] button:hover,
+div[data-testid="stPills"] button:hover,
+div[data-testid="stSegmentedControl"] button:hover {
+    background-color: #F1F4F9 !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+div[data-testid="stButtonGroup"] button:hover p,
+div[data-testid="stButtonGroup"] button:hover span {
+    color: #0F172A !important;
+}
+div[data-testid="stSegmentedControl"] button,
+button[kind="segmented_control"],
+[data-testid="stBaseButton-segmented_control"],
+button[kind="segmented_controlActive"],
+[data-testid="stBaseButton-segmented_controlActive"] {
+    padding: 0.28rem 0.58rem !important;
+    font-size: 12.5px !important;
+}
+div[data-testid="stButtonGroup"] button[aria-pressed="true"],
+div[data-testid="stButtonGroup"] button[aria-checked="true"],
+div[data-testid="stSegmentedControl"] button[aria-pressed="true"],
+button[kind="segmented_controlActive"],
+[data-testid="stBaseButton-segmented_controlActive"] {
+    background-color: #EEF2FF !important;
+    border: 1px solid #4F46E5 !important;
     color: #4F46E5 !important;
     font-weight: 600 !important;
 }
-.stTabs [data-baseweb="tab"] {
-    color: #64748B !important;
+div[data-testid="stButtonGroup"] button[aria-pressed="true"] p,
+div[data-testid="stButtonGroup"] button[aria-pressed="true"] span,
+div[data-testid="stButtonGroup"] button[aria-checked="true"] p,
+div[data-testid="stButtonGroup"] button[aria-checked="true"] span,
+button[kind="segmented_controlActive"] p,
+button[kind="segmented_controlActive"] span,
+[data-testid="stBaseButton-segmented_controlActive"] p,
+[data-testid="stBaseButton-segmented_controlActive"] span {
+    color: #4F46E5 !important;
+    font-weight: 600 !important;
 }
-button[kind="segmented_controlActive"],
-[data-testid="stBaseButton-segmented_controlActive"],
+div[data-testid="stPills"] button[aria-pressed="true"],
+div[data-testid="stPills"] button[aria-checked="true"],
 button[kind="pillsActive"],
 [data-testid="stBaseButton-pillsActive"] {
-    background-color: rgba(79, 70, 229, 0.11) !important;
-    border-color: rgba(79, 70, 229, 0.35) !important;
-    color: #4F46E5 !important;
+    background-color: #4F46E5 !important;
+    border: 1px solid #4F46E5 !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+div[data-testid="stPills"] button[aria-pressed="true"] p,
+div[data-testid="stPills"] button[aria-pressed="true"] span,
+div[data-testid="stPills"] button[aria-checked="true"] p,
+div[data-testid="stPills"] button[aria-checked="true"] span,
+button[kind="pillsActive"] p,
+button[kind="pillsActive"] span,
+[data-testid="stBaseButton-pillsActive"] p,
+[data-testid="stBaseButton-pillsActive"] span {
+    color: #FFFFFF !important;
     font-weight: 600 !important;
 }
 div[data-baseweb="input"] > div,
@@ -13024,7 +13113,7 @@ def main() -> None:
                 if sp_c.last_price <= e_sl_c or sp_c.last_price >= e_tp_c:
                     alert_cnt += 1
 
-    tb_logo, tb_n1, tb_n2, tb_n3, tb_n4, tb_search, tb_basis, tb_cfg = st.columns([1.28, 0.88, 0.76, 1.12, 1.32, 0.68, 1.34, 1.06], gap="small")
+    tb_logo, tb_n1, tb_n2, tb_n3, tb_n4, tb_search, tb_basis, tb_cfg = st.columns([1.12, 0.86, 0.72, 1.08, 1.24, 0.66, 1.72, 1.04], gap="small")
     with tb_logo:
         render_html("<div class='aq-brand-inline'><div class='aq-mark'>AQ</div><span class='aq-brand-text'>AlpQuant</span></div>")
 
@@ -13365,9 +13454,9 @@ def main() -> None:
 
         wl_syms = [s for s in st.session_state.get("watchlist", []) if s in snapshots]
         tab_labels = [
-            "🎯 Günün Öne Çıkanları",
-            "🔥 Haftanın Parlayanları",
-            "📰 Canlı Piyasa & KAP Akışı",
+            "Günün Öne Çıkanları",
+            "Haftanın Parlayanları",
+            "Canlı Piyasa & KAP Akışı",
         ]
         if wl_syms:
             tab_labels.append(f"Takip Listem ({len(wl_syms)})")
