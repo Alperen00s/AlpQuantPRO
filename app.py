@@ -13,6 +13,7 @@ import hmac
 import html
 import io
 import json
+import logging
 import math
 import os
 import re
@@ -93,10 +94,26 @@ def sanitize_pdf_text(text: str) -> str:
     return out.encode("latin-1", "ignore").decode("latin-1")
 
 
-def safe_popover(label: str, use_container_width: bool = True):
-    """Use st.popover on Streamlit >= 1.33, gracefully fallback to st.expander."""
+_aq_logger = logging.getLogger("alpquant")
+
+
+def _log_suppressed(context: str, exc: Exception) -> None:
+    """Logs non-fatal fallback exceptions at DEBUG level instead of swallowing silently."""
+    try:
+        _aq_logger.debug("[AlpQuant:%s] %s: %s", context, type(exc).__name__, str(exc)[:180])
+    except Exception:
+        return
+
+
+def safe_popover(label: str, width: str = "stretch", use_container_width: Optional[bool] = None):
+    """Use st.popover with Streamlit width API (fallback to use_container_width / expander)."""
+    eff_stretch = use_container_width if use_container_width is not None else (width == "stretch")
+    eff_width = "stretch" if eff_stretch else "content"
     if hasattr(st, "popover"):
-        return st.popover(label, use_container_width=use_container_width)
+        try:
+            return st.popover(label, width=eff_width)
+        except TypeError:
+            return st.popover(label, use_container_width=eff_stretch)
     return st.expander(label, expanded=False)
 
 
@@ -2800,8 +2817,8 @@ class MultiAssetDataFetcher:
             try:
                 with opener.open(init_req, timeout=3):
                     pass
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("fetch_tefas_live_quotes", _aq_exc)
 
             end_dt = datetime.now(timezone.utc)
             start_dt = end_dt - timedelta(days=7)
@@ -3095,8 +3112,8 @@ class MultiAssetDataFetcher:
                 if "PA=F" in out:
                     gram_pd = round((out["PA=F"]["close"] * usdtry) / 31.1034768, 2)
                     out["XPD_TRY"] = {"close": gram_pd, "change_pct": round(out["PA=F"]["change_pct"] + usd_chg, 2), "source": "Canlı Spot (COMEX×Kur)"}
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("fetch_live_commodities_and_fx", _aq_exc)
         return out
 
     def build_snapshot(
@@ -3171,8 +3188,8 @@ class MultiAssetDataFetcher:
                 hist = hist[["Open", "High", "Low", "Close", "Volume"]].dropna()
                 hist.index = pd.to_datetime(hist.index).tz_localize(None)
                 return hist
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("fetch_live_ohlcv_for_symbol", _aq_exc)
         return snap.df
 
 
@@ -3312,8 +3329,8 @@ def fetch_single_asset_live_quote(symbol: str, asset_class: str, yahoo_symbol: O
                 prev_px = float(hist["Close"].iloc[-2]) if len(hist) >= 2 else last_px
                 chg = ((last_px - prev_px) / max(prev_px, 1e-9)) * 100.0
                 return {"close": round(last_px, 4 if last_px < 10 else 2), "change_pct": round(chg, 2), "source": "Canlı Yahoo Finance"}
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("fetch_single_asset_live_quote", _aq_exc)
     return None
 
 
@@ -3459,6 +3476,7 @@ class AlpQuantDecisionEngine:
         profile: SuitabilityProfile,
         total_capital_tl: float = 250_000.0,
         macro_regime: Optional[Dict[str, Any]] = None,
+        usdtry_rate: Optional[float] = None,
     ) -> SignalResult:
         ind = snap.indicators
         rsi = ind.get("rsi_14", 50.0)
@@ -3626,7 +3644,8 @@ class AlpQuantDecisionEngine:
             vol_damp = float(np.clip(1.8 / max(atr_p, 0.8), 0.45, 1.15))
             alloc_pct = min(profile.max_single_weight, base_alloc * vol_damp)
             suggested_tl = round(total_capital_tl * alloc_pct, 0)
-            unit_tl = snap.last_price * (cls.USDTRY_RATE if snap.currency == "USD" else 1.0)
+            eff_usdtry = float(usdtry_rate) if (usdtry_rate is not None and float(usdtry_rate) > 1.0) else cls.USDTRY_RATE
+            unit_tl = snap.last_price * (eff_usdtry if snap.currency == "USD" else 1.0)
             raw_qty = suggested_tl / max(unit_tl, 1e-6)
             if snap.asset_class == "BIST_STOCK":
                 suggested_qty = float(max(1, int(round(raw_qty)))) if raw_qty >= 0.5 else 0.0
@@ -4098,8 +4117,8 @@ class KAPDisclosureAnalyzer:
                     rule_res.score = min(rule_res.score, -45.0)
                 rule_res.ai_commentary = txt
                 rule_res.matched_signals = ["GEMINI_AI" if "Gemini" in prov else prov] + rule_res.matched_signals[:2]
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("analyze_disclosure", _aq_exc)
         return rule_res
 
 
@@ -4399,55 +4418,202 @@ def run_strategy_backtest(
     return metrics
 
 
-def generate_pdf_bytes(signals: List[SignalResult], profile: SuitabilityProfile) -> bytes:
-    """Generates a downloadable executive PDF report via FPDF (or clean UTF-8 fallback)."""
+def _register_pdf_unicode_font(pdf: Any) -> Tuple[str, bool]:
+    """Registers a UTF-8 Turkish-capable TrueType font for fpdf2 if available on the host OS."""
+    font_pairs = (
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+        ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"),
+        ("/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+        ("/Library/Fonts/Arial Unicode.ttf", "/Library/Fonts/Arial Unicode.ttf"),
+    )
+    for reg_p, bold_p in font_pairs:
+        if os.path.exists(reg_p):
+            try:
+                pdf.add_font("AQFont", "", reg_p)
+                pdf.add_font("AQFont", "B", bold_p if os.path.exists(bold_p) else reg_p)
+                return "AQFont", True
+            except Exception as _fexc:
+                _log_suppressed("pdf_font_register", _fexc)
+    return "Helvetica", False
+
+
+def generate_pdf_bytes(
+    signals: List[SignalResult],
+    profile: SuitabilityProfile,
+    portfolio_rows: Optional[List[Dict[str, Any]]] = None,
+    macro_regime: Optional[Dict[str, Any]] = None,
+    total_val_tl: float = 0.0,
+    total_pnl_tl: float = 0.0,
+    total_pnl_pct: float = 0.0,
+) -> bytes:
+    """Generates an executive Turkish UTF-8 PDF report via fpdf2 (with clean fallback)."""
+    now_str = datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
     if not HAS_FPDF:
         lines = [
-            f"AlpQuant Pro v11.3 - Kantitatif Sinyal Raporu ({datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')})",
-            f"SPK Risk Profili: Seviye {profile.risk_score}/5",
+            f"AlpQuant Pro v11.3 — Kurumsal Portföy & Sinyal Raporu ({now_str})",
+            f"SPK Risk Profili: Seviye {profile.risk_score}/5 ({profile.risk_label})",
             "",
         ]
-        for s in signals[:25]:
+        if portfolio_rows:
+            lines.append(f"Portföy Toplam: {total_val_tl:,.0f} TL | K/Z: {total_pnl_tl:+,.0f} TL ({total_pnl_pct:+.2f}%)")
+            for p in portfolio_rows[:30]:
+                lines.append(
+                    f"  {p.get('symbol',''):10s} | Adet: {p.get('qty',0):.2f} | Değer: {p.get('val_tl',0):,.0f} TL | "
+                    f"K/Z: {p.get('pnl_pct',0):+.2f}% | Karar: {p.get('action_tag','')}"
+                )
+            lines.append("")
+        for s in signals[:20]:
             lines.append(
                 f"{s.symbol:10s} | {s.action:10s} | Skor: {s.composite_score:5.1f} | "
                 f"Fiyat: {s.last_price:10.2f} {s.currency} | SL: {s.stop_loss:.2f} | TP: {s.take_profit:.2f}"
             )
         return "\n".join(lines).encode("utf-8")
 
-    pdf = FPDF()
-    pdf.set_auto_page_break(auto=True, margin=14)
+    pdf = FPDF(orientation="P", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, sanitize_pdf_text("AlpQuant Pro v11.3 - Kurumsal Kantitatif Sinyal Raporu"), ln=True)
-    pdf.set_font("Helvetica", "", 9)
-    pdf.cell(
-        0, 6,
-        sanitize_pdf_text(
-            f"SPK Profili: Seviye {profile.risk_score}/5 | Tarih: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"
-        ),
-        ln=True,
-    )
-    pdf.ln(4)
+    fam, is_utf8 = _register_pdf_unicode_font(pdf)
 
-    pdf.set_font("Helvetica", "B", 9)
-    headers = [("Sembol", 24), ("Piyasa", 36), ("Sinyal", 24), ("Skor", 16), ("Fiyat", 28), ("SL", 24), ("TP", 24)]
-    for h_txt, w in headers:
-        pdf.cell(w, 7, sanitize_pdf_text(h_txt), border=1)
-    pdf.ln()
+    def _txt(val: Any) -> str:
+        s_val = str(val or "")
+        return s_val if is_utf8 else sanitize_pdf_text(s_val)
 
-    pdf.set_font("Helvetica", "", 8)
-    for s in signals[:25]:
-        pdf.cell(24, 6, sanitize_pdf_text(s.symbol), border=1)
-        pdf.cell(36, 6, sanitize_pdf_text(s.market_group[:18]), border=1)
-        pdf.cell(24, 6, sanitize_pdf_text(s.action), border=1)
-        pdf.cell(16, 6, f"{s.composite_score:.1f}", border=1)
-        pdf.cell(28, 6, f"{s.last_price:,.2f} {s.currency}", border=1)
-        pdf.cell(24, 6, f"{s.stop_loss:,.2f}", border=1)
-        pdf.cell(24, 6, f"{s.take_profit:,.2f}", border=1)
+    # Dark Navy Executive Header Banner
+    pdf.set_fill_color(15, 23, 42)
+    pdf.rect(0, 0, 210, 32, style="F")
+    pdf.set_xy(12, 7)
+    pdf.set_text_color(248, 250, 252)
+    pdf.set_font(fam, "B", 15)
+    pdf.cell(186, 8, _txt("AlpQuant Pro v11.3 — Yönetici Portföy & Sinyal Raporu"))
+    pdf.set_xy(12, 17)
+    pdf.set_text_color(148, 163, 184)
+    pdf.set_font(fam, "", 9)
+    pdf.cell(186, 5, _txt(f"SPK Profili: Seviye {profile.risk_score}/5 ({profile.risk_label})   |   Tarih: {now_str}"))
+    pdf.set_xy(12, 23)
+    if macro_regime:
+        b_br = float(macro_regime.get("bist_breadth_pct", 50.0))
+        m_line = (
+            f"Makro Rejim: BIST Genişliği %{b_br:.0f} ({macro_regime.get('bist_regime', '-')})  ·  "
+            f"Küresel: {macro_regime.get('global_regime', '-')}  ·  Kur: {macro_regime.get('fx_regime', '-')}"
+        )
+        pdf.cell(186, 5, _txt(m_line))
+    pdf.set_y(37)
+    pdf.set_text_color(15, 23, 42)
+
+    # Portfolio KPI Strip + Holdings Table (when portfolio is present)
+    if portfolio_rows:
+        pdf.set_font(fam, "B", 11)
+        pdf.cell(0, 7, _txt("1. Portföy Özeti ve Aktif Pozisyonlar"))
+        pdf.ln(8)
+
+        kpi_cards = [
+            ("Toplam Portföy", f"{total_val_tl:,.0f} TL"),
+            ("Net Kâr / Zarar", f"{total_pnl_tl:+,.0f} TL ({total_pnl_pct:+.2f}%)"),
+            ("Aktif Varlık", f"{len(portfolio_rows)} Pozisyon"),
+            ("Maks. Tekil Ağırlık", f"%{profile.max_single_weight * 100:.0f} SPK Limiti"),
+        ]
+        y_kpi = pdf.get_y()
+        for idx_k, (k_lbl, k_val) in enumerate(kpi_cards):
+            x_k = 10 + idx_k * 48
+            pdf.set_fill_color(241, 245, 249)
+            pdf.set_draw_color(203, 213, 225)
+            pdf.rect(x_k, y_kpi, 45.5, 14, style="DF")
+            pdf.set_xy(x_k + 2.5, y_kpi + 2)
+            pdf.set_text_color(100, 116, 139)
+            pdf.set_font(fam, "", 7.5)
+            pdf.cell(40, 4, _txt(k_lbl))
+            pdf.set_xy(x_k + 2.5, y_kpi + 7)
+            if idx_k == 1:
+                pdf.set_text_color(16, 130, 80) if total_pnl_tl >= 0 else pdf.set_text_color(200, 40, 40)
+            else:
+                pdf.set_text_color(15, 23, 42)
+            pdf.set_font(fam, "B", 9)
+            pdf.cell(40, 5, _txt(k_val))
+        pdf.set_xy(10, y_kpi + 18)
+        pdf.set_text_color(15, 23, 42)
+
+        p_cols = [
+            ("Sembol", 22), ("Adet", 18), ("Ort. Mal.", 24), ("Fiyat", 24),
+            ("Değer (TL)", 28), ("K/Z (%)", 18), ("Ağr. (%)", 16), ("Skor", 14), ("Karar", 26),
+        ]
+        pdf.set_fill_color(30, 41, 59)
+        pdf.set_text_color(248, 250, 252)
+        pdf.set_font(fam, "B", 8)
+        for h_t, w_c in p_cols:
+            pdf.cell(w_c, 6.5, _txt(h_t), border=1, fill=True)
         pdf.ln()
 
-    raw = pdf.output(dest="S")
-    return bytes(raw) if isinstance(raw, (bytes, bytearray)) else raw.encode("latin-1")
+        pdf.set_font(fam, "", 7.5)
+        for r_i, p in enumerate(portfolio_rows[:30]):
+            fill_row = (r_i % 2 == 1)
+            pdf.set_fill_color(248, 250, 252) if fill_row else pdf.set_fill_color(255, 255, 255)
+            pdf.set_text_color(15, 23, 42)
+            pdf.cell(22, 6, _txt(str(p.get("symbol", ""))[:12]), border=1, fill=fill_row)
+            pdf.cell(18, 6, f"{float(p.get('qty', 0)):,.2f}", border=1, fill=fill_row)
+            pdf.cell(24, 6, f"{float(p.get('avg_cost', 0)):,.2f}", border=1, fill=fill_row)
+            pdf.cell(24, 6, f"{float(p.get('last_price', 0)):,.2f}", border=1, fill=fill_row)
+            pdf.cell(28, 6, f"{float(p.get('val_tl', 0)):,.0f}", border=1, fill=fill_row)
+            pnl_p = float(p.get("pnl_pct", 0.0))
+            pdf.set_text_color(16, 130, 80) if pnl_p >= 0 else pdf.set_text_color(200, 40, 40)
+            pdf.cell(18, 6, f"{pnl_p:+.1f}%", border=1, fill=fill_row)
+            pdf.set_text_color(15, 23, 42)
+            pdf.cell(16, 6, f"%{float(p.get('weight_pct', 0)):.1f}", border=1, fill=fill_row)
+            pdf.cell(14, 6, f"{float(p.get('score', 0)):.0f}", border=1, fill=fill_row)
+            pdf.cell(26, 6, _txt(str(p.get("action_tag", ""))[:16]), border=1, fill=fill_row)
+            pdf.ln()
+        pdf.ln(5)
+
+    # Quantitative Top Signals Table
+    sec_title = "2. Öne Çıkan Kantitatif Sinyaller" if portfolio_rows else "1. Öne Çıkan Kantitatif Sinyaller"
+    pdf.set_text_color(15, 23, 42)
+    pdf.set_font(fam, "B", 11)
+    pdf.cell(0, 7, _txt(sec_title))
+    pdf.ln(8)
+
+    headers = [("Sembol", 24), ("Piyasa", 40), ("Sinyal", 24), ("Skor", 16), ("Fiyat", 32), ("Stop-Loss", 27), ("Hedef TP", 27)]
+    pdf.set_fill_color(30, 41, 59)
+    pdf.set_text_color(248, 250, 252)
+    pdf.set_font(fam, "B", 8)
+    for h_txt, w in headers:
+        pdf.cell(w, 6.5, _txt(h_txt), border=1, fill=True)
+    pdf.ln()
+
+    pdf.set_font(fam, "", 7.5)
+    for r_i, s in enumerate(signals[:20]):
+        fill_row = (r_i % 2 == 1)
+        pdf.set_fill_color(248, 250, 252) if fill_row else pdf.set_fill_color(255, 255, 255)
+        pdf.set_text_color(15, 23, 42)
+        pdf.cell(24, 6, _txt(s.symbol), border=1, fill=fill_row)
+        pdf.cell(40, 6, _txt(s.market_group[:22]), border=1, fill=fill_row)
+        if "AL" in s.action:
+            pdf.set_text_color(16, 130, 80)
+        elif "SAT" in s.action:
+            pdf.set_text_color(200, 40, 40)
+        pdf.cell(24, 6, _txt(s.action), border=1, fill=fill_row)
+        pdf.set_text_color(15, 23, 42)
+        pdf.cell(16, 6, f"{s.composite_score:.1f}", border=1, fill=fill_row)
+        pdf.cell(32, 6, f"{s.last_price:,.2f} {s.currency}", border=1, fill=fill_row)
+        pdf.cell(27, 6, f"{s.stop_loss:,.2f}", border=1, fill=fill_row)
+        pdf.cell(27, 6, f"{s.take_profit:,.2f}", border=1, fill=fill_row)
+        pdf.ln()
+
+    pdf.ln(4)
+    pdf.set_font(fam, "", 7)
+    pdf.set_text_color(100, 116, 139)
+    pdf.multi_cell(
+        0, 4,
+        _txt(
+            "Yasal Uyarı: Bu rapor AlpQuant Pro kantitatif karar motoru tarafından bilgilendirme amaçlı üretilmiştir. "
+            "SPK kapsamında kişisel yatırım danışmanlığı niteliği taşımaz; nihai yatırım kararı yatırımcıya aittir."
+        ),
+    )
+
+    try:
+        raw = pdf.output()
+    except TypeError:
+        raw = pdf.output(dest="S")
+    return bytes(raw) if isinstance(raw, (bytes, bytearray)) else str(raw).encode("latin-1")
 
 
 
@@ -4585,8 +4751,8 @@ def fetch_on_demand_symbol(
                             ccy = "TRY" if is_bist else str(info["currency"])
                         if info.get("quoteType") == "ETF" and not is_bist:
                             a_cls = "GLOBAL_ETF"
-                    except Exception:
-                        pass
+                    except Exception as _aq_exc:
+                        _log_suppressed("fetch_on_demand_symbol", _aq_exc)
 
                     mg_map = {
                         "BIST_STOCK": "BIST Payları",
@@ -5148,9 +5314,9 @@ PLOTLY_CLEAN_CONFIG = {"displayModeBar": False, "responsive": True}
 def safe_plotly_chart(fig: go.Figure, key: str = "") -> None:
     """Renders Plotly figure without the floating toolbar colliding with legends; compatible across Streamlit versions."""
     try:
-        st.plotly_chart(fig, use_container_width=True, key=key, config=PLOTLY_CLEAN_CONFIG)
+        st.plotly_chart(fig, width="stretch", key=key, config=PLOTLY_CLEAN_CONFIG)
     except TypeError:
-        st.plotly_chart(fig, use_container_width=True, key=key)
+        st.plotly_chart(fig, width="stretch", key=key)
 
 
 def build_factor_mini_bar_html(sig: SignalResult, width_px: int = 72) -> str:
@@ -5608,8 +5774,8 @@ def supabase_keepalive_heartbeat(url: str, key: str) -> bool:
             req = urllib.request.Request(endpoint, headers=headers, method="GET")
             with urllib.request.urlopen(req, timeout=2.5):
                 ok = True
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("supabase_keepalive_heartbeat", _aq_exc)
     return ok
 
 
@@ -5678,8 +5844,8 @@ class CloudAuthStore:
                                     cv = cls._clean_secret_val(sv)
                                     if cv:
                                         return cv
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_read_secret", _aq_exc)
         return ""
 
     @classmethod
@@ -5701,8 +5867,8 @@ class CloudAuthStore:
             body = ""
             try:
                 body = exc.read().decode("utf-8", errors="ignore")[:120]
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("_extract_gh_error", _aq_exc)
             if code == 401:
                 return f"Token geçersiz veya süresi dolmuş (HTTP 401). {body}".strip()
             if code in (403, 404):
@@ -5992,8 +6158,8 @@ class CloudAuthStore:
         try:
             if hasattr(st, "query_params") and user and user.get("email"):
                 st.query_params["aq_sid"] = cls.create_session_token(user["email"], user.get("name", ""))
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("persist_browser_session", _aq_exc)
 
     @staticmethod
     def clear_browser_session() -> None:
@@ -6002,8 +6168,8 @@ class CloudAuthStore:
                 for k in ("aq_sid", "pf"):
                     if k in st.query_params:
                         del st.query_params[k]
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("clear_browser_session", _aq_exc)
 
     @staticmethod
     def export_backup_code(payload: Dict[str, Any]) -> str:
@@ -6087,8 +6253,8 @@ class CloudAuthStore:
                     st.session_state.auth_user["access_token"] = new_tok
                     st.session_state.auth_user["refresh_token"] = new_rt
                 return new_tok
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_refresh_access_token", _aq_exc)
         return user.get("access_token", "")
 
     @classmethod
@@ -6107,8 +6273,8 @@ class CloudAuthStore:
                 conn.commit()
             finally:
                 conn.close()
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_write_local_sqlite_mirror", _aq_exc)
 
     @classmethod
     def register_user(cls, email: str, password: str, full_name: str = "") -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -6161,8 +6327,8 @@ class CloudAuthStore:
                             u_obj["access_token"] = sdata["access_token"]
                             u_obj["refresh_token"] = sdata.get("refresh_token") or ""
                             u_obj["user_id"] = (sdata.get("user") or {}).get("id") or em
-                    except Exception:
-                        pass
+                    except Exception as _aq_exc:
+                        _log_suppressed("_create_fn", _aq_exc)
                 return True, msg_g, u_obj
             if "zaten kayıtlı" in msg_g:
                 return False, msg_g, None
@@ -6289,8 +6455,8 @@ class CloudAuthStore:
                             u_ret["meta_portfolio"] = sb_pf
                             u_ret["storage"] = "github_gist"
                             return True, "Hesabınız süresiz GitHub bulut deposuna yedeklenerek giriş yapıldı.", u_ret
-                    except Exception:
-                        pass
+                    except Exception as _aq_exc:
+                        _log_suppressed("_migrate_fn", _aq_exc)
                 return True, "Bulut hesabınıza giriş yapıldı.", u_ret
             except urllib.error.HTTPError as he:
                 if he.code >= 500:
@@ -6389,8 +6555,8 @@ class CloudAuthStore:
                     )
                     with urllib.request.urlopen(tbl_req, timeout=5):
                         sb_saved = True
-                except Exception:
-                    pass
+                except Exception as _aq_exc:
+                    _log_suppressed("_save_pf_fn", _aq_exc)
                 if sb_saved:
                     break
 
@@ -6444,8 +6610,8 @@ class CloudAuthStore:
                     pj = rows[0]["portfolio_json"]
                     if pj.get("portfolio_holdings") or pj.get("spk_completed"):
                         return pj
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("load_user_portfolio", _aq_exc)
 
             # 3. Supabase Auth `user_metadata`
             if isinstance(user.get("meta_portfolio"), dict):
@@ -6461,8 +6627,8 @@ class CloudAuthStore:
                 umeta = (udata.get("user_metadata") or {}).get("alpquant_portfolio")
                 if isinstance(umeta, dict):
                     return umeta
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("load_user_portfolio", _aq_exc)
 
         # 4. Cached in user dict (from login response)
         if isinstance(user.get("meta_portfolio"), dict):
@@ -6479,8 +6645,8 @@ class CloudAuthStore:
                         return json.loads(row[0])
                 finally:
                     conn.close()
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("load_user_portfolio", _aq_exc)
         return None
 
 
@@ -6569,8 +6735,8 @@ def init_session_state() -> None:
                     "meta_portfolio": None,
                     "storage": "session_restored",
                 }
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("init_session_state", _aq_exc)
 
     defaults = {
         "spk_completed": False,
@@ -6784,8 +6950,8 @@ def fetch_symbol_specific_news(symbol: str, name: str, yahoo_symbol: Optional[st
                 symbol=symbol, title=title, summary_text=desc[:260] or title,
                 source="Google Haberler / KAP", published_at=pub, link=link, layer="Varlık Özel Akış",
             ))
-    except Exception:
-        pass
+    except Exception as _aq_exc:
+        _log_suppressed("fetch_symbol_specific_news", _aq_exc)
 
     if HAS_YFINANCE and yahoo_symbol and len(items) < 4:
         try:
@@ -6803,8 +6969,8 @@ def fetch_symbol_specific_news(symbol: str, name: str, yahoo_symbol: Optional[st
                     link=str(content.get("canonicalUrl", {}).get("url") or n.get("link") or ""),
                     layer="Varlık Özel Akış",
                 ))
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("fetch_symbol_specific_news", _aq_exc)
     return items[:6]
 
 
@@ -7479,7 +7645,7 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
 
     try:
         ev = st.dataframe(
-            df, use_container_width=True, hide_index=True, height=height,
+            df, width="stretch", hide_index=True, height=height,
             column_config=col_cfg or None, on_select="rerun", selection_mode="single-row",
         )
         sel_rows = getattr(getattr(ev, "selection", None), "rows", None)
@@ -7487,7 +7653,7 @@ def render_sparkline_table(df: pd.DataFrame, height: int = 490) -> Optional[int]
             return int(sel_rows[0])
         return None
     except TypeError:
-        st.dataframe(df, use_container_width=True, hide_index=True, height=height, column_config=col_cfg or None)
+        st.dataframe(df, width="stretch", hide_index=True, height=height, column_config=col_cfg or None)
         return None
 
 
@@ -7531,13 +7697,15 @@ class GeminiRouter:
         "DENGELI": (
             "gemini-3.5-flash-lite",
             "gemini-3.1-flash-lite",
-            "gemini-3-flash-preview",
-            "gemini-3.5-flash",
+            "gemini-3.7-flash",
+            "gemini-helium",
+            "gemini-2.5-flash-lite",
         ),
         "HIZLI": (
             "gemini-3.1-flash-lite",
             "gemini-3.5-flash-lite",
-            "gemini-3-flash-preview",
+            "gemini-2.5-flash-lite",
+            "gemini-3.7-flash",
         ),
     }
     GROQ_MODELS = (
@@ -7558,8 +7726,8 @@ class GeminiRouter:
             st_obj = _get_llm_runtime_store()
             if isinstance(st_obj, dict) and "health" in st_obj and "status" in st_obj:
                 return st_obj
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_store", _aq_exc)
         return _FALLBACK_LLM_STORE
 
     @classmethod
@@ -7570,8 +7738,8 @@ class GeminiRouter:
             ss = getattr(st, "session_state", None)
             if ss is not None and (isinstance(ss, dict) or hasattr(ss, "__setitem__")):
                 ss["_llm_last_status"] = st_rec
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_set_status", _aq_exc)
 
     @classmethod
     def _get_status(cls) -> Dict[str, Any]:
@@ -7581,8 +7749,8 @@ class GeminiRouter:
                 s_rec = ss["_llm_last_status"]
                 if isinstance(s_rec, dict) and float(s_rec.get("ts") or 0.0) > 0:
                     return s_rec
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_get_status", _aq_exc)
         return dict(cls._store().get("status") or {})
 
     @staticmethod
@@ -7654,8 +7822,8 @@ class GeminiRouter:
             ss = getattr(st, "session_state", None)
             if ss is not None and ss.get("groq_api_key"):
                 candidates.append(CloudAuthStore._clean_secret_val(ss.get("groq_api_key", "")))
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("resolve_groq_key", _aq_exc)
         sec_g = CloudAuthStore._read_secret(("GROQ_API_KEY", "GROQ_KEY"))
         if sec_g:
             candidates.append(sec_g)
@@ -7703,8 +7871,8 @@ class GeminiRouter:
                 ordered += [m for m in discovered if m not in ordered]
                 store["groq_models_cache"] = {"k": k_tag, "exp": now + 3600.0, "models": ordered}
                 return tuple(ordered)
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("_get_active_groq_models", _aq_exc)
         return cls.GROQ_MODELS
 
     @classmethod
@@ -7718,8 +7886,8 @@ class GeminiRouter:
                 sk = CloudAuthStore._clean_secret_val(ss.get("openrouter_api_key", ""))
                 if sk:
                     return sk
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("resolve_openrouter_key", _aq_exc)
         return CloudAuthStore._read_secret(("OPENROUTER_API_KEY",))
 
     @classmethod
@@ -7735,11 +7903,59 @@ class GeminiRouter:
         cls._store()["health"].clear()
 
     @classmethod
+    def _get_active_gemini_models(cls, api_key: str, tier: str = "DENGELI") -> Tuple[str, ...]:
+        """Discovers live generateContent Gemini models from /v1beta/models (cached 1h) to avoid 404 latency."""
+        base_chain = cls.MODEL_CHAINS.get(str(tier or "DENGELI").upper(), cls.MODEL_CHAINS["DENGELI"])
+        if not api_key or "mock" in api_key.lower():
+            return base_chain
+        store = cls._store()
+        cache = store.get("gemini_models_cache")
+        now = time.time()
+        k_tag = api_key[-6:]
+        live_set: Optional[List[str]] = None
+        if isinstance(cache, dict) and cache.get("k") == k_tag and float(cache.get("exp", 0.0)) > now:
+            live_set = cache.get("models")
+        if not live_set:
+            try:
+                req = urllib.request.Request(
+                    f"https://{cls.ENDPOINTS[0][0]}?pageSize=100",
+                    headers={"x-goog-api-key": api_key, "User-Agent": cls.UA_HEADER},
+                    method="GET",
+                )
+                with urllib.request.urlopen(req, timeout=4.0) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                skip_toks = ("tts", "live", "image", "embedding", "aqa", "imagen", "veo", "audio", "robotics")
+                found: List[str] = []
+                for item in data.get("models") or []:
+                    methods = item.get("supportedGenerationMethods") or []
+                    if "generateContent" not in methods:
+                        continue
+                    mid = str(item.get("name") or "").replace("models/", "").strip()
+                    ml = mid.lower()
+                    if mid and not any(st_t in ml for st_t in skip_toks):
+                        found.append(mid)
+                if found:
+                    live_set = found
+                    store["gemini_models_cache"] = {"k": k_tag, "exp": now + 3600.0, "models": found}
+            except Exception as _gexc:
+                _log_suppressed("gemini_model_discovery", _gexc)
+        if not live_set:
+            return base_chain
+        live_lookup = set(live_set)
+        ordered = [m for m in base_chain if m in live_lookup]
+        extra = [
+            m for m in live_set
+            if m not in ordered and ("flash" in m.lower() or "helium" in m.lower())
+        ]
+        ordered.extend(extra[:2])
+        return tuple(ordered) if ordered else base_chain
+
+    @classmethod
     def _model_timeout(cls, model_name: str, override_s: Optional[float] = None) -> float:
         if override_s is not None and override_s > 0:
             return float(override_s)
-        if model_name == "gemini-3.5-flash":
-            return 5.5
+        if model_name in ("gemini-3.5-flash", "gemini-3.7-flash"):
+            return 10.0
         return 14.0
 
     @classmethod
@@ -7750,8 +7966,14 @@ class GeminiRouter:
             return "3.5 Flash Lite"
         if "3.1-flash-lite" in model_name:
             return "3.1 Flash Lite"
+        if "2.5-flash-lite" in model_name:
+            return "2.5 Flash Lite"
         if "flash-lite" in model_name:
             return "Flash Lite"
+        if "3.7-flash" in model_name:
+            return "3.7 Flash"
+        if "helium" in model_name:
+            return "Helium"
         if "3.5-flash" in model_name:
             return "3.5 Flash"
         if "3-flash" in model_name:
@@ -7999,7 +8221,7 @@ class GeminiRouter:
             _LAST_LLM_ERROR = err
             return {"ok": False, "parts": [], "text": "", "function_calls": [], "model": "", "provider": "", "error": err}
 
-        chain = cls.MODEL_CHAINS.get(str(tier or "DENGELI").upper(), cls.MODEL_CHAINS["DENGELI"])
+        chain = cls._get_active_gemini_models(g_keys[0], tier) if g_keys else cls.MODEL_CHAINS.get(str(tier or "DENGELI").upper(), cls.MODEL_CHAINS["DENGELI"])
         health = cls._store()["health"]
         now = time.time()
         errors_seen: List[str] = []
@@ -8241,8 +8463,8 @@ class PortfolioScenarioEngine:
                     val *= 1_000.0
                 if 100.0 <= val <= 5_000_000_000.0:
                     return val
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("parse_money_tl", _aq_exc)
         return float(default_tl)
 
     @staticmethod
@@ -8253,8 +8475,8 @@ class PortfolioScenarioEngine:
             g = m.group(1) or m.group(2)
             try:
                 return float(g.replace(",", "."))
-            except Exception:
-                pass
+            except Exception as _aq_exc:
+                _log_suppressed("parse_pct", _aq_exc)
         return float(default_pct)
 
     @classmethod
@@ -11022,8 +11244,8 @@ class AlpQuantAgent:
             if callable(on_step):
                 try:
                     on_step(msg)
-                except Exception:
-                    pass
+                except Exception as _aq_exc:
+                    _log_suppressed("_notify", _aq_exc)
 
         intent_mode, prior_state = cls._classify_turn_intent(query, mode, chat_history, ctx)
         q_low = normalize_turkish_lower(query or "")
@@ -11584,13 +11806,13 @@ def render_asset_detail_view(
     in_watchlist = symbol in st.session_state.get("watchlist", [])
     parent_lbl = "Ana Sayfa" if parent_ws == "Piyasalar" else parent_ws
     b_back, _, b_wl, b_act = st.columns([1.45, 2.05, 1.15, 1.35], gap="small")
-    if b_back.button(f"← {parent_lbl} Ekranına Dön", use_container_width=True):
+    if b_back.button(f"← {parent_lbl} Ekranına Dön", width="stretch"):
         st.session_state.detail_symbol = None
         st.rerun()
     if b_wl.button(
         "★ Takipte" if in_watchlist else "☆ Takibe Al",
         type="secondary",
-        use_container_width=True,
+        width="stretch",
         key=f"v104_det_wl_{symbol}",
     ):
         toggle_watchlist(symbol)
@@ -11598,7 +11820,7 @@ def render_asset_detail_view(
     if b_act.button(
         "✓ Portföyümde" if in_basket else "+ Portföye Ekle",
         type="primary" if not in_basket else "secondary",
-        use_container_width=True,
+        width="stretch",
     ):
         toggle_basket(symbol, default_price=snap.last_price)
         st.rerun()
@@ -11947,7 +12169,7 @@ def render_asset_detail_view(
                         </div>
                         """
                     )
-                    if st.button(f"{ps.symbol} İncele →", key=f"v9_peer_{i_p}_{ps.symbol}", use_container_width=True):
+                    if st.button(f"{ps.symbol} İncele →", key=f"v9_peer_{i_p}_{ps.symbol}", width="stretch"):
                         open_detail(ps.symbol)
                         st.rerun()
 
@@ -11969,8 +12191,8 @@ def render_ai_chat_bubble(role: str, content: str, provider: str = "") -> None:
                     render_html(f"<div style='margin-bottom:4px;'>{badge}</div>")
                 st.markdown(content)
             return
-        except Exception:
-            pass
+        except Exception as _aq_exc:
+            _log_suppressed("render_ai_chat_bubble", _aq_exc)
     if role == "user":
         render_html(
             f"<div style='display:flex; justify-content:flex-end; margin:8px 0;'>"
@@ -12200,12 +12422,12 @@ def render_rebalance_plan_card(
         for b_sym in buy_syms[:2]:
             if b_sym not in snapshots:
                 continue
-            if act_cols[c_i % len(act_cols)].button(f"{b_sym} İncele →", key=f"v11_rb_det_{msg_idx}_{chosen_tk}_{b_sym}", use_container_width=True):
+            if act_cols[c_i % len(act_cols)].button(f"{b_sym} İncele →", key=f"v11_rb_det_{msg_idx}_{chosen_tk}_{b_sym}", width="stretch"):
                 open_detail(b_sym)
                 st.rerun()
             c_i += 1
             in_wl = b_sym in wl_set
-            if act_cols[c_i % len(act_cols)].button("★ Takipte" if in_wl else f"⭐ {b_sym} Takibe Al", key=f"v11_rb_wl_{msg_idx}_{chosen_tk}_{b_sym}", use_container_width=True):
+            if act_cols[c_i % len(act_cols)].button("★ Takipte" if in_wl else f"⭐ {b_sym} Takibe Al", key=f"v11_rb_wl_{msg_idx}_{chosen_tk}_{b_sym}", width="stretch"):
                 _toggle_watchlist_sym(b_sym)
                 st.rerun()
             c_i += 1
@@ -12274,11 +12496,11 @@ def render_thesis_basket_cards(
                 """
             )
             b1, b2 = st.columns(2, gap="small")
-            if b1.button("İncele →", key=f"v11_th_det_{msg_idx}_{pi}_{sym}", use_container_width=True):
+            if b1.button("İncele →", key=f"v11_th_det_{msg_idx}_{pi}_{sym}", width="stretch"):
                 open_detail(sym)
                 st.rerun()
             in_wl = sym in wl_set
-            if b2.button("★ Takipte" if in_wl else "⭐ Takibe Al", key=f"v11_th_wl_{msg_idx}_{pi}_{sym}", use_container_width=True):
+            if b2.button("★ Takipte" if in_wl else "⭐ Takibe Al", key=f"v11_th_wl_{msg_idx}_{pi}_{sym}", width="stretch"):
                 _toggle_watchlist_sym(sym)
                 st.rerun()
     render_html(
@@ -12322,7 +12544,7 @@ def render_comparison_card(comp: Dict[str, Any], msg_idx: int, snapshots: Dict[s
     dc = st.columns(min(4, len(rows)), gap="small")
     for i_r, r in enumerate(rows):
         sym = r["symbol"]
-        if sym in snapshots and dc[i_r % len(dc)].button(f"{sym} İncele →", key=f"v11_cmp_{msg_idx}_{sym}", use_container_width=True):
+        if sym in snapshots and dc[i_r % len(dc)].button(f"{sym} İncele →", key=f"v11_cmp_{msg_idx}_{sym}", width="stretch"):
             open_detail(sym)
             st.rerun()
 
@@ -12379,7 +12601,7 @@ def render_ai_studio_workspace(
         if sel_tier != st.session_state.get("ai_model_tier"):
             st.session_state.ai_model_tier = sel_tier
     with ctrl_r:
-        if chat_hist and st.button("Sohbeti Temizle", key=f"v11_clr_{mode}", use_container_width=True):
+        if chat_hist and st.button("Sohbeti Temizle", key=f"v11_clr_{mode}", width="stretch"):
             st.session_state[chat_key] = []
             st.rerun()
 
@@ -12405,7 +12627,7 @@ def render_ai_studio_workspace(
                     f"<div><div class='aq-intent-title'>{html.escape(i_title)}</div><div class='aq-intent-desc'>{html.escape(i_desc)}</div></div>"
                     f"</div>"
                 )
-                if st.button(i_btn, key=f"v11_intent_{mode}_{idx_i}", use_container_width=True):
+                if st.button(i_btn, key=f"v11_intent_{mode}_{idx_i}", width="stretch"):
                     pending_q = i_prompt
 
     snapshots = ctx_bundle["snapshots"]
@@ -12429,7 +12651,7 @@ def render_ai_studio_workspace(
             if fups and msg_i == len(chat_hist) - 1:
                 fc_cols = st.columns(len(fups), gap="small")
                 for fi, fq in enumerate(fups):
-                    if fc_cols[fi].button(fq, key=f"v11_fup_{mode}_{msg_i}_{fi}", use_container_width=True):
+                    if fc_cols[fi].button(fq, key=f"v11_fup_{mode}_{msg_i}_{fi}", width="stretch"):
                         pending_q = fq
 
     placeholder_txt = (
@@ -12440,7 +12662,7 @@ def render_ai_studio_workspace(
     with st.form(f"v11_ai_form_{mode}", clear_on_submit=True):
         f1, f2 = st.columns([4.7, 1.0], gap="small")
         user_txt = f1.text_input("AI Mesaj", placeholder=placeholder_txt, label_visibility="collapsed")
-        submitted = f2.form_submit_button("Sor ➤", type="primary", use_container_width=True)
+        submitted = f2.form_submit_button("Sor ➤", type="primary", width="stretch")
 
     user_q = pending_q or (user_txt.strip() if submitted and user_txt.strip() else None)
     if user_q:
@@ -12528,11 +12750,51 @@ def main() -> None:
         display_basis = "TRY"
         st.session_state.display_basis = "TRY"
 
-    macro_regime = MacroRegimeEngine.evaluate(snapshots)
-    all_scored: Dict[str, SignalResult] = {
-        sym: AlpQuantDecisionEngine.score_asset(snap, profile, st.session_state.total_capital_tl, macro_regime=macro_regime)
-        for sym, snap in snapshots.items()
-    }
+    _priority_fp = (
+        tuple(sorted((k, round(snapshots[k].last_price, 4)) for k in priority_live_syms if k in snapshots))
+        if st.session_state.use_live_tv
+        else ()
+    )
+    _score_cache_key = (
+        id(base_snapshots),
+        len(snapshots),
+        len(st.session_state.custom_snapshots),
+        _priority_fp,
+        int(profile.risk_score),
+        round(float(profile.max_single_weight), 4),
+        round(float(st.session_state.total_capital_tl), 2),
+        round(float(usdtry_rate), 4),
+    )
+    _cached_bundle = st.session_state.get("_aq_scored_cache")
+    if isinstance(_cached_bundle, dict) and _cached_bundle.get("key") == _score_cache_key:
+        macro_regime = _cached_bundle["macro_regime"]
+        all_scored = _cached_bundle["all_scored"]
+        _cached_q_syms = _cached_bundle["q_syms"]
+    else:
+        macro_regime = MacroRegimeEngine.evaluate(snapshots)
+        all_scored: Dict[str, SignalResult] = {
+            sym: AlpQuantDecisionEngine.score_asset(
+                snap,
+                profile,
+                st.session_state.total_capital_tl,
+                macro_regime=macro_regime,
+                usdtry_rate=usdtry_rate,
+            )
+            for sym, snap in snapshots.items()
+        }
+        _cached_q_syms = sorted(
+            snapshots.keys(),
+            key=lambda sym_k: (
+                0 if sym_k in ("THYAO", "ASELS", "TUPRS", "GRAM_ALTIN", "USDTRY=X", "BTC-USD", "NVDA", "SPY", "KPC", "TPZ") else 1,
+                -all_scored[sym_k].composite_score,
+            ),
+        )
+        st.session_state["_aq_scored_cache"] = {
+            "key": _score_cache_key,
+            "macro_regime": macro_regime,
+            "all_scored": all_scored,
+            "q_syms": _cached_q_syms,
+        }
 
     # -------------------------------------------------------------------------
     # SINGLE ULTRA-CLEAN TOP BAR (QUICK SEARCH + LIVE ALERTS + ₺/$/🪙 BASIS)
@@ -12558,10 +12820,10 @@ def main() -> None:
     with tb_logo:
         render_html("<div class='aq-brand-inline'><div class='aq-mark'>◈</div><span class='aq-brand-text'>AlpQuant</span></div>")
 
-    if tb_n1.button("Ana Sayfa", type="primary" if (cur_ws in ("Ana Sayfa", "Piyasalar") and not in_detail) else "secondary", use_container_width=True):
+    if tb_n1.button("Ana Sayfa", type="primary" if (cur_ws in ("Ana Sayfa", "Piyasalar") and not in_detail) else "secondary", width="stretch"):
         go_workspace("Ana Sayfa")
         st.rerun()
-    if tb_n2.button("Keşfet", type="primary" if (cur_ws == "Keşfet" and not in_detail) else "secondary", use_container_width=True):
+    if tb_n2.button("Keşfet", type="primary" if (cur_ws == "Keşfet" and not in_detail) else "secondary", width="stretch"):
         go_workspace("Keşfet")
         st.rerun()
     if b_cnt > 0 and alert_cnt > 0:
@@ -12570,13 +12832,13 @@ def main() -> None:
         port_lbl = f"Portföyüm ({b_cnt})"
     else:
         port_lbl = "Portföyüm"
-    if tb_n3.button(port_lbl, type="primary" if (cur_ws == "Portföyüm" and not in_detail) else "secondary", use_container_width=True):
+    if tb_n3.button(port_lbl, type="primary" if (cur_ws == "Portföyüm" and not in_detail) else "secondary", width="stretch"):
         go_workspace("Portföyüm")
         st.rerun()
 
     with tb_search:
-        with safe_popover("🔎 Ara", use_container_width=True):
-            q_syms = sorted(snapshots.keys(), key=lambda sym_k: (0 if sym_k in ("THYAO", "ASELS", "TUPRS", "GRAM_ALTIN", "USDTRY=X", "BTC-USD", "NVDA", "SPY", "KPC", "TPZ") else 1, -all_scored[sym_k].composite_score))
+        with safe_popover("🔎 Ara"):
+            q_syms = _cached_q_syms
             q_pick = st.selectbox(
                 "Hızlı Varlık Seç",
                 options=[""] + q_syms,
@@ -12588,19 +12850,19 @@ def main() -> None:
                 q_g = all_scored[q_pick]
                 st.caption(f"**{q_s.symbol}** ({q_s.market_group}) · {BasisConverter.format_native_compact(q_s.last_price, q_s.currency, display_basis, usdtry_rate, gold_tl_rate)} · **{q_g.action}**")
                 qb1, qb2, qb3 = st.columns(3, gap="small")
-                if qb1.button("İncele →", type="primary", use_container_width=True, key="v104_qgo"):
+                if qb1.button("İncele →", type="primary", width="stretch", key="v104_qgo"):
                     open_detail(q_pick)
                     st.rerun()
                 in_qwl = q_pick in st.session_state.get("watchlist", [])
-                if qb2.button("★ Takipte" if in_qwl else "☆ Takip", use_container_width=True, key="v104_qwl"):
+                if qb2.button("★ Takipte" if in_qwl else "☆ Takip", width="stretch", key="v104_qwl"):
                     toggle_watchlist(q_pick)
                     st.rerun()
                 in_qpf = q_pick in st.session_state.get("basket", [])
-                if qb3.button("✓ Var" if in_qpf else "+ Sepet", use_container_width=True, key="v104_qpf"):
+                if qb3.button("✓ Var" if in_qpf else "+ Sepet", width="stretch", key="v104_qpf"):
                     toggle_basket(q_pick, default_price=q_s.last_price)
                     st.rerun()
             q_live = st.text_input("Listede yok mu? Canlı çek", placeholder="Ör. PLTR, GARAN, SOL-USD", key="v104_q_live_in")
-            if q_live.strip() and st.button(f"+ {q_live.strip().upper()} Canlı Çek", use_container_width=True, key="v104_q_live_btn"):
+            if q_live.strip() and st.button(f"+ {q_live.strip().upper()} Canlı Çek", width="stretch", key="v104_q_live_btn"):
                 fetched_q = fetch_on_demand_symbol(q_live.strip().upper(), existing_snapshots=snapshots)
                 if fetched_q:
                     st.session_state.custom_snapshots[fetched_q.symbol] = fetched_q
@@ -12653,7 +12915,7 @@ def main() -> None:
     with tb_cfg:
         auth_user = st.session_state.get("auth_user")
         cfg_label = f"👤 {auth_user['name'][:12]}" if auth_user else "Giriş / Hesap"
-        with safe_popover(cfg_label, use_container_width=True):
+        with safe_popover(cfg_label):
             pt_acc, pt2 = st.tabs(["Hesabım", "Sermaye & Veri"])
             with pt_acc:
                 st_info = CloudAuthStore.storage_mode_info()
@@ -12661,7 +12923,7 @@ def main() -> None:
                 if auth_user:
                     st.success(f"**{auth_user['name']}** ({auth_user['email']})")
                     st.caption(st_info["detail"])
-                    if st.button("Çıkış Yap", use_container_width=True, key="v9_logout_btn"):
+                    if st.button("Çıkış Yap", width="stretch", key="v9_logout_btn"):
                         st.session_state.auth_user = None
                         st.session_state.basket = []
                         st.session_state.watchlist = []
@@ -12676,7 +12938,7 @@ def main() -> None:
                         reg_name = st.text_input("Ad Soyad", placeholder="Ör. Ahmet Yılmaz", key="v9_reg_name")
                         reg_email = st.text_input("E-Posta", placeholder="ornek@eposta.com", key="v9_reg_email")
                         reg_pw = st.text_input("Şifre (min 6 karakter)", type="password", key="v9_reg_pw")
-                        if st.button("Hesabı Oluştur", type="primary", use_container_width=True, key="v9_reg_btn"):
+                        if st.button("Hesabı Oluştur", type="primary", width="stretch", key="v9_reg_btn"):
                             ok, msg, u_obj = CloudAuthStore.register_user(reg_email, reg_pw, reg_name)
                             if ok and u_obj:
                                 st.session_state.auth_user = u_obj
@@ -12695,7 +12957,7 @@ def main() -> None:
                     else:
                         log_email = st.text_input("E-Posta", placeholder="ornek@eposta.com", key="v9_log_email")
                         log_pw = st.text_input("Şifre", type="password", key="v9_log_pw")
-                        if st.button("Giriş Yap", type="primary", use_container_width=True, key="v9_log_btn"):
+                        if st.button("Giriş Yap", type="primary", width="stretch", key="v9_log_btn"):
                             ok, msg, u_obj = CloudAuthStore.login_user(log_email, log_pw)
                             if ok and u_obj:
                                 st.session_state.auth_user = u_obj
@@ -12713,7 +12975,7 @@ def main() -> None:
                             else:
                                 st.warning(msg)
 
-                if st.button("🔍 Bulut Bağlantısını Test Et & Şimdi Yedekle", use_container_width=True, key="v103_verify_cloud_btn"):
+                if st.button("🔍 Bulut Bağlantısını Test Et & Şimdi Yedekle", width="stretch", key="v103_verify_cloud_btn"):
                     sync_payload = {
                         "basket": list(st.session_state.get("basket", [])),
                         "portfolio_holdings": dict(st.session_state.get("portfolio_holdings", {})),
@@ -12753,11 +13015,11 @@ def main() -> None:
                         data=bcode.encode("utf-8"),
                         file_name=f"alpquant_yedek_{datetime.now().strftime('%Y%m%d')}.txt",
                         mime="text/plain",
-                        use_container_width=True,
+                        width="stretch",
                         key="v103_backup_dl",
                     )
                     in_code = st.text_input("Yedek Kodunu Yapıştır", placeholder="AQP1....", key="v103_backup_in")
-                    if st.button("Yedekten Geri Yükle", use_container_width=True, key="v103_backup_restore"):
+                    if st.button("Yedekten Geri Yükle", width="stretch", key="v103_backup_restore"):
                         ok_r, msg_r, data_r = CloudAuthStore.import_backup_code(in_code)
                         if ok_r and data_r:
                             apply_loaded_payload_to_session(data_r)
@@ -12804,7 +13066,7 @@ def main() -> None:
                 )
                 if _groq_ovr.strip() and GeminiRouter._is_valid_groq_format(CloudAuthStore._clean_secret_val(_groq_ovr)):
                     st.session_state.groq_api_key = CloudAuthStore._clean_secret_val(_groq_ovr)
-                if st.button("🔌 AI Bağlantı Testi", key="v11_ai_ping_btn", use_container_width=True):
+                if st.button("🔌 AI Bağlantı Testi", key="v11_ai_ping_btn", width="stretch"):
                     with st.spinner("Gemini havuzları ve aktif Groq modelleri test ediliyor..."):
                         ok_p, msg_p = GeminiRouter.ping_test(
                             st.session_state.gemini_api_key,
@@ -12850,7 +13112,7 @@ def main() -> None:
                 q2 = st.selectbox("2. Olası Değer Kaybı Toleransınız", ["Anapara Koruma (Maks. %5)", "Dengeli (%10–15 Dalgalanma)", "Yüksek Getiri Odaklı (%25+ Dalgalanma)"], index=1)
                 q3 = st.selectbox("3. Piyasa & Ürün Tecrübeniz", ["Başlangıç (Mevduat / Para Piyasası)", "Orta (Hisse Senedi / TEFAS Fonları)", "İleri / Profesyonel (Türev, Kripto, Kaldıraç)"], index=1)
                 q4 = st.selectbox("4. Gelir & Likidite İhtiyacınız", ["Yatırımdan düzenli nakit çıkışı gerekebilir", "Acil durum fonum ayrı, orta vadede dokunmam", "Tamamı uzun vadeli büyüme sermayesi"], index=1)
-                if st.form_submit_button("Risk Profilimi Kaydet ve Platforma Geç →", type="primary", use_container_width=True):
+                if st.form_submit_button("Risk Profilimi Kaydet ve Platforma Geç →", type="primary", width="stretch"):
                     pts = (
                         {"0-1 Yıl (Kısa Vade)": 1, "1-3 Yıl (Orta Vade)": 2, "3+ Yıl (Uzun Vade)": 3}[q1]
                         + {"Anapara Koruma (Maks. %5)": 1, "Dengeli (%10–15 Dalgalanma)": 2, "Yüksek Getiri Odaklı (%25+ Dalgalanma)": 3}[q2]
@@ -13037,12 +13299,12 @@ def main() -> None:
                             </div>
                             """
                         )
-                        if st.button(f"{ts.symbol} İncele →", key=f"v9_top_{row_start + col_i}_{ts.symbol}", use_container_width=True):
+                        if st.button(f"{ts.symbol} İncele →", key=f"v9_top_{row_start + col_i}_{ts.symbol}", width="stretch"):
                             open_detail(ts.symbol)
                             st.rerun()
 
             render_html("<div style='height:8px;'></div>")
-            if st.button(f"Tüm {len(snapshots):,} Varlığı Keşfet →", type="primary", use_container_width=True):
+            if st.button(f"Tüm {len(snapshots):,} Varlığı Keşfet →", type="primary", width="stretch"):
                 go_workspace("Keşfet")
                 st.rerun()
 
@@ -13077,14 +13339,14 @@ def main() -> None:
                             </div>
                             """
                         )
-                        if st.button("İncele →", key=f"v9_sh_{row_start + col_i}_{ss.symbol}", use_container_width=True):
+                        if st.button("İncele →", key=f"v9_sh_{row_start + col_i}_{ss.symbol}", width="stretch"):
                             open_detail(ss.symbol)
                             st.rerun()
 
         with pm_t3:
             nh_l, nh_r = st.columns([3.2, 1.0])
             nh_l.markdown("<div class='aq-h2' style='margin-top:6px;'>Canlı Piyasa & KAP Akışı <span class='aq-h2-sub'>Duygu & etki analizi</span></div>", unsafe_allow_html=True)
-            if nh_r.button("Yenile", key="v9_refresh_news", use_container_width=True):
+            if nh_r.button("Yenile", key="v9_refresh_news", width="stretch"):
                 get_cached_live_news_stream.clear()
                 st.rerun()
 
@@ -13146,10 +13408,10 @@ def main() -> None:
                                 """
                             )
                             wb1, wb2 = st.columns(2, gap="small")
-                            if wb1.button("İncele →", key=f"v104_wl_go_{row_start + col_i}_{w_sym}", use_container_width=True):
+                            if wb1.button("İncele →", key=f"v104_wl_go_{row_start + col_i}_{w_sym}", width="stretch"):
                                 open_detail(w_sym)
                                 st.rerun()
-                            if wb2.button("Çıkar", key=f"v104_wl_rm_{row_start + col_i}_{w_sym}", use_container_width=True):
+                            if wb2.button("Çıkar", key=f"v104_wl_rm_{row_start + col_i}_{w_sym}", width="stretch"):
                                 toggle_watchlist(w_sym)
                                 st.rerun()
 
@@ -13224,7 +13486,7 @@ def main() -> None:
                 only_kat = st.checkbox("Katılım", value=(st.session_state.katilim_mode == "Sadece Katılım Uyumlu"), key="v105_k_kat")
                 st.session_state.katilim_mode = "Sadece Katılım Uyumlu" if only_kat else "Tümü (Konv. + Katılım)"
             with k5:
-                with safe_popover("⚙ Filtre", use_container_width=True):
+                with safe_popover("⚙ Filtre"):
                     sort_opts = ["En Yüksek Skor", "Günlük Yükseliş %", "30G Tahmin %", "En Düşük RSI", "Fiyat (Artan)"]
                     cur_sort = st.session_state.get("kesfet_sort", "En Yüksek Skor")
                     st.session_state.kesfet_sort = st.selectbox("Sıralama", sort_opts, index=sort_opts.index(cur_sort) if cur_sort in sort_opts else 0, key="v105_k_sort")
@@ -13244,7 +13506,7 @@ def main() -> None:
                     st.session_state.use_rsi_filter = st.checkbox("RSI Aralığı Kullan", value=st.session_state.use_rsi_filter)
                     if st.session_state.use_rsi_filter:
                         st.session_state.rsi_range = st.slider("RSI-14", 0, 100, tuple(st.session_state.rsi_range))
-                    if st.button("Tüm Filtreleri Sıfırla", use_container_width=True, key="v105_k_reset"):
+                    if st.button("Tüm Filtreleri Sıfırla", width="stretch", key="v105_k_reset"):
                         reset_screener_filters()
                         st.rerun()
 
@@ -13307,7 +13569,7 @@ def main() -> None:
                 ac_l, ac_r = st.columns([5.2, 1.0], gap="small")
                 chips_html = " ".join(f"<span class='aq-pill aq-pill-blue' style='margin-right:4px;'>{html.escape(c)}</span>" for c in active_chips)
                 ac_l.markdown(f"<div style='padding-top:4px;'>{chips_html} <span style='font-size:11.5px; color:#64748B;'>· {len(matched):,} sonuç</span></div>", unsafe_allow_html=True)
-                if ac_r.button("✕ Temizle", use_container_width=True, key="v105_k_clear_chips"):
+                if ac_r.button("✕ Temizle", width="stretch", key="v105_k_clear_chips"):
                     reset_screener_filters()
                     st.rerun()
 
@@ -13319,7 +13581,7 @@ def main() -> None:
                 if (" " not in raw_q) and len(raw_q) <= 20:
                     lk1, lk2 = st.columns([3.5, 1.5])
                     lk1.info(f"'{raw_q}' katalogda bulunamadı. Canlı piyasadan çekmeyi deneyebilirsiniz.")
-                    if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", use_container_width=True):
+                    if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", width="stretch"):
                         fetched = fetch_on_demand_symbol(raw_q, existing_snapshots=snapshots)
                         if fetched:
                             st.session_state.custom_snapshots[fetched.symbol] = fetched
@@ -13394,7 +13656,7 @@ def main() -> None:
                         )
                     with r_btn:
                         render_html("<div style='height:8px;'></div>")
-                        if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", use_container_width=True):
+                        if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", width="stretch"):
                             open_detail(s.symbol)
                             st.rerun()
 
@@ -13418,13 +13680,13 @@ def main() -> None:
                     data=k_csv_df.to_csv(index=False).encode("utf-8-sig"),
                     file_name=f"alpquant_kesfet_{datetime.now().strftime('%Y%m%d')}.csv",
                     mime="text/csv",
-                    use_container_width=True,
+                    width="stretch",
                     key="v104_kesfet_csv",
                 )
-                if pg4.button("← Önceki", disabled=(cur_pg <= 1), use_container_width=True):
+                if pg4.button("← Önceki", disabled=(cur_pg <= 1), width="stretch"):
                     st.session_state["kesfet_page"] = cur_pg - 1
                     st.rerun()
-                if pg5.button("Sonraki →", disabled=(cur_pg >= total_pages), use_container_width=True):
+                if pg5.button("Sonraki →", disabled=(cur_pg >= total_pages), width="stretch"):
                     st.session_state["kesfet_page"] = cur_pg + 1
                     st.rerun()
             elif not raw_q:
@@ -13474,7 +13736,7 @@ def main() -> None:
             render_html("<div class='aq-h2' style='font-size:19px; margin-bottom:2px;'>Portföyüm <span class='aq-h2-sub'>Canlı K/Z, fiyat tahmini ve profesyonel masa koçluğu</span></div>")
 
         with ph_add:
-            with safe_popover("+ Yeni Varlık Ekle", use_container_width=True):
+            with safe_popover("+ Yeni Varlık Ekle"):
                 st.markdown("**1. Varlık Ara & Seç**")
                 add_cat = st.selectbox("Kategori", ["Tümü", "BIST Payları", "TEFAS Fonları", "Döviz, Altın & Sukuk", "Küresel ETF & ABD", "Kripto & 3x ETF"], key="pf_add_cat")
                 add_q = st.text_input("Hızlı Arama", placeholder="Ör. GRAM_ALTIN, KPC, THYAO, NVDA...", key="pf_add_q")
@@ -13504,7 +13766,7 @@ def main() -> None:
 
                     est_pnl = ((sn_a.last_price - float(in_cost)) / max(float(in_cost), 1e-9)) * 100.0
                     st.caption(f"Önizleme: **{float(in_qty):,.2f} adet @ {float(in_cost):,.{dec_a}f}** · Anlık K/Z: **{est_pnl:+.2f}%**")
-                    if st.button("Portföye Ekle", type="primary", use_container_width=True, key=f"btn_add_save_{p_sym}"):
+                    if st.button("Portföye Ekle", type="primary", width="stretch", key=f"btn_add_save_{p_sym}"):
                         holdings[p_sym] = {"qty": float(in_qty), "avg_cost": float(in_cost), "custom_sl": float(in_sl), "custom_tp": float(in_tp)}
                         st.session_state.portfolio_holdings = holdings
                         if p_sym not in st.session_state.basket:
@@ -13514,7 +13776,7 @@ def main() -> None:
                         st.rerun()
 
         with ph_edit:
-            with safe_popover("✎ Düzenle / Çıkar", use_container_width=True):
+            with safe_popover("✎ Düzenle / Çıkar"):
                 if not active_syms:
                     st.caption("Düzenlenecek kayıtlı pozisyonunuz henüz yok.")
                 else:
@@ -13532,13 +13794,13 @@ def main() -> None:
                     ed_sl = c3.number_input("Stop-Loss (0=Oto)", 0.0, 10_000_000.0, float(cur_h.get("custom_sl", 0.0)), format="%.2f", key=f"ed_sl_{ed_sym}")
                     ed_tp = c4.number_input("Hedef TP (0=Oto)", 0.0, 10_000_000.0, float(cur_h.get("custom_tp", 0.0)), format="%.2f", key=f"ed_tp_{ed_sym}")
                     b_upd, b_del = st.columns(2)
-                    if b_upd.button("Güncelle", type="primary", use_container_width=True, key=f"btn_ed_upd_{ed_sym}"):
+                    if b_upd.button("Güncelle", type="primary", width="stretch", key=f"btn_ed_upd_{ed_sym}"):
                         holdings[ed_sym] = {"qty": float(ed_qty), "avg_cost": float(ed_cost), "custom_sl": float(ed_sl), "custom_tp": float(ed_tp)}
                         st.session_state.portfolio_holdings = holdings
                         save_persistent_state()
                         st.success(f"{ed_sym} güncellendi.")
                         st.rerun()
-                    if b_del.button("Portföyden Çıkar", use_container_width=True, key=f"btn_ed_del_{ed_sym}"):
+                    if b_del.button("Portföyden Çıkar", width="stretch", key=f"btn_ed_del_{ed_sym}"):
                         toggle_basket(ed_sym)
                         st.rerun()
 
@@ -13585,7 +13847,7 @@ def main() -> None:
                             </div>
                             """
                         )
-                if st.button(f"✨ Bu {len(starter_picks)} Varlıkla Başlangıç Portföyümü Oluştur →", type="primary", use_container_width=True, key="v10_apply_starter"):
+                if st.button(f"✨ Bu {len(starter_picks)} Varlıkla Başlangıç Portföyümü Oluştur →", type="primary", width="stretch", key="v10_apply_starter"):
                     new_h = {}
                     new_b = []
                     for item_sp in starter_picks:
@@ -13701,14 +13963,32 @@ def main() -> None:
                 }
                 for p in pos_list
             ])
-            th_l, th_r = st.columns([4.4, 1.2], gap="small")
+            th_l, th_pdf, th_r = st.columns([3.6, 1.15, 1.15], gap="small")
             th_l.caption(f"{len(pos_list)} aktif pozisyon · Toplam değer: **{BasisConverter.format_tl_amount(total_val_tl, display_basis, usdtry_rate, gold_tl_rate)}**")
+            _top_sigs_pdf = sorted(all_scored.values(), key=lambda x: x.composite_score, reverse=True)[:20]
+            _pf_pdf_bytes = generate_pdf_bytes(
+                _top_sigs_pdf,
+                profile,
+                portfolio_rows=pos_list,
+                macro_regime=macro_regime,
+                total_val_tl=total_val_tl,
+                total_pnl_tl=total_pnl_tl,
+                total_pnl_pct=total_pnl_pct,
+            )
+            th_pdf.download_button(
+                "📄 PDF Rapor",
+                data=_pf_pdf_bytes,
+                file_name=f"alpquant_rapor_{datetime.now().strftime('%Y%m%d')}.pdf",
+                mime="application/pdf",
+                width="stretch",
+                key="v113_pf_pdf_dl",
+            )
             th_r.download_button(
                 "📥 CSV İndir",
                 data=pf_csv_df.to_csv(index=False).encode("utf-8-sig"),
                 file_name=f"alpquant_portfoy_{datetime.now().strftime('%Y%m%d')}.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
                 key="v105_pf_csv_dl",
             )
             render_html(
@@ -13763,7 +14043,7 @@ def main() -> None:
                     )
                 with pr_btn:
                     render_html("<div style='height:9px;'></div>")
-                    if st.button("İncele →", key=f"v91_prow_{i_p}_{p['symbol']}", use_container_width=True):
+                    if st.button("İncele →", key=f"v91_prow_{i_p}_{p['symbol']}", width="stretch"):
                         open_detail(p["symbol"])
                         st.rerun()
 
@@ -13935,7 +14215,7 @@ def main() -> None:
                         )
                     with c_sg2:
                         render_html("<div style='height:10px;'></div>")
-                        if st.button("İncele →", key=f"v9_sug_{i_sg}_{s_obj.symbol}", use_container_width=True):
+                        if st.button("İncele →", key=f"v9_sug_{i_sg}_{s_obj.symbol}", width="stretch"):
                             open_detail(s_obj.symbol)
                             st.rerun()
 
