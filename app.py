@@ -4983,19 +4983,6 @@ button[data-testid="stPopoverButton"]:hover,
     border-bottom: 1px solid var(--border-subtle);
     padding: 0;
 }
-.stTabs [data-baseweb="tab"] {
-    height: 40px;
-    padding: 0 4px;
-    color: #64748B !important;
-    font-weight: 500;
-    font-size: 13.5px;
-    background: transparent !important;
-}
-.stTabs [aria-selected="true"] {
-    color: #0F172A !important;
-    font-weight: 600 !important;
-    border-bottom: 2px solid #4F46E5 !important;
-}
 
 /* Brand Mark in Single Top Bar */
 .aq-brand-inline {
@@ -5288,7 +5275,7 @@ div[data-testid="stSegmentedControl"] button {
     margin: 10px 0 12px 0;
 }
 .aq-plan-kpi {
-    background: #141D31;
+    background: #F8FAFC;
     border: 1px solid #E5E9F2;
     border-radius: 10px;
     padding: 9px 11px;
@@ -5335,17 +5322,7 @@ header[data-testid="stHeader"] {
 .aq-table-row:hover {
     background: #F1F4F9 !important;
 }
-/* Override Streamlit default coral red (#FF4B4B) on tabs & segmented controls */
-.stTabs [data-baseweb="tab-highlight"] {
-    background-color: #4F46E5 !important;
-}
-.stTabs [data-baseweb="tab"][aria-selected="true"] {
-    color: #0F172A !important;
-    font-weight: 600 !important;
-}
-.stTabs [data-baseweb="tab"] {
-    color: #64748B !important;
-}
+/* Tab colors governed by Light-Theme Fortress below */
 button[kind="segmented_controlActive"],
 [data-testid="stBaseButton-segmented_controlActive"] {
     background-color: rgba(79, 70, 229, 0.10) !important;
@@ -5869,7 +5846,160 @@ div[data-baseweb="select"] svg {
 }
 .aq-clean-tbl tr:hover td {
     background: #F8FAFC;
-}</style>
+}
+/* === Screenshot-Verified Surgical Fixes (v11.5) === */
+/* 1. Selectbox Virtual Dropdown Portal (fixes pitch-black open menus & faint closed value) */
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+div[data-baseweb="popover"] > div > div,
+div[data-baseweb="menu"],
+ul[data-testid="stSelectboxVirtualDropdown"],
+ul[role="listbox"] {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border-color: #E5E9F2 !important;
+}
+ul[data-testid="stSelectboxVirtualDropdown"] li,
+ul[data-testid="stSelectboxVirtualDropdown"] li div,
+ul[data-testid="stSelectboxVirtualDropdown"] li span,
+ul[role="listbox"] li,
+ul[role="listbox"] li div,
+ul[role="listbox"] li span,
+li[role="option"],
+li[role="option"] div,
+li[role="option"] span {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+}
+ul[data-testid="stSelectboxVirtualDropdown"] li:hover,
+ul[data-testid="stSelectboxVirtualDropdown"] li:hover div,
+ul[data-testid="stSelectboxVirtualDropdown"] li[aria-selected="true"],
+ul[data-testid="stSelectboxVirtualDropdown"] li[aria-selected="true"] div,
+li[role="option"]:hover,
+li[role="option"]:hover div,
+li[role="option"][aria-selected="true"],
+li[role="option"][aria-selected="true"] div {
+    background-color: #EEF2FF !important;
+    color: #4F46E5 !important;
+    -webkit-text-fill-color: #4F46E5 !important;
+    font-weight: 600 !important;
+}
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div > div > div,
+[data-testid="stSelectbox"] div[data-baseweb="select"] input,
+[data-testid="stSelectbox"] div[data-baseweb="select"] span {
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+    opacity: 1 !important;
+}
+/* 2. Expander <summary> header bar: crisp light surface when open or closed */
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] details > summary,
+details[data-testid="stExpanderDetails"] > summary {
+    background-color: #F8FAFC !important;
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+    border-radius: 11px 11px 0 0 !important;
+    padding: 0.7rem 1rem !important;
+}
+[data-testid="stExpander"] summary:hover,
+[data-testid="stExpander"] details > summary:hover {
+    background-color: #F1F5F9 !important;
+}
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] summary div {
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+    opacity: 1 !important;
+}
+/* 3. Unselected Tabs: ultra-specific dark slate override (zero faint gray) */
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[role="tab"],
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[aria-selected="false"],
+[data-testid="stTabs"] button[role="tab"],
+.stTabs button[role="tab"] {
+    color: #334155 !important;
+    -webkit-text-fill-color: #334155 !important;
+    opacity: 1 !important;
+    filter: none !important;
+}
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[role="tab"] p,
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[role="tab"] div,
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[aria-selected="false"] p,
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[aria-selected="false"] div,
+[data-testid="stTabs"] button[role="tab"] [data-testid="stMarkdownContainer"] p,
+.stTabs button[role="tab"] [data-testid="stMarkdownContainer"] p {
+    color: #334155 !important;
+    -webkit-text-fill-color: #334155 !important;
+    opacity: 1 !important;
+    font-weight: 500 !important;
+}
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[aria-selected="true"] p,
+div[data-baseweb="tabs"] div[data-baseweb="tab-list"] button[aria-selected="true"] div,
+[data-testid="stTabs"] button[aria-selected="true"] [data-testid="stMarkdownContainer"] p,
+.stTabs button[aria-selected="true"] [data-testid="stMarkdownContainer"] p {
+    color: #4F46E5 !important;
+    -webkit-text-fill-color: #4F46E5 !important;
+    opacity: 1 !important;
+    font-weight: 700 !important;
+}
+/* 4. Form border removal & Indigo Submit Button ("Sor ➤") */
+[data-testid="stForm"] {
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+[data-testid="stFormSubmitButton"] > button,
+.stFormSubmitButton > button,
+button[kind="primaryFormSubmit"] {
+    background-color: #4F46E5 !important;
+    border: 1px solid #4F46E5 !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    font-weight: 600 !important;
+    border-radius: 10px !important;
+}
+[data-testid="stFormSubmitButton"] > button:hover,
+.stFormSubmitButton > button:hover,
+button[kind="primaryFormSubmit"]:hover {
+    background-color: #4338CA !important;
+    border-color: #4338CA !important;
+}
+/* 5. Checkbox white box, Radio Indigo accent, Slider Indigo track, Metric delta pill */
+[data-testid="stCheckbox"] label span:first-child,
+[data-testid="stCheckbox"] [data-baseweb="checkbox"] > span:first-child {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #94A3B8 !important;
+}
+[data-testid="stCheckbox"] input:checked + span,
+[data-testid="stCheckbox"] [data-baseweb="checkbox"][aria-checked="true"] > span:first-child {
+    background-color: #4F46E5 !important;
+    border-color: #4F46E5 !important;
+}
+[data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
+    background-color: #FFFFFF !important;
+    border: 2px solid #94A3B8 !important;
+}
+[data-testid="stRadio"] input:checked + div,
+[data-testid="stRadio"] label[data-checked="true"] > div:first-child {
+    background-color: #4F46E5 !important;
+    border-color: #4F46E5 !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] > div > div > div {
+    background: #4F46E5 !important;
+}
+[data-testid="stMetricDelta"] {
+    background-color: #F1F5F9 !important;
+    color: #334155 !important;
+    border-radius: 999px !important;
+    padding: 2px 8px !important;
+}
+[data-testid="stMetricDelta"] svg {
+    fill: #475569 !important;
+}
+</style>
 """
 
 
@@ -5920,11 +6050,8 @@ def build_factor_mini_bar_html(sig: SignalResult, width_px: int = 72) -> str:
 
 
 def inject_terminal_css() -> None:
-    if hasattr(st, "html"):
-        st.html(EMBEDDED_CSS)
-    else:
-        compact_css = "\n".join(ln for ln in EMBEDDED_CSS.splitlines() if ln.strip())
-        st.markdown(compact_css, unsafe_allow_html=True)
+    compact_css = "\n".join(ln for ln in EMBEDDED_CSS.splitlines() if ln.strip())
+    st.markdown(compact_css, unsafe_allow_html=True)
 
 
 def render_html(markup: str) -> None:
@@ -13293,7 +13420,7 @@ def render_ai_studio_workspace(
         if is_pf
         else "Ör. '60.000 TL ile katılım uyumlu, aşırı yükselmemiş uzun vadeli sepet kur'"
     )
-    with st.form(f"v11_ai_form_{mode}", clear_on_submit=True):
+    with st.form(f"v11_ai_form_{mode}", clear_on_submit=True, border=False):
         f1, f2 = st.columns([4.7, 1.0], gap="small")
         user_txt = f1.text_input("AI Mesaj", placeholder=placeholder_txt, label_visibility="collapsed")
         submitted = f2.form_submit_button("Sor ➤", type="primary", width="stretch")
