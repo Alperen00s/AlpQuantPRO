@@ -4880,14 +4880,14 @@ EMBEDDED_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-    --bg-canvas: #0A0D12;
-    --bg-surface: #111622;
-    --bg-surface-2: #161D2E;
-    --bg-hover: #1C253A;
-    --border-subtle: rgba(148, 163, 184, 0.12);
-    --border-strong: rgba(148, 163, 184, 0.24);
-    --text-primary: #F1F5F9;
-    --text-secondary: #94A3B8;
+    --bg-canvas: #F6F7FB;
+    --bg-surface: #FFFFFF;
+    --bg-surface-2: #F1F4F9;
+    --bg-hover: #EEF2FF;
+    --border-subtle: #E5E9F2;
+    --border-strong: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #64748B;
     --text-muted: #64748B;
 }
 
@@ -4949,7 +4949,7 @@ button[data-testid="stPopoverButton"],
     background-color: transparent !important;
     border: 1px solid var(--border-subtle) !important;
     border-radius: 10px !important;
-    color: #CBD5E1 !important;
+    color: #334155 !important;
     font-weight: 500 !important;
     font-size: 13px !important;
     padding: 0.45rem 0.9rem !important;
@@ -4966,14 +4966,14 @@ button[data-testid="stPopoverButton"]:hover,
 
 .stButton > button[kind="primary"],
 .stDownloadButton > button[kind="primary"] {
-    background: #2563EB !important;
+    background: #4F46E5 !important;
     border: 1px solid rgba(96, 165, 250, 0.35) !important;
     color: #FFFFFF !important;
     font-weight: 600 !important;
 }
 
 .stButton > button[kind="primary"]:hover {
-    background: #1D4ED8 !important;
+    background: #4338CA !important;
 }
 
 /* Clean Tabs inside Detail View */
@@ -4986,15 +4986,15 @@ button[data-testid="stPopoverButton"]:hover,
 .stTabs [data-baseweb="tab"] {
     height: 40px;
     padding: 0 4px;
-    color: #94A3B8 !important;
+    color: #64748B !important;
     font-weight: 500;
     font-size: 13.5px;
     background: transparent !important;
 }
 .stTabs [aria-selected="true"] {
-    color: #F8FAFC !important;
+    color: #0F172A !important;
     font-weight: 600 !important;
-    border-bottom: 2px solid #3B82F6 !important;
+    border-bottom: 2px solid #4F46E5 !important;
 }
 
 /* Brand Mark in Single Top Bar */
@@ -5006,11 +5006,11 @@ button[data-testid="stPopoverButton"]:hover,
 }
 .aq-mark {
     width: 32px; height: 32px; border-radius: 9px;
-    background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
     display: flex; align-items: center; justify-content: center;
     color: #FFFFFF; font-weight: 700; font-size: 14px;
 }
-.aq-brand-text { font-size: 16.5px; font-weight: 700; color: #F8FAFC; letter-spacing: -0.02em; }
+.aq-brand-text { font-size: 16.5px; font-weight: 700; color: #0F172A; letter-spacing: -0.02em; }
 
 .aq-divider {
     height: 1px;
@@ -5032,11 +5032,11 @@ button[data-testid="stPopoverButton"]:hover,
     padding: 12px 14px;
 }
 .aq-ticker-lbl { font-size: 11px; color: #64748B; font-weight: 600; letter-spacing: 0.02em; }
-.aq-ticker-val { font-size: 15.5px; font-weight: 700; color: #F8FAFC; font-family: 'JetBrains Mono', monospace; margin-top: 5px; }
+.aq-ticker-val { font-size: 15.5px; font-weight: 700; color: #0F172A; font-family: 'JetBrains Mono', monospace; margin-top: 5px; }
 .aq-ticker-chg { font-size: 11.5px; font-weight: 600; font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
 
 /* Section Headers */
-.aq-h2 { font-size: 16px; font-weight: 600; color: #F8FAFC; letter-spacing: -0.015em; margin: 0 0 12px 0; }
+.aq-h2 { font-size: 16px; font-weight: 600; color: #0F172A; letter-spacing: -0.015em; margin: 0 0 12px 0; }
 .aq-h2-sub { font-size: 12.5px; color: #64748B; font-weight: 400; margin-left: 8px; }
 
 /* Calm Surface Cards */
@@ -5057,19 +5057,19 @@ button[data-testid="stPopoverButton"]:hover,
 }
 
 .aq-row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.aq-sym { font-size: 15px; font-weight: 700; color: #F8FAFC; letter-spacing: -0.01em; }
+.aq-sym { font-size: 15px; font-weight: 700; color: #0F172A; letter-spacing: -0.01em; }
 .aq-sub { font-size: 12px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
 .aq-mono { font-family: 'JetBrains Mono', monospace; }
-.aq-pos { color: #10B981; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
-.aq-neg { color: #EF4444; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+.aq-pos { color: #0E9F6E; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+.aq-neg { color: #DC2626; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
 
 /* Minimal Pills */
 .aq-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
-.aq-pill-buy { background: rgba(16,185,129,0.13); color: #34D399; }
-.aq-pill-hold { background: rgba(148,163,184,0.12); color: #CBD5E1; }
-.aq-pill-sell { background: rgba(239,68,68,0.13); color: #FCA5A5; }
-.aq-pill-warn { background: rgba(245,158,11,0.13); color: #FCD34D; }
-.aq-pill-blue { background: rgba(59,130,246,0.14); color: #93C5FD; }
+.aq-pill-buy { background: rgba(16,185,129,0.13); color: #059669; }
+.aq-pill-hold { background: #E5E9F2; color: #334155; }
+.aq-pill-sell { background: rgba(239,68,68,0.13); color: #DC2626; }
+.aq-pill-warn { background: rgba(245,158,11,0.13); color: #D97706; }
+.aq-pill-blue { background: rgba(59,130,246,0.14); color: #4F46E5; }
 
 /* Editorial News Item */
 .aq-news-item {
@@ -5079,8 +5079,8 @@ button[data-testid="stPopoverButton"]:hover,
     padding: 14px 16px;
     margin-bottom: 10px;
 }
-.aq-news-title { font-size: 14px; font-weight: 600; color: #F1F5F9; line-height: 1.45; margin: 6px 0 8px 0; }
-.aq-news-ai { font-size: 12.5px; color: #94A3B8; line-height: 1.5; border-left: 2px solid #3B82F6; padding-left: 10px; }
+.aq-news-title { font-size: 14px; font-weight: 600; color: #0F172A; line-height: 1.45; margin: 6px 0 8px 0; }
+.aq-news-ai { font-size: 12.5px; color: #64748B; line-height: 1.5; border-left: 2px solid #4F46E5; padding-left: 10px; }
 
 /* Stat Grid inside Detail View */
 .aq-stat-grid {
@@ -5089,7 +5089,7 @@ button[data-testid="stPopoverButton"]:hover,
     gap: 14px;
 }
 .aq-stat-lbl { font-size: 11.5px; color: #64748B; }
-.aq-stat-val { font-size: 16px; font-weight: 600; color: #F8FAFC; font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
+.aq-stat-val { font-size: 16px; font-weight: 600; color: #0F172A; font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
 
 .aq-kpi-grid {
     display: grid;
@@ -5159,13 +5159,13 @@ div[data-testid="stSegmentedControl"] button {
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    background: #111622;
-    border: 1px solid rgba(148,163,184,0.12);
+    background: #FFFFFF;
+    border: 1px solid #E5E9F2;
     border-radius: 10px;
     padding: 9px 15px;
     margin: -10px 0 14px 0;
     font-size: 12px;
-    color: #94A3B8;
+    color: #64748B;
 }
 .aq-macro-item {
     cursor: help;
@@ -5177,7 +5177,7 @@ div[data-testid="stSegmentedControl"] button {
     height: 5px;
     border-radius: 99px;
     overflow: hidden;
-    background: #1E293B;
+    background: #E2E8F0;
     margin-top: 4px;
     gap: 1px;
 }
@@ -5188,8 +5188,8 @@ div[data-testid="stSegmentedControl"] button {
 
 /* v11.3 Flagship AI Strategist Studio */
 .aq-ai-hero {
-    background: linear-gradient(135deg, rgba(37,99,235,0.13) 0%, #111622 68%);
-    border: 1px solid rgba(59,130,246,0.28);
+    background: linear-gradient(135deg, rgba(37,99,235,0.13) 0%, #FFFFFF 68%);
+    border: 1px solid rgba(79,70,229,0.24);
     border-radius: 14px;
     padding: 15px 18px;
     margin-bottom: 12px;
@@ -5201,7 +5201,7 @@ div[data-testid="stSegmentedControl"] button {
     margin: 6px 0 8px 0;
 }
 .aq-intent-card {
-    background: #111622;
+    background: #FFFFFF;
     border: 1px solid rgba(148,163,184,0.15);
     border-radius: 13px;
     padding: 14px 16px;
@@ -5213,16 +5213,16 @@ div[data-testid="stSegmentedControl"] button {
 .aq-intent-title {
     font-size: 13.5px;
     font-weight: 700;
-    color: #F8FAFC;
+    color: #0F172A;
     margin-bottom: 5px;
 }
 .aq-intent-desc {
     font-size: 12px;
-    color: #94A3B8;
+    color: #64748B;
     line-height: 1.48;
 }
 .aq-plan-card {
-    background: #0F1626;
+    background: #FFFFFF;
     border: 1px solid rgba(59,130,246,0.32);
     border-radius: 14px;
     padding: 16px 18px;
@@ -5234,15 +5234,15 @@ div[data-testid="stSegmentedControl"] button {
     gap: 10px;
     align-items: center;
     padding: 10px 12px;
-    background: #131B2E;
-    border: 1px solid rgba(148,163,184,0.10);
+    background: #FFFFFF;
+    border: 1px solid #E5E9F2;
     border-radius: 10px;
     margin-bottom: 7px;
 }
 .aq-trade-pill-sell {
     display: inline-block;
     background: rgba(239,68,68,0.14);
-    color: #FCA5A5;
+    color: #DC2626;
     border: 1px solid rgba(239,68,68,0.28);
     padding: 3px 8px;
     border-radius: 6px;
@@ -5254,7 +5254,7 @@ div[data-testid="stSegmentedControl"] button {
 .aq-trade-pill-buy {
     display: inline-block;
     background: rgba(16,185,129,0.14);
-    color: #34D399;
+    color: #059669;
     border: 1px solid rgba(16,185,129,0.28);
     padding: 3px 8px;
     border-radius: 6px;
@@ -5266,16 +5266,16 @@ div[data-testid="stSegmentedControl"] button {
 .aq-counter-box {
     background: rgba(245,158,11,0.07);
     border: 1px solid rgba(245,158,11,0.26);
-    border-left: 3px solid #F59E0B;
+    border-left: 3px solid #D97706;
     border-radius: 10px;
     padding: 11px 14px;
     margin-top: 12px;
     font-size: 12px;
-    color: #E2E8F0;
+    color: #1E293B;
     line-height: 1.55;
 }
 .aq-thesis-card {
-    background: #111622;
+    background: #FFFFFF;
     border: 1px solid rgba(148,163,184,0.16);
     border-radius: 14px;
     padding: 14px 16px;
@@ -5289,7 +5289,7 @@ div[data-testid="stSegmentedControl"] button {
 }
 .aq-plan-kpi {
     background: #141D31;
-    border: 1px solid rgba(148,163,184,0.10);
+    border: 1px solid #E5E9F2;
     border-radius: 10px;
     padding: 9px 11px;
 }
@@ -5333,30 +5333,156 @@ header[data-testid="stHeader"] {
     transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 .aq-table-row:hover {
-    background: #161D2E !important;
+    background: #F1F4F9 !important;
 }
 /* Override Streamlit default coral red (#FF4B4B) on tabs & segmented controls */
 .stTabs [data-baseweb="tab-highlight"] {
-    background-color: #3B82F6 !important;
+    background-color: #4F46E5 !important;
 }
 .stTabs [data-baseweb="tab"][aria-selected="true"] {
-    color: #F8FAFC !important;
+    color: #0F172A !important;
     font-weight: 600 !important;
 }
 .stTabs [data-baseweb="tab"] {
-    color: #94A3B8 !important;
+    color: #64748B !important;
 }
 button[kind="segmented_controlActive"],
 [data-testid="stBaseButton-segmented_controlActive"] {
-    background-color: rgba(59, 130, 246, 0.18) !important;
-    border-color: rgba(59, 130, 246, 0.55) !important;
-    color: #F8FAFC !important;
+    background-color: rgba(79, 70, 229, 0.10) !important;
+    border-color: rgba(79, 70, 229, 0.35) !important;
+    color: #0F172A !important;
 }
 button[kind="pillsActive"],
 [data-testid="stBaseButton-pillsActive"] {
-    background-color: rgba(59, 130, 246, 0.18) !important;
-    border-color: rgba(59, 130, 246, 0.55) !important;
-    color: #F8FAFC !important;
+    background-color: rgba(79, 70, 229, 0.10) !important;
+    border-color: rgba(79, 70, 229, 0.35) !important;
+    color: #0F172A !important;
+}
+
+/* === Midas-Inspired Ferah Açık Tema (v11.4) === */
+:root {
+    --bg-canvas: #F6F7FB;
+    --bg-surface: #FFFFFF;
+    --bg-surface-2: #F1F4F9;
+    --bg-hover: #EEF2FF;
+    --border-subtle: #E5E9F2;
+    --border-strong: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+}
+.aq-card, .aq-ticker-card {
+    background: #FFFFFF !important;
+    border: 1px solid #E5E9F2 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.03) !important;
+    border-radius: 14px !important;
+}
+.aq-macro-bar {
+    background: #FFFFFF !important;
+    border: 1px solid #E5E9F2 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+}
+.aq-mark {
+    background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+    letter-spacing: -0.02em;
+}
+.aq-brand-text {
+    color: #0F172A !important;
+}
+button[data-testid="stPopoverButton"],
+.stButton > button,
+.stDownloadButton > button {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E9F2 !important;
+    color: #334155 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+button[data-testid="stPopoverButton"]:hover,
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background-color: #F1F4F9 !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+.stButton > button[kind="primary"],
+.stDownloadButton > button[kind="primary"],
+.stFormSubmitButton > button[kind="primary"] {
+    background: #4F46E5 !important;
+    border: 1px solid #4F46E5 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.22) !important;
+}
+.stButton > button[kind="primary"]:hover,
+.stDownloadButton > button[kind="primary"]:hover,
+.stFormSubmitButton > button[kind="primary"]:hover {
+    background: #4338CA !important;
+    border-color: #4338CA !important;
+    color: #FFFFFF !important;
+}
+.aq-table-head {
+    background: #F1F4F9 !important;
+    border-color: #E5E9F2 !important;
+    color: #64748B !important;
+}
+.aq-table-row {
+    background: #FFFFFF !important;
+    border-color: #E5E9F2 !important;
+}
+.aq-table-row:hover {
+    background: #F8FAFC !important;
+}
+.aq-pill-buy {
+    background: rgba(14, 159, 110, 0.11) !important;
+    color: #059669 !important;
+    border: 1px solid rgba(14, 159, 110, 0.22) !important;
+}
+.aq-pill-sell {
+    background: rgba(220, 38, 38, 0.09) !important;
+    color: #DC2626 !important;
+    border: 1px solid rgba(220, 38, 38, 0.20) !important;
+}
+.aq-pill-warn {
+    background: rgba(217, 119, 6, 0.10) !important;
+    color: #B45309 !important;
+    border: 1px solid rgba(217, 119, 6, 0.22) !important;
+}
+.aq-pill-blue {
+    background: rgba(79, 70, 229, 0.10) !important;
+    color: #4F46E5 !important;
+    border: 1px solid rgba(79, 70, 229, 0.22) !important;
+}
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: #4F46E5 !important;
+}
+.stTabs [data-baseweb="tab"][aria-selected="true"] {
+    color: #4F46E5 !important;
+    font-weight: 600 !important;
+}
+.stTabs [data-baseweb="tab"] {
+    color: #64748B !important;
+}
+button[kind="segmented_controlActive"],
+[data-testid="stBaseButton-segmented_controlActive"],
+button[kind="pillsActive"],
+[data-testid="stBaseButton-pillsActive"] {
+    background-color: rgba(79, 70, 229, 0.11) !important;
+    border-color: rgba(79, 70, 229, 0.35) !important;
+    color: #4F46E5 !important;
+    font-weight: 600 !important;
+}
+div[data-baseweb="input"] > div,
+div[data-baseweb="select"] > div,
+div[data-baseweb="base-input"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E9F2 !important;
+    color: #0F172A !important;
+}
+div[data-baseweb="input"] input,
+div[data-baseweb="select"] span {
+    color: #0F172A !important;
 }
 </style>
 """
@@ -5377,20 +5503,20 @@ def build_factor_mini_bar_html(sig: SignalResult, width_px: int = 72) -> str:
     """Renders a clean single-tone institutional score gauge with 4-factor breakdown on hover."""
     pct = max(4.0, min(100.0, float(sig.composite_score)))
     if pct >= 68.0:
-        bar_col = "#10B981"
+        bar_col = "#0E9F6E"
     elif pct >= 52.0:
-        bar_col = "#3B82F6"
+        bar_col = "#4F46E5"
     elif pct >= 40.0:
-        bar_col = "#94A3B8"
+        bar_col = "#64748B"
     else:
-        bar_col = "#EF4444"
+        bar_col = "#DC2626"
     tip = (
         f"Skor Kırılımı ({sig.composite_score:.1f}/100) — "
         f"Teknik %35: {sig.tech_score:.0f} | Temel %25: {sig.fund_score:.0f} | "
         f"İvme %25: {sig.momentum_score:.0f} | Makro %15: {sig.macro_score:.0f}"
     )
     return (
-        f"<div class='aq-fbar' style='width:{width_px}px; background:rgba(148,163,184,0.14);' title='{html.escape(tip)}'>"
+        f"<div class='aq-fbar' style='width:{width_px}px; background:#E5E9F2;' title='{html.escape(tip)}'>"
         f"<div class='aq-fbar-seg' style='width:{pct:.1f}%; background:{bar_col}; border-radius:3px;'></div>"
         f"</div>"
     )
@@ -5602,18 +5728,18 @@ def build_detailed_candlestick(
     fig.add_trace(
         go.Candlestick(
             x=x_dates, open=opens, high=highs, low=lows, close=closes,
-            increasing_line_color="#10B981", decreasing_line_color="#EF4444",
+            increasing_line_color="#0E9F6E", decreasing_line_color="#DC2626",
             increasing_fillcolor="rgba(16,185,129,0.75)", decreasing_fillcolor="rgba(239,68,68,0.75)",
             name=lbl_sym,
         ),
         row=1, col=1,
     )
     fig.add_trace(
-        go.Scatter(x=x_dates, y=sma20, line=dict(color="#60A5FA", width=1.5), name="SMA 20"),
+        go.Scatter(x=x_dates, y=sma20, line=dict(color="#4F46E5", width=1.5), name="SMA 20"),
         row=1, col=1,
     )
     fig.add_trace(
-        go.Scatter(x=x_dates, y=sma50, line=dict(color="#F59E0B", width=1.5), name="SMA 50"),
+        go.Scatter(x=x_dates, y=sma50, line=dict(color="#D97706", width=1.5), name="SMA 50"),
         row=1, col=1,
     )
     fig.add_trace(go.Bar(x=x_dates, y=vols, marker_color=bar_colors, name="Hacim"), row=2, col=1)
@@ -5621,13 +5747,13 @@ def build_detailed_candlestick(
         height=420, margin=dict(l=4, r=10, t=28, b=6),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         xaxis_rangeslider_visible=False, hovermode="x unified",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0.0, font=dict(size=11, color="#94A3B8")),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0.0, font=dict(size=11, color="#64748B")),
         yaxis=dict(
-            gridcolor="rgba(148,163,184,0.07)", side="right",
-            tickfont=dict(size=11, color="#94A3B8"),
+            gridcolor="rgba(15,23,42,0.07)", side="right",
+            tickfont=dict(size=11, color="#64748B"),
             title=dict(text=unit_label, font=dict(size=10, color="#64748B")) if unit_label else None,
         ),
-        yaxis2=dict(gridcolor="rgba(148,163,184,0.05)", side="right", tickfont=dict(size=10, color="#64748B")),
+        yaxis2=dict(gridcolor="rgba(15,23,42,0.05)", side="right", tickfont=dict(size=10, color="#64748B")),
         xaxis=dict(type="category", nticks=8, showgrid=False),
         xaxis2=dict(type="category", nticks=8, showgrid=False, tickfont=dict(size=11, color="#64748B")),
     )
@@ -5668,24 +5794,24 @@ def build_relative_comparison_chart(
     fig.add_trace(
         go.Scatter(
             x=x_dates, y=[round(float(v), 2) for v in a_pct.values],
-            name=asset_label, line=dict(color="#3B82F6", width=2.4),
+            name=asset_label, line=dict(color="#4F46E5", width=2.4),
             fill="tozeroy", fillcolor="rgba(59,130,246,0.08)",
         )
     )
     fig.add_trace(
         go.Scatter(
             x=x_dates, y=[round(float(v), 2) for v in b_pct.values],
-            name=bench_label, line=dict(color="#F59E0B", width=1.9, dash="dot"),
+            name=bench_label, line=dict(color="#D97706", width=1.9, dash="dot"),
         )
     )
     fig.update_layout(
         height=height, margin=dict(l=4, r=10, t=28, b=6),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         hovermode="x unified",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0.0, font=dict(size=11, color="#94A3B8")),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0.0, font=dict(size=11, color="#64748B")),
         yaxis=dict(
-            gridcolor="rgba(148,163,184,0.07)", side="right",
-            tickfont=dict(size=11, color="#94A3B8"), ticksuffix="%",
+            gridcolor="rgba(15,23,42,0.07)", side="right",
+            tickfont=dict(size=11, color="#64748B"), ticksuffix="%",
             zeroline=True, zerolinecolor="rgba(148,163,184,0.22)",
         ),
         xaxis=dict(type="category", nticks=8, showgrid=False, tickfont=dict(size=11, color="#64748B")),
@@ -5710,24 +5836,24 @@ def build_correlation_heatmap(
                 zmin=-100,
                 zmax=100,
                 colorscale=[
-                    [0.0, "#1D4ED8"],
-                    [0.5, "#161D2E"],
-                    [1.0, "#EF4444"],
+                    [0.0, "#4338CA"],
+                    [0.5, "#F1F4F9"],
+                    [1.0, "#DC2626"],
                 ],
                 text=text_vals,
                 texttemplate="%{text}",
-                textfont=dict(size=11, color="#F8FAFC"),
+                textfont=dict(size=11, color="#0F172A"),
                 hovertemplate="%{y} vs %{x}: <b>%{z:+.0f}%</b><extra></extra>",
                 showscale=True,
-                colorbar=dict(ticksuffix="%", tickfont=dict(size=10, color="#94A3B8"), thickness=12),
+                colorbar=dict(ticksuffix="%", tickfont=dict(size=10, color="#64748B"), thickness=12),
             )
         ]
     )
     fig.update_layout(
         height=height, margin=dict(l=8, r=8, t=12, b=8),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(tickfont=dict(size=11, color="#CBD5E1")),
-        yaxis=dict(tickfont=dict(size=11, color="#CBD5E1"), autorange="reversed"),
+        xaxis=dict(tickfont=dict(size=11, color="#334155")),
+        yaxis=dict(tickfont=dict(size=11, color="#334155"), autorange="reversed"),
     )
     return fig
 
@@ -5743,7 +5869,7 @@ def build_backtest_chart(
     fig.add_trace(
         go.Scatter(
             x=x_dates, y=[float(v) for v in bt_res["equity"].values],
-            name=label, line=dict(color="#3B82F6", width=2.2),
+            name=label, line=dict(color="#4F46E5", width=2.2),
             fill="tozeroy", fillcolor="rgba(59, 130, 246, 0.10)",
         )
     )
@@ -5756,9 +5882,9 @@ def build_backtest_chart(
     fig.update_layout(
         height=height, margin=dict(l=4, r=10, t=26, b=6),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", hovermode="x unified",
-        legend=dict(orientation="h", y=1.05, x=0.0, xanchor="left", font=dict(size=11, color="#94A3B8")),
+        legend=dict(orientation="h", y=1.05, x=0.0, xanchor="left", font=dict(size=11, color="#64748B")),
         yaxis=dict(
-            gridcolor="rgba(148,163,184,0.07)", tickfont=dict(size=11, color="#94A3B8"), side="right",
+            gridcolor="rgba(15,23,42,0.07)", tickfont=dict(size=11, color="#64748B"), side="right",
             title=dict(text=unit_suffix, font=dict(size=10, color="#64748B")) if unit_suffix else None,
         ),
         xaxis=dict(showgrid=False, tickfont=dict(size=11, color="#64748B"), nticks=7),
@@ -7264,14 +7390,14 @@ def evaluate_portfolio_position(
 def build_portfolio_donut(pos_list: List[Dict[str, Any]], height: int = 230) -> go.Figure:
     labels = [p["symbol"] for p in pos_list]
     values = [round(p["val_tl"], 0) for p in pos_list]
-    colors = ["#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#06B6D4", "#EC4899", "#64748B"]
+    colors = ["#4F46E5", "#0E9F6E", "#D97706", "#8B5CF6", "#06B6D4", "#EC4899", "#64748B"]
     fig = go.Figure(
         data=[
             go.Pie(
                 labels=labels, values=values, hole=0.62,
-                marker=dict(colors=colors[:len(labels)], line=dict(color="#0A0D12", width=2)),
+                marker=dict(colors=colors[:len(labels)], line=dict(color="#F6F7FB", width=2)),
                 textinfo="label+percent",
-                textfont=dict(size=11, color="#F1F5F9"),
+                textfont=dict(size=11, color="#0F172A"),
                 hovertemplate="<b>%{label}</b><br>%{value:,.0f} ₺ (%{percent})<extra></extra>",
             )
         ]
@@ -7612,13 +7738,13 @@ def build_monte_carlo_chart(mc: Dict[str, Any], height: int = 260) -> go.Figure:
     x_lbls = [f"{m}. Ay" for m in mc["months"]]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=x_lbls, y=mc["p80"], mode="lines", line=dict(color="rgba(16,185,129,0.5)", width=1.4, dash="dot"), name="İyimser (%80)"))
-    fig.add_trace(go.Scatter(x=x_lbls, y=mc["p50"], mode="lines", line=dict(color="#3B82F6", width=2.4), fill="tonexty", fillcolor="rgba(59,130,246,0.08)", name="Beklenen (Medyan)"))
+    fig.add_trace(go.Scatter(x=x_lbls, y=mc["p50"], mode="lines", line=dict(color="#4F46E5", width=2.4), fill="tonexty", fillcolor="rgba(59,130,246,0.08)", name="Beklenen (Medyan)"))
     fig.add_trace(go.Scatter(x=x_lbls, y=mc["p20"], mode="lines", line=dict(color="rgba(245,158,11,0.7)", width=1.4, dash="dot"), fill="tonexty", fillcolor="rgba(59,130,246,0.08)", name="Temkinli (%20)"))
     fig.update_layout(
         height=height, margin=dict(l=4, r=10, t=12, b=6),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", hovermode="x unified",
-        legend=dict(orientation="h", y=1.08, x=0, font=dict(size=11, color="#94A3B8")),
-        yaxis=dict(gridcolor="rgba(148,163,184,0.07)", tickfont=dict(size=10.5, color="#94A3B8"), side="right", tickformat=",.0f"),
+        legend=dict(orientation="h", y=1.08, x=0, font=dict(size=11, color="#64748B")),
+        yaxis=dict(gridcolor="rgba(15,23,42,0.07)", tickfont=dict(size=10.5, color="#64748B"), side="right", tickformat=",.0f"),
         xaxis=dict(showgrid=False, tickfont=dict(size=10, color="#64748B"), nticks=6),
     )
     return fig
@@ -11889,18 +12015,18 @@ def render_asset_detail_view(
             <div class="aq-row-between" style="flex-wrap:wrap; gap:14px;">
                 <div>
                     <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
-                        <span style="font-size:26px; font-weight:700; color:#F8FAFC; letter-spacing:-0.02em;">{html.escape(snap.symbol)}</span>
+                        <span style="font-size:26px; font-weight:700; color:#0F172A; letter-spacing:-0.02em;">{html.escape(snap.symbol)}</span>
                         <span class="{action_pill_class(sig.action)}" style="font-size:12px; padding:3px 10px;">{html.escape(sig.action)} · {sig.composite_score:.1f}/100</span>
                         {kat_badge}
                         <span class="aq-pill aq-pill-blue">SPK Lv.{snap.risk_level}</span>
                     </div>
-                    <div style="font-size:13.5px; color:#94A3B8; margin-top:4px;">
+                    <div style="font-size:13.5px; color:#64748B; margin-top:4px;">
                         {html.escape(snap.name)} · {html.escape(snap.market_group)} · {html.escape(snap.category)} · <span style="color:#64748B;">{html.escape(snap.data_source)}</span>
                     </div>
                 </div>
                 <div style="text-align:right;">
-                    <div class="aq-mono" style="font-size:28px; font-weight:700; color:#F8FAFC;">
-                        {px_val_s} <span style="font-size:14px; color:#94A3B8;">{px_unit_s}</span>
+                    <div class="aq-mono" style="font-size:28px; font-weight:700; color:#0F172A;">
+                        {px_val_s} <span style="font-size:14px; color:#64748B;">{px_unit_s}</span>
                     </div>
                     <div class="{chg_cls}" style="font-size:13.5px; margin-top:2px;">
                         {'▲' if snap.change_pct >= 0 else '▼'} {fmt_pct(snap.change_pct, 2)} bugün
@@ -11913,8 +12039,8 @@ def render_asset_detail_view(
     )
 
     # 30-Day & 90-Day Price Forecast Strip (Basis-Converted)
-    c30_col = "#10B981" if fc["chg_30d_pct"] >= 0 else "#EF4444"
-    c90_col = "#10B981" if fc["chg_90d_pct"] >= 0 else "#EF4444"
+    c30_col = "#0E9F6E" if fc["chg_30d_pct"] >= 0 else "#DC2626"
+    c90_col = "#0E9F6E" if fc["chg_90d_pct"] >= 0 else "#DC2626"
     render_html(
         f"""
         <div class="aq-kpi-grid" style="margin-bottom:14px;">
@@ -11930,13 +12056,13 @@ def render_asset_detail_view(
             </div>
             <div class="aq-ticker-card">
                 <div class="aq-ticker-lbl">ÖNERİLEN STOP-LOSS</div>
-                <div class="aq-ticker-val" style="color:#FCA5A5;">{sl_disp}</div>
-                <div class="aq-ticker-chg" style="color:#94A3B8;">Risk koruma tabanı</div>
+                <div class="aq-ticker-val" style="color:#DC2626;">{sl_disp}</div>
+                <div class="aq-ticker-chg" style="color:#64748B;">Risk koruma tabanı</div>
             </div>
             <div class="aq-ticker-card">
                 <div class="aq-ticker-lbl">HEDEF FİYAT (TAKE-PROFIT)</div>
-                <div class="aq-ticker-val" style="color:#6EE7B7;">{tp_disp}</div>
-                <div class="aq-ticker-chg" style="color:#94A3B8;">Kâr realizasyon seviyesi</div>
+                <div class="aq-ticker-val" style="color:#059669;">{tp_disp}</div>
+                <div class="aq-ticker-chg" style="color:#64748B;">Kâr realizasyon seviyesi</div>
             </div>
         </div>
         """
@@ -11977,7 +12103,7 @@ def render_asset_detail_view(
         if cmp_sel == "Mum Grafiği":
             if is_conv:
                 render_html(
-                    f"<div style='font-size:11.5px; color:#93C5FD; margin-bottom:-4px;'>"
+                    f"<div style='font-size:11.5px; color:#4F46E5; margin-bottom:-4px;'>"
                     f"📊 Grafik Görünüm Bazı: <b>{BasisConverter.BASIS_LABELS[basis]}</b> — Mumlar tarihsel {'USD/TRY kuruna' if basis == 'USD' else ('Gram Altın fiyatına' if basis == 'GOLD' else 'USD/TRY kuruna')} göre reel olarak dönüştürülmüştür.</div>"
                 )
             safe_plotly_chart(
@@ -12000,9 +12126,9 @@ def render_asset_detail_view(
                     a_df_tl, b_df_tl, f"{snap.symbol} (TL Bazlı)", b_lbl, bars=bars_n
                 )
                 alfa = round(a_ret - b_ret, 2)
-                a_col = "#10B981" if alfa >= 0 else "#EF4444"
+                a_col = "#0E9F6E" if alfa >= 0 else "#DC2626"
                 render_html(
-                    f"<div style='display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:12px; color:#CBD5E1; margin:2px 0 4px 0;'>"
+                    f"<div style='display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:12px; color:#334155; margin:2px 0 4px 0;'>"
                     f"<span>{html.escape(snap.symbol)} ({tf_sel}): <b>{fmt_pct(a_ret, 1)}</b></span>"
                     f"<span>{html.escape(b_lbl)} ({tf_sel}): <b>{fmt_pct(b_ret, 1)}</b></span>"
                     f"<span class='aq-pill {'aq-pill-buy' if alfa >= 0 else 'aq-pill-sell'}' style='color:{a_col};'>Alfa Farkı: {fmt_pct(alfa, 1)}</span>"
@@ -12038,38 +12164,38 @@ def render_asset_detail_view(
 
         render_html(
             f"""
-            <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#131A2B;">
+            <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#FFFFFF;">
                 <div class="aq-row-between" style="margin-bottom:8px;">
                     <span class="aq-h2" style="margin:0; font-size:15px;">Yatırımcı Rehberi & Karar Özeti</span>
                     <span class="aq-pill aq-pill-blue" title="1 birim stop-loss riskine karşılık beklenen hedef fiyat kazanç oranı">Risk/Ödül: 1 : {rr:.1f}</span>
                 </div>
-                <div style="font-size:13.5px; color:#F1F5F9; line-height:1.6;">
+                <div style="font-size:13.5px; color:#0F172A; line-height:1.6;">
                     <b>Ne Yapmalı?</b> {html.escape(plain_action)}
                 </div>
-                <div style="font-size:13px; color:#CBD5E1; line-height:1.55; margin-top:8px;">
+                <div style="font-size:13px; color:#334155; line-height:1.55; margin-top:8px;">
                     <b>Fiyat Beklentisi:</b> {html.escape(fc['horizon_note'])}
                 </div>
-                <div style="font-size:12.5px; color:#94A3B8; line-height:1.55; margin-top:8px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.12);">
+                <div style="font-size:12.5px; color:#64748B; line-height:1.55; margin-top:8px; padding-top:8px; border-top:1px solid #E5E9F2;">
                     <b>Sade Teknik Özet:</b> Varlık şu an {trend_plain}; {rsi_plain}.
                 </div>
             </div>
             <div class="aq-card" style="padding:14px 18px;">
                 <div class="aq-row-between" style="margin-bottom:10px; flex-wrap:wrap; gap:6px;">
-                    <span style="font-size:13.5px; font-weight:600; color:#F8FAFC;">Şeffaf Skor Kırılımı ({sig.composite_score:.1f} / 100)</span>
+                    <span style="font-size:13.5px; font-weight:600; color:#0F172A;">Şeffaf Skor Kırılımı ({sig.composite_score:.1f} / 100)</span>
                     <span style="font-size:11.5px; color:#64748B;">4 Faktörlü Ağırlıklı Model</span>
                 </div>
                 <div class="aq-stat-grid">
                     <div>
                         <div class="aq-stat-lbl" title="SMA20/50 trend yönü, MACD, RSI ve hacim teyidi">Teknik Yapı (%35) ⓘ</div>
-                        <div class="aq-stat-val" style="font-size:14.5px; color:#60A5FA;">{sig.tech_score:.0f} / 100</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#4F46E5;">{sig.tech_score:.0f} / 100</div>
                     </div>
                     <div>
                         <div class="aq-stat-lbl" title="F/K, PD/DD, Özsermaye Kârlılığı (ROE) veya Fon Yönetim Gideri (TER)">Temel & Maliyet (%25) ⓘ</div>
-                        <div class="aq-stat-val" style="font-size:14.5px; color:#34D399;">{sig.fund_score:.0f} / 100</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#059669;">{sig.fund_score:.0f} / 100</div>
                     </div>
                     <div>
                         <div class="aq-stat-lbl" title="Oynaklığa (ATR) göre düzeltilmiş 20 günlük fiyat ivmesi">Risk-Ayarlı İvme (%25) ⓘ</div>
-                        <div class="aq-stat-val" style="font-size:14.5px; color:#FBBF24;">{sig.momentum_score:.0f} / 100</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#D97706;">{sig.momentum_score:.0f} / 100</div>
                     </div>
                     <div>
                         <div class="aq-stat-lbl" title="BIST piyasa genişliği, kur, altın ve küresel risk rejimi uyumu">Makro Uyum (%15) ⓘ</div>
@@ -12158,38 +12284,38 @@ def render_asset_detail_view(
                 <div class="aq-kpi-grid" style="margin:10px 0 14px 0;">
                     <div class="aq-ticker-card">
                         <div class="aq-ticker-lbl">30G BEKLENTİ</div>
-                        <div class="aq-ticker-val" style="color:{'#10B981' if pnl_30 >= 0 else '#EF4444'};">{_fmt_sim(val_30)}</div>
-                        <div class="aq-ticker-chg" style="color:{'#10B981' if pnl_30 >= 0 else '#EF4444'};">{_fmt_sim(pnl_30, True)} ({fmt_pct(c30_pct, 1)})</div>
+                        <div class="aq-ticker-val" style="color:{'#0E9F6E' if pnl_30 >= 0 else '#DC2626'};">{_fmt_sim(val_30)}</div>
+                        <div class="aq-ticker-chg" style="color:{'#0E9F6E' if pnl_30 >= 0 else '#DC2626'};">{_fmt_sim(pnl_30, True)} ({fmt_pct(c30_pct, 1)})</div>
                     </div>
                     <div class="aq-ticker-card">
                         <div class="aq-ticker-lbl">HEDEF (TP) POTANSİYELİ</div>
-                        <div class="aq-ticker-val" style="color:#10B981;">{_fmt_sim(val_tp)}</div>
-                        <div class="aq-ticker-chg" style="color:#10B981;">{_fmt_sim(pnl_tp, True)} ({fmt_pct(tp_pct, 1)})</div>
+                        <div class="aq-ticker-val" style="color:#0E9F6E;">{_fmt_sim(val_tp)}</div>
+                        <div class="aq-ticker-chg" style="color:#0E9F6E;">{_fmt_sim(pnl_tp, True)} ({fmt_pct(tp_pct, 1)})</div>
                     </div>
                     <div class="aq-ticker-card">
                         <div class="aq-ticker-lbl">STOP-LOSS MAKS. RİSK</div>
-                        <div class="aq-ticker-val" style="color:#EF4444;">{_fmt_sim(val_sl)}</div>
-                        <div class="aq-ticker-chg" style="color:#EF4444;">{_fmt_sim(pnl_sl, True)} ({fmt_pct(sl_pct, 1)})</div>
+                        <div class="aq-ticker-val" style="color:#DC2626;">{_fmt_sim(val_sl)}</div>
+                        <div class="aq-ticker-chg" style="color:#DC2626;">{_fmt_sim(pnl_sl, True)} ({fmt_pct(sl_pct, 1)})</div>
                     </div>
                     <div class="aq-ticker-card">
                         <div class="aq-ticker-lbl">RİSK / ÖDÜL (R/R)</div>
-                        <div class="aq-ticker-val" style="color:#F8FAFC;">1 : {rr_ratio:.2f}</div>
-                        <div class="aq-ticker-chg" style="color:#94A3B8;">{rr_lbl} · Vol %{ann_vol:.0f}</div>
+                        <div class="aq-ticker-val" style="color:#0F172A;">1 : {rr_ratio:.2f}</div>
+                        <div class="aq-ticker-chg" style="color:#64748B;">{rr_lbl} · Vol %{ann_vol:.0f}</div>
                     </div>
                 </div>
 
                 <div class="aq-card" style="margin-bottom:14px; padding:16px 18px;">
                     <div class="aq-row-between" style="margin-bottom:10px;">
-                        <span style="font-size:12px; font-weight:600; color:#E2E8F0; text-transform:uppercase; letter-spacing:0.04em;">Fiyat Koridoru ({snap.currency})</span>
-                        <span style="font-size:11.5px; color:#94A3B8;">Güncel Fiyat: <b class="aq-mono" style="color:#F8FAFC;">{cur_px:,.{dec_s}f} {snap.currency}</b></span>
+                        <span style="font-size:12px; font-weight:600; color:#1E293B; text-transform:uppercase; letter-spacing:0.04em;">Fiyat Koridoru ({snap.currency})</span>
+                        <span style="font-size:11.5px; color:#64748B;">Güncel Fiyat: <b class="aq-mono" style="color:#0F172A;">{cur_px:,.{dec_s}f} {snap.currency}</b></span>
                     </div>
                     <div style="position:relative; height:10px; background:linear-gradient(90deg, rgba(239,68,68,0.45) 0%, rgba(148,163,184,0.22) 50%, rgba(16,185,129,0.50) 100%); border-radius:999px; margin:12px 0;">
-                        <div style="position:absolute; left:{cur_pos_pct:.1f}%; top:-4px; width:18px; height:18px; transform:translateX(-50%); background:#3B82F6; border:2px solid #F8FAFC; border-radius:50%;"></div>
+                        <div style="position:absolute; left:{cur_pos_pct:.1f}%; top:-4px; width:18px; height:18px; transform:translateX(-50%); background:#4F46E5; border:2px solid #0F172A; border-radius:50%;"></div>
                     </div>
                     <div class="aq-row-between aq-mono" style="font-size:11.5px; margin-top:8px;">
-                        <span style="color:#FCA5A5;">Stop-Loss: {sl_px:,.{dec_s}f} ({fmt_pct(sl_pct, 1)})</span>
-                        <span style="color:#CBD5E1;">30G Tahmin: {t30_px:,.{dec_s}f} ({fmt_pct(c30_pct, 1)})</span>
-                        <span style="color:#6EE7B7;">Hedef TP: {tp_px:,.{dec_s}f} ({fmt_pct(tp_pct, 1)})</span>
+                        <span style="color:#DC2626;">Stop-Loss: {sl_px:,.{dec_s}f} ({fmt_pct(sl_pct, 1)})</span>
+                        <span style="color:#334155;">30G Tahmin: {t30_px:,.{dec_s}f} ({fmt_pct(c30_pct, 1)})</span>
+                        <span style="color:#059669;">Hedef TP: {tp_px:,.{dec_s}f} ({fmt_pct(tp_pct, 1)})</span>
                     </div>
                 </div>
                 """
@@ -12216,7 +12342,7 @@ def render_asset_detail_view(
                 p_cls = {"OLUMLU": "aq-pill aq-pill-buy", "OLUMSUZ": "aq-pill aq-pill-sell", "HARD VETO": "aq-pill aq-pill-sell"}.get(a.sentiment, "aq-pill aq-pill-hold")
                 is_llm = bool(a.matched_signals and a.matched_signals[0] == "GEMINI_AI")
                 src_badge = "AI Analizi" if is_llm else f"Kural Sinyali: {a.matched_signals[0] if a.matched_signals else 'Tarama'}"
-                link_part = f" · <a href='{html.escape(d.link)}' target='_blank' style='color:#60A5FA; text-decoration:none;'>Kaynağa Git ↗</a>" if d.link else ""
+                link_part = f" · <a href='{html.escape(d.link)}' target='_blank' style='color:#4F46E5; text-decoration:none;'>Kaynağa Git ↗</a>" if d.link else ""
                 render_html(
                     f"""
                     <div class="aq-news-item">
@@ -12247,7 +12373,7 @@ def render_asset_detail_view(
                                 <span class="aq-mono" style="font-size:14px; font-weight:600;">{ps.last_price:,.{pfc['dec']}f} {ps.currency}</span>
                                 <span class="{'aq-pos' if ps.change_pct >= 0 else 'aq-neg'}" style="font-size:12px;">{ps.change_pct:+.2f}%</span>
                             </div>
-                            <div style="font-size:11px; color:#94A3B8; margin-top:5px;">30G Tahmin: <b>{pfc['target_30d']:,.{pfc['dec']}f}</b> ({fmt_pct(pfc['chg_30d_pct'], 1)})</div>
+                            <div style="font-size:11px; color:#64748B; margin-top:5px;">30G Tahmin: <b>{pfc['target_30d']:,.{pfc['dec']}f}</b> ({fmt_pct(pfc['chg_30d_pct'], 1)})</div>
                         </div>
                         """
                     )
@@ -12258,7 +12384,7 @@ def render_asset_detail_view(
 
 def _format_ai_md(txt: str) -> str:
     safe = html.escape(str(txt or ""))
-    safe = re.sub(r"\*\*(.+?)\*\*", r"<b style='color:#F8FAFC;'>\1</b>", safe)
+    safe = re.sub(r"\*\*(.+?)\*\*", r"<b style='color:#0F172A;'>\1</b>", safe)
     safe = safe.replace("\n", "<br>")
     return safe
 
@@ -12278,13 +12404,13 @@ def render_ai_chat_bubble(role: str, content: str, provider: str = "") -> None:
     if role == "user":
         render_html(
             f"<div style='display:flex; justify-content:flex-end; margin:8px 0;'>"
-            f"<div style='background:#1D4ED8; color:#FFFFFF; padding:10px 14px; border-radius:14px 14px 3px 14px; max-width:82%; font-size:13px; line-height:1.5;'>{html.escape(content)}</div></div>"
+            f"<div style='background:#4338CA; color:#FFFFFF; padding:10px 14px; border-radius:14px 14px 3px 14px; max-width:82%; font-size:13px; line-height:1.5;'>{html.escape(content)}</div></div>"
         )
     else:
         render_html(
             f"<div style='display:flex; justify-content:flex-start; margin:8px 0;'>"
-            f"<div style='background:#131B2E; border:1px solid rgba(59,130,246,0.28); color:#E2E8F0; padding:12px 15px; border-radius:14px 14px 14px 3px; max-width:92%; font-size:13px; line-height:1.6;'>"
-            f"<div style='font-size:11px; color:#93C5FD; font-weight:600; margin-bottom:4px;'>AlpQuant Araştırma Masası{badge}</div>{_format_ai_md(content)}</div></div>"
+            f"<div style='background:#FFFFFF; border:1px solid rgba(79,70,229,0.24); color:#1E293B; padding:12px 15px; border-radius:14px 14px 14px 3px; max-width:92%; font-size:13px; line-height:1.6;'>"
+            f"<div style='font-size:11px; color:#4F46E5; font-weight:600; margin-bottom:4px;'>AlpQuant Araştırma Masası{badge}</div>{_format_ai_md(content)}</div></div>"
         )
 
 
@@ -12296,18 +12422,18 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
     if kind == "MACRO":
         imp_tl = float(sim.get("total_impact_tl", 0.0))
         imp_pct = float(sim.get("total_impact_pct", 0.0))
-        col = "#10B981" if imp_tl >= 0 else "#EF4444"
+        col = "#0E9F6E" if imp_tl >= 0 else "#DC2626"
         rows_html = "".join(
             f"<div class='aq-row-between' style='padding:4px 0; border-bottom:1px solid rgba(148,163,184,0.08); font-size:11.5px;'>"
-            f"<span style='color:#E2E8F0;'><b>{html.escape(r['symbol'])}</b> <span style='color:#64748B;'>({html.escape(r['why'])})</span></span>"
-            f"<span class='aq-mono' style='color:{'#34D399' if r['impact_tl'] >= 0 else '#FCA5A5'}; white-space:nowrap; margin-left:8px;'>{BasisConverter.format_tl_amount(r['impact_tl'], display_basis, usdtry, gold_tl, signed=True)} ({fmt_pct(r['impact_pct'], 1)})</span></div>"
+            f"<span style='color:#1E293B;'><b>{html.escape(r['symbol'])}</b> <span style='color:#64748B;'>({html.escape(r['why'])})</span></span>"
+            f"<span class='aq-mono' style='color:{'#059669' if r['impact_tl'] >= 0 else '#DC2626'}; white-space:nowrap; margin-left:8px;'>{BasisConverter.format_tl_amount(r['impact_tl'], display_basis, usdtry, gold_tl, signed=True)} ({fmt_pct(r['impact_pct'], 1)})</span></div>"
             for r in (sim.get("rows") or [])[:6]
         )
         render_html(
             f"""
-            <div style="background:#101726; border:1px solid rgba(59,130,246,0.28); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
+            <div style="background:#101726; border:1px solid rgba(79,70,229,0.24); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
                 <div class="aq-row-between" style="flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                    <span style="font-size:12.5px; font-weight:700; color:#93C5FD;">📊 {html.escape(sim.get('title', 'Senaryo Analizi'))}</span>
+                    <span style="font-size:12.5px; font-weight:700; color:#4F46E5;">📊 {html.escape(sim.get('title', 'Senaryo Analizi'))}</span>
                     <span class="aq-mono" style="font-size:13px; font-weight:700; color:{col};">{BasisConverter.format_tl_amount(imp_tl, display_basis, usdtry, gold_tl, signed=True)} ({fmt_pct(imp_pct, 2)})</span>
                 </div>
                 {rows_html}
@@ -12315,17 +12441,17 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
             """
         )
     elif kind == "WHAT_IF":
-        d_col = "#34D399" if sim["new_div"] >= sim["old_div"] else "#FCA5A5"
-        v_col = "#34D399" if sim["new_var_pct"] <= sim["old_var_pct"] else "#FCD34D"
-        avg_line = f"<div style='font-size:11.5px; color:#93C5FD; margin-top:6px;'>{html.escape(sim['avg_cost_note'])}</div>" if sim.get("avg_cost_note") else ""
+        d_col = "#059669" if sim["new_div"] >= sim["old_div"] else "#DC2626"
+        v_col = "#059669" if sim["new_var_pct"] <= sim["old_var_pct"] else "#D97706"
+        avg_line = f"<div style='font-size:11.5px; color:#4F46E5; margin-top:6px;'>{html.escape(sim['avg_cost_note'])}</div>" if sim.get("avg_cost_note") else ""
         render_html(
             f"""
-            <div style="background:#101726; border:1px solid rgba(59,130,246,0.28); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
-                <div style="font-size:12.5px; font-weight:700; color:#93C5FD; margin-bottom:8px;">🔄 {html.escape(sim.get('title', 'İşlem Simülasyonu'))}</div>
+            <div style="background:#101726; border:1px solid rgba(79,70,229,0.24); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
+                <div style="font-size:12.5px; font-weight:700; color:#4F46E5; margin-bottom:8px;">🔄 {html.escape(sim.get('title', 'İşlem Simülasyonu'))}</div>
                 <div class="aq-stat-grid-3">
-                    <div style="background:#151E32; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Çeşitlendirme</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{d_col};">{sim['old_div']:.1f} → {sim['new_div']:.1f} / 10</div></div>
-                    <div style="background:#151E32; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Kur / Altın Kalkanı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#F8FAFC;">%{sim['old_fx_w']:.0f} → %{sim['new_fx_w']:.0f}</div></div>
-                    <div style="background:#151E32; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Günlük Risk (VaR %95)</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{v_col};">%{sim['old_var_pct']:.2f} → %{sim['new_var_pct']:.2f}</div></div>
+                    <div style="background:#F1F4F9; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Çeşitlendirme</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{d_col};">{sim['old_div']:.1f} → {sim['new_div']:.1f} / 10</div></div>
+                    <div style="background:#F1F4F9; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Kur / Altın Kalkanı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#0F172A;">%{sim['old_fx_w']:.0f} → %{sim['new_fx_w']:.0f}</div></div>
+                    <div style="background:#F1F4F9; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Günlük Risk (VaR %95)</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{v_col};">%{sim['old_var_pct']:.2f} → %{sim['new_var_pct']:.2f}</div></div>
                 </div>
                 {avg_line}
             </div>
@@ -12334,14 +12460,14 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
 
 
     elif kind == "DILUTION":
-        d_col = "#34D399" if float(sim["new_div"]) >= float(sim["old_div"]) else "#FCA5A5"
-        v_col = "#34D399" if float(sim["new_var_pct"]) <= float(sim["old_var_pct"]) else "#FCD34D"
+        d_col = "#059669" if float(sim["new_div"]) >= float(sim["old_div"]) else "#DC2626"
+        v_col = "#059669" if float(sim["new_var_pct"]) <= float(sim["old_var_pct"]) else "#D97706"
         p_rows = "".join(
             f"<div class='aq-trade-row' style='grid-template-columns:0.85fr 1.6fr 1.25fr 2.4fr;'>"
             f"<div><span class='aq-trade-pill-buy'>YENİ ALIM</span></div>"
-            f"<div><b style='color:#F8FAFC;'>{html.escape(pk['symbol'])}</b>{' <span style=\"color:#34D399; font-size:10px;\">● Katılım</span>' if pk.get('is_katilim') else ''}<div style='font-size:10.5px; color:#64748B;'>{html.escape(pk['role'])}</div></div>"
-            f"<div class='aq-mono' style='color:#93C5FD; font-size:12px;'><b>{BasisConverter.format_tl_amount(pk['alloc_tl'], display_basis, usdtry, gold_tl)}</b><div style='font-size:10.5px; color:#64748B;'>~{pk['qty']:,.2f} adet</div></div>"
-            f"<div style='font-size:11.5px; color:#94A3B8; line-height:1.4;'>{html.escape(pk['thesis_why'])}</div></div>"
+            f"<div><b style='color:#0F172A;'>{html.escape(pk['symbol'])}</b>{' <span style=\"color:#059669; font-size:10px;\">● Katılım</span>' if pk.get('is_katilim') else ''}<div style='font-size:10.5px; color:#64748B;'>{html.escape(pk['role'])}</div></div>"
+            f"<div class='aq-mono' style='color:#4F46E5; font-size:12px;'><b>{BasisConverter.format_tl_amount(pk['alloc_tl'], display_basis, usdtry, gold_tl)}</b><div style='font-size:10.5px; color:#64748B;'>~{pk['qty']:,.2f} adet</div></div>"
+            f"<div style='font-size:11.5px; color:#64748B; line-height:1.4;'>{html.escape(pk['thesis_why'])}</div></div>"
             for pk in (sim.get("new_buy_picks") or [])
         )
         m6_s = BasisConverter.format_tl_amount(float(sim["m6_tl"]), display_basis, usdtry, gold_tl)
@@ -12351,13 +12477,13 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
             f"""
             <div class="aq-plan-card">
                 <div class="aq-row-between" style="flex-wrap:wrap; gap:6px;">
-                    <span style="font-size:13.5px; font-weight:700; color:#F8FAFC;">🧭 {html.escape(sim['title'])}</span>
+                    <span style="font-size:13.5px; font-weight:700; color:#0F172A;">🧭 {html.escape(sim['title'])}</span>
                     <span class="aq-pill aq-pill-buy">{html.escape(sim['verdict_tag'])}</span>
                 </div>
                 <div class="aq-plan-kpi-grid">
-                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">Mevcut {html.escape(sim['symbol'])} Payı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#F8FAFC;">{fmt_pct(sim['cur_w_pct'], 1, signed=False)}</div><div style="font-size:10.5px; color:#64748B;">0 ₺ satış</div></div>
-                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">{fmt_pct(sim['t1_w'], 0, signed=False)} Hedefi Yeni Alım</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#34D399;">+{t1_s}</div><div style="font-size:10.5px; color:#64748B;">6 ay × {m6_s}/ay</div></div>
-                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">{fmt_pct(sim['t2_w'], 0, signed=False)} Hedefi Yeni Alım</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#93C5FD;">+{t2_s}</div><div style="font-size:10.5px; color:#64748B;">Uzun vade denge</div></div>
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">Mevcut {html.escape(sim['symbol'])} Payı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#0F172A;">{fmt_pct(sim['cur_w_pct'], 1, signed=False)}</div><div style="font-size:10.5px; color:#64748B;">0 ₺ satış</div></div>
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">{fmt_pct(sim['t1_w'], 0, signed=False)} Hedefi Yeni Alım</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#059669;">+{t1_s}</div><div style="font-size:10.5px; color:#64748B;">6 ay × {m6_s}/ay</div></div>
+                    <div class="aq-plan-kpi"><div class="aq-stat-lbl">{fmt_pct(sim['t2_w'], 0, signed=False)} Hedefi Yeni Alım</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#4F46E5;">+{t2_s}</div><div style="font-size:10.5px; color:#64748B;">Uzun vade denge</div></div>
                     <div class="aq-plan-kpi"><div class="aq-stat-lbl">Çeşitlendirme / VaR</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:{d_col};">{sim['old_div']:.1f} → {sim['new_div']:.1f}</div><div style="font-size:10.5px; color:{v_col};">VaR {fmt_pct(sim['old_var_pct'], 2, signed=False)} → {fmt_pct(sim['new_var_pct'], 2, signed=False)}</div></div>
                 </div>
                 <div style="font-size:11.5px; font-weight:600; color:#64748B; text-transform:uppercase; letter-spacing:0.04em; margin:8px 0 6px 0;">Yeni Alımların Yönlendirileceği Tamamlayıcı Varlıklar</div>
@@ -12417,7 +12543,7 @@ def render_rebalance_plan_card(
     sel_col_l, sel_col_r = st.columns([2.2, 2.6], gap="small")
     with sel_col_l:
         render_html(
-            f"<div style='font-size:13px; font-weight:700; color:#93C5FD; padding-top:4px;'>🎯 {html.escape(plan.get('view_title', 'Portföy Planı'))}</div>"
+            f"<div style='font-size:13px; font-weight:700; color:#4F46E5; padding-top:4px;'>🎯 {html.escape(plan.get('view_title', 'Portföy Planı'))}</div>"
             f"<div style='font-size:11px; color:#64748B;'>Devir hızı seçin · Portföyünüz otomatik değiştirilmez</div>"
         )
     with sel_col_r:
@@ -12437,9 +12563,9 @@ def render_rebalance_plan_card(
     td = tiers.get(chosen_tk) or tiers["DENGELI"]
     b_v = float(td["before_view_tl"])
     a_v = float(td["after_view_tl"])
-    v_col = "#34D399" if a_v >= b_v else "#FCD34D"
-    d_col = "#34D399" if float(td["new_div"]) >= float(td["old_div"]) else "#FCA5A5"
-    var_col = "#34D399" if float(td["new_var_pct"]) <= float(td["old_var_pct"]) else "#FCD34D"
+    v_col = "#059669" if a_v >= b_v else "#D97706"
+    d_col = "#059669" if float(td["new_div"]) >= float(td["old_div"]) else "#DC2626"
+    var_col = "#059669" if float(td["new_var_pct"]) <= float(td["old_var_pct"]) else "#D97706"
 
     b_v_s = BasisConverter.format_tl_amount(b_v, display_basis, usdtry, gold_tl, signed=True)
     a_v_s = BasisConverter.format_tl_amount(a_v, display_basis, usdtry, gold_tl, signed=True)
@@ -12455,43 +12581,43 @@ def render_rebalance_plan_card(
         if not is_sell and tr["symbol"] not in buy_syms:
             buy_syms.append(tr["symbol"])
         amt_disp = BasisConverter.format_tl_amount(float(tr["amount_tl"]), display_basis, usdtry, gold_tl)
-        kat_tag = " <span style='color:#34D399; font-size:10px;'>● Katılım</span>" if tr.get("is_katilim") else ""
+        kat_tag = " <span style='color:#059669; font-size:10px;'>● Katılım</span>" if tr.get("is_katilim") else ""
         sl_txt = f" · SL {tr['stop_loss']:,.{tr.get('dec', 2)}f}" if (not is_sell and tr.get("stop_loss", 0) > 0) else ""
         trades_html += (
             f"<div class='aq-trade-row'>"
             f"<div><span class='{pill_cls}'>{html.escape(tr['action'])}</span></div>"
-            f"<div><div style='font-size:13px; font-weight:700; color:#F8FAFC;'>{html.escape(tr['symbol'])}{kat_tag}</div>"
+            f"<div><div style='font-size:13px; font-weight:700; color:#0F172A;'>{html.escape(tr['symbol'])}{kat_tag}</div>"
             f"<div style='font-size:10.5px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'>{html.escape(tr['name'][:26])}</div></div>"
-            f"<div class='aq-mono' style='font-size:12px; color:#CBD5E1;'>{fmt_pct(tr['old_w_pct'], 0, signed=False)} → <b style='color:#F8FAFC;'>{fmt_pct(tr['new_w_pct'], 0, signed=False)}</b></div>"
-            f"<div class='aq-mono' style='font-size:12px; color:#93C5FD;'><b>{amt_disp}</b><div style='font-size:10.5px; color:#64748B;'>~{tr['qty']:,.2f} adet</div></div>"
-            f"<div style='font-size:11.5px; color:#94A3B8; line-height:1.4;'>{html.escape(tr['why'])}{html.escape(sl_txt)}</div>"
+            f"<div class='aq-mono' style='font-size:12px; color:#334155;'>{fmt_pct(tr['old_w_pct'], 0, signed=False)} → <b style='color:#0F172A;'>{fmt_pct(tr['new_w_pct'], 0, signed=False)}</b></div>"
+            f"<div class='aq-mono' style='font-size:12px; color:#4F46E5;'><b>{amt_disp}</b><div style='font-size:10.5px; color:#64748B;'>~{tr['qty']:,.2f} adet</div></div>"
+            f"<div style='font-size:11.5px; color:#64748B; line-height:1.4;'>{html.escape(tr['why'])}{html.escape(sl_txt)}</div>"
             f"</div>"
         )
     if not trades_html:
-        trades_html = "<div style='font-size:12.5px; color:#94A3B8; padding:10px 4px;'>Bu kademede zorunlu işlem gerekmiyor; mevcut dağılımınız beklentinize uyumlu görünüyor.</div>"
+        trades_html = "<div style='font-size:12.5px; color:#64748B; padding:10px 4px;'>Bu kademede zorunlu işlem gerekmiyor; mevcut dağılımınız beklentinize uyumlu görünüyor.</div>"
 
     render_html(
         f"""
         <div class="aq-plan-card">
             <div class="aq-row-between" style="flex-wrap:wrap; gap:6px;">
-                <span style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{html.escape(td['label'])} · Önce → Sonra Karşılaştırması</span>
+                <span style="font-size:13.5px; font-weight:700; color:#0F172A;">{html.escape(td['label'])} · Önce → Sonra Karşılaştırması</span>
                 <span class="aq-pill aq-pill-blue">Devir: {fmt_pct(td['turnover_pct'], 0, signed=False)} · Tahm. Komisyon: {comm_s}</span>
             </div>
             <div class="aq-plan-kpi-grid">
                 <div class="aq-plan-kpi"><div class="aq-stat-lbl">Beklenti Etkisi</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:{v_col}; margin-top:3px;">{b_v_s} → {a_v_s}</div><div style="font-size:10.5px; color:#64748B;">{fmt_pct(td['before_view_pct'], 1)} → {fmt_pct(td['after_view_pct'], 1)}</div></div>
                 <div class="aq-plan-kpi"><div class="aq-stat-lbl">Çeşitlendirme</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:{d_col}; margin-top:3px;">{td['old_div']:.1f} → {td['new_div']:.1f} / 10</div><div style="font-size:10.5px; color:#64748B;">Sınıf & yoğunlaşma dengesi</div></div>
-                <div class="aq-plan-kpi"><div class="aq-stat-lbl">Kur / Altın Kalkanı</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#F8FAFC; margin-top:3px;">{fmt_pct(td['old_fx_w'], 0, signed=False)} → {fmt_pct(td['new_fx_w'], 0, signed=False)}</div><div style="font-size:10.5px; color:#64748B;">Döviz/emtia koruması</div></div>
+                <div class="aq-plan-kpi"><div class="aq-stat-lbl">Kur / Altın Kalkanı</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:#0F172A; margin-top:3px;">{fmt_pct(td['old_fx_w'], 0, signed=False)} → {fmt_pct(td['new_fx_w'], 0, signed=False)}</div><div style="font-size:10.5px; color:#64748B;">Döviz/emtia koruması</div></div>
                 <div class="aq-plan-kpi"><div class="aq-stat-lbl">Günlük Risk (VaR %95)</div><div class="aq-mono" style="font-size:12.5px; font-weight:700; color:{var_col}; margin-top:3px;">{fmt_pct(td['old_var_pct'], 2, signed=False)} → {fmt_pct(td['new_var_pct'], 2, signed=False)}</div><div style="font-size:10.5px; color:#64748B;">Tahmini günlük dalga</div></div>
             </div>
             <div style="font-size:11.5px; font-weight:600; color:#64748B; text-transform:uppercase; letter-spacing:0.04em; margin:8px 0 6px 0;">Önerilen İşlem Listesi</div>
             {trades_html}
             <div class="aq-counter-box">
-                <div style="font-weight:700; color:#FCD34D; margin-bottom:4px;">⚠️ Ya Yanılırsam? — {html.escape(plan.get('counter_title', 'Ters Senaryo'))}</div>
+                <div style="font-weight:700; color:#D97706; margin-bottom:4px;">⚠️ Ya Yanılırsam? — {html.escape(plan.get('counter_title', 'Ters Senaryo'))}</div>
                 <div>Ters senaryoda tahmini portföy etkisi: <b class="aq-mono" style="color:#FDE68A;">{b_c_s} → {a_c_s}</b> ({fmt_pct(td['before_counter_pct'], 1)} → {fmt_pct(td['after_counter_pct'], 1)}).</div>
-                <div style="margin-top:4px; color:#CBD5E1;"><b>Kademeli Uygulama:</b> {html.escape(plan.get('staged_plan', ''))}</div>
-                <div style="margin-top:3px; color:#CBD5E1;"><b>Planı Geçersiz Kılacak Koşul:</b> {html.escape(plan.get('invalidation_rule', ''))}</div>
+                <div style="margin-top:4px; color:#334155;"><b>Kademeli Uygulama:</b> {html.escape(plan.get('staged_plan', ''))}</div>
+                <div style="margin-top:3px; color:#334155;"><b>Planı Geçersiz Kılacak Koşul:</b> {html.escape(plan.get('invalidation_rule', ''))}</div>
             </div>
-            <div style="font-size:11px; color:#64748B; margin-top:9px; padding-top:7px; border-top:1px solid rgba(148,163,184,0.10);">
+            <div style="font-size:11px; color:#64748B; margin-top:9px; padding-top:7px; border-top:1px solid #E5E9F2;">
                 ℹ️ İşlemlerinizi aracı kurumunuzda gerçekleştirdikten sonra sağ üstteki <b>+ Yeni Varlık Ekle / ✎ Düzenle</b> menüsünden portföyünüzü manuel güncelleyebilirsiniz.
             </div>
         </div>
@@ -12534,7 +12660,7 @@ def render_thesis_basket_cards(
     render_html(
         f"""
         <div class="aq-row-between" style="flex-wrap:wrap; gap:8px; margin:8px 0 8px 0;">
-            <div style="font-size:12.5px; color:#CBD5E1;"><b>Tez Sepeti ({bud_s}{kat_b})</b> · Tema: <span style="color:#93C5FD;">{html.escape(basket.get('view_title', 'Dengeli'))}</span></div>
+            <div style="font-size:12.5px; color:#334155;"><b>Tez Sepeti ({bud_s}{kat_b})</b> · Tema: <span style="color:#4F46E5;">{html.escape(basket.get('view_title', 'Dengeli'))}</span></div>
             <span class="aq-pill aq-pill-buy">🛡️ Zirve Koruması Aktif ({skip_n} aşırı ısınan elendi)</span>
         </div>
         """
@@ -12549,7 +12675,7 @@ def render_thesis_basket_cards(
             continue
         dec = int(pk.get("dec", 2))
         alloc_s = BasisConverter.format_tl_amount(float(pk["alloc_tl"]), display_basis, usdtry, gold_tl)
-        kat_dot = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if pk.get("is_katilim") else ""
+        kat_dot = "<span style='color:#059669; font-size:10px; margin-left:5px;'>● Katılım</span>" if pk.get("is_katilim") else ""
         fbar = build_factor_mini_bar_html(sg, width_px=96)
         corr_txt = fmt_pct(pk["corr_to_pf_pct"], 0) if basket.get("has_portfolio_ctx") else "Yeni Sepet"
         t2_lbl = "Tek kademe" if pk.get("is_carry") else f"{pk['entry_tranche_1']:,.{dec}f} / {pk['entry_tranche_2']:,.{dec}f}"
@@ -12561,18 +12687,18 @@ def render_thesis_basket_cards(
                         <span class="aq-pill aq-pill-blue" style="font-size:10px;">{html.escape(pk['role'])}</span>
                         <span class="{action_pill_class(sg.action)}" style="font-size:10px;">{sg.composite_score:.0f}p</span>
                     </div>
-                    <div style="margin-top:8px; font-size:15px; font-weight:700; color:#F8FAFC;">{html.escape(sym)}{kat_dot}</div>
+                    <div style="margin-top:8px; font-size:15px; font-weight:700; color:#0F172A;">{html.escape(sym)}{kat_dot}</div>
                     <div class="aq-sub">{html.escape(sp.name)}</div>
                     <div class="aq-row-between" style="margin-top:7px;">
-                        <span class="aq-mono" style="font-size:12.5px; color:#93C5FD;"><b>{alloc_s}</b> ({fmt_pct(pk['weight_pct'], 0, signed=False)})</span>
-                        <span class="aq-mono" style="font-size:11px; color:#94A3B8;">~{pk['qty']:,.2f}</span>
+                        <span class="aq-mono" style="font-size:12.5px; color:#4F46E5;"><b>{alloc_s}</b> ({fmt_pct(pk['weight_pct'], 0, signed=False)})</span>
+                        <span class="aq-mono" style="font-size:11px; color:#64748B;">~{pk['qty']:,.2f}</span>
                     </div>
                     <div style="margin-top:5px;">{fbar}</div>
-                    <div style="font-size:11.5px; color:#CBD5E1; line-height:1.45; margin-top:8px;"><b>Neden şimdi?</b> {html.escape(pk['thesis_why'])}</div>
-                    <div style="margin-top:8px; padding-top:7px; border-top:1px solid rgba(148,163,184,0.10); font-size:11px; color:#94A3B8; line-height:1.5;">
-                        <div>Giriş (2 Kademe): <b class="aq-mono" style="color:#E2E8F0;">{t2_lbl} {pk['currency']}</b></div>
-                        <div>Stop: <b class="aq-mono" style="color:#FCA5A5;">{pk['stop_loss']:,.{dec}f}</b> · 90G: <b class="aq-mono" style="color:#34D399;">{pk['target_90d']:,.{dec}f}</b></div>
-                        <div>Portföy Korelasyonu: <b class="aq-mono" style="color:#E2E8F0;">{corr_txt}</b> · <span style="color:#34D399;">{html.escape(pk['entry_status'])}</span></div>
+                    <div style="font-size:11.5px; color:#334155; line-height:1.45; margin-top:8px;"><b>Neden şimdi?</b> {html.escape(pk['thesis_why'])}</div>
+                    <div style="margin-top:8px; padding-top:7px; border-top:1px solid #E5E9F2; font-size:11px; color:#64748B; line-height:1.5;">
+                        <div>Giriş (2 Kademe): <b class="aq-mono" style="color:#1E293B;">{t2_lbl} {pk['currency']}</b></div>
+                        <div>Stop: <b class="aq-mono" style="color:#DC2626;">{pk['stop_loss']:,.{dec}f}</b> · 90G: <b class="aq-mono" style="color:#059669;">{pk['target_90d']:,.{dec}f}</b></div>
+                        <div>Portföy Korelasyonu: <b class="aq-mono" style="color:#1E293B;">{corr_txt}</b> · <span style="color:#059669;">{html.escape(pk['entry_status'])}</span></div>
                     </div>
                 </div>
                 """
@@ -12601,21 +12727,21 @@ def render_comparison_card(comp: Dict[str, Any], msg_idx: int, snapshots: Dict[s
         val_m = f"F/K {r['pe_ratio']:.1f}x" if r.get("pe_ratio") is not None else (f"TER %{r['ter_pct']:.2f}" if r.get("ter_pct") is not None else "—")
         hot_badge = f" <span class='aq-pill aq-pill-warn' style='font-size:9.5px;'>Isınmış</span>" if r.get("overheated") else " <span class='aq-pill aq-pill-buy' style='font-size:9.5px;'>Uygun</span>"
         r_html += (
-            f"<div style='display:grid; grid-template-columns:1.5fr 1.1fr 0.9fr 0.9fr 0.9fr 1.1fr 1.0fr; gap:8px; align-items:center; padding:9px 12px; border-bottom:1px solid rgba(148,163,184,0.10); font-size:12px;'>"
-            f"<div><b style='color:#F8FAFC;'>{html.escape(r['symbol'])}</b>{hot_badge}<div style='font-size:10.5px; color:#64748B;'>{html.escape(r['name'][:22])}</div></div>"
-            f"<div class='aq-mono' style='color:#E2E8F0;'>{r['price']:,.{dec}f} {r['currency']}</div>"
-            f"<div class='aq-mono' style='color:#93C5FD;'><b>{r['score']:.0f}p</b></div>"
-            f"<div class='aq-mono' style='color:{'#34D399' if r['ret_6m_pct'] >= 0 else '#FCA5A5'};'>{fmt_pct(r['ret_6m_pct'], 1)}</div>"
-            f"<div class='aq-mono' style='color:#CBD5E1;'>{r['rsi_14']:.0f}</div>"
-            f"<div style='color:#CBD5E1;'>{val_m}</div>"
-            f"<div class='aq-mono' style='color:{'#34D399' if r['chg_30d_pct'] >= 0 else '#FCA5A5'};'>{fmt_pct(r['chg_30d_pct'], 1)}</div>"
+            f"<div style='display:grid; grid-template-columns:1.5fr 1.1fr 0.9fr 0.9fr 0.9fr 1.1fr 1.0fr; gap:8px; align-items:center; padding:9px 12px; border-bottom:1px solid #E5E9F2; font-size:12px;'>"
+            f"<div><b style='color:#0F172A;'>{html.escape(r['symbol'])}</b>{hot_badge}<div style='font-size:10.5px; color:#64748B;'>{html.escape(r['name'][:22])}</div></div>"
+            f"<div class='aq-mono' style='color:#1E293B;'>{r['price']:,.{dec}f} {r['currency']}</div>"
+            f"<div class='aq-mono' style='color:#4F46E5;'><b>{r['score']:.0f}p</b></div>"
+            f"<div class='aq-mono' style='color:{'#059669' if r['ret_6m_pct'] >= 0 else '#DC2626'};'>{fmt_pct(r['ret_6m_pct'], 1)}</div>"
+            f"<div class='aq-mono' style='color:#334155;'>{r['rsi_14']:.0f}</div>"
+            f"<div style='color:#334155;'>{val_m}</div>"
+            f"<div class='aq-mono' style='color:{'#059669' if r['chg_30d_pct'] >= 0 else '#DC2626'};'>{fmt_pct(r['chg_30d_pct'], 1)}</div>"
             f"</div>"
         )
     render_html(
         f"""
-        <div class="aq-table-scroll" style="background:#0F1626; border:1px solid rgba(59,130,246,0.28); border-radius:12px; margin:8px 0 10px 0;">
+        <div class="aq-table-scroll" style="background:#FFFFFF; border:1px solid rgba(79,70,229,0.24); border-radius:12px; margin:8px 0 10px 0;">
             <div class="aq-table-minw">
-                <div style="display:grid; grid-template-columns:1.5fr 1.1fr 0.9fr 0.9fr 0.9fr 1.1fr 1.0fr; gap:8px; padding:8px 12px; background:#151C2C; color:#64748B; font-size:10.5px; font-weight:600; text-transform:uppercase;">
+                <div style="display:grid; grid-template-columns:1.5fr 1.1fr 0.9fr 0.9fr 0.9fr 1.1fr 1.0fr; gap:8px; padding:8px 12px; background:#F1F4F9; color:#64748B; font-size:10.5px; font-weight:600; text-transform:uppercase;">
                     <div>Varlık</div><div>Fiyat</div><div>Skor</div><div>6A Trend</div><div>RSI</div><div>Çarpan / TER</div><div>30G Tahmin</div>
                 </div>
                 {r_html}
@@ -12658,8 +12784,8 @@ def render_ai_studio_workspace(
         <div class="aq-ai-hero">
             <div class="aq-row-between" style="flex-wrap:wrap; gap:8px;">
                 <div>
-                    <div style="font-size:16.5px; font-weight:700; color:#F8FAFC; letter-spacing:-0.015em;">{title}</div>
-                    <div style="font-size:12.5px; color:#94A3B8; margin-top:3px; line-height:1.45;">{sub}</div>
+                    <div style="font-size:16.5px; font-weight:700; color:#0F172A; letter-spacing:-0.015em;">{title}</div>
+                    <div style="font-size:12.5px; color:#64748B; margin-top:3px; line-height:1.45;">{sub}</div>
                 </div>
                 <span class="{badge['pill_class']}" title="{html.escape(badge['tooltip'])}">{html.escape(badge['label'])}</span>
             </div>
@@ -12780,19 +12906,19 @@ def render_ai_studio_workspace(
 
 def _passes_kesfet_strategy(s: AssetSnapshot, g: SignalResult, strategy: str, wl_set: set) -> bool:
     """Asset-class-aware strategy filter so Funds/Crypto never hit empty stock-only P/E traps!"""
-    if strategy == "🟢 Güçlü AL":
+    if strategy == "Güçlü AL":
         return g.action == "GÜÇLÜ AL"
-    if strategy == "🔄 Dip Fırsatları":
+    if strategy == "Dip Fırsatları":
         return (not is_steady_carry_asset(s)) and g.rsi_14 < 42.0
-    if strategy == "💎 Ucuz Çarpan / Düşük Gider":
+    if strategy == "Ucuz Çarpan / Düşük Gider":
         if s.asset_class in ("BIST_STOCK", "US_STOCK"):
             return s.pe_ratio is not None and 0 < s.pe_ratio <= 13.5
         if s.asset_class in ("TEFAS_FUND", "GLOBAL_ETF"):
             return s.ter_pct is not None and s.ter_pct <= 1.25
         return g.rsi_14 < 48.0 and g.fund_score >= 52.0
-    if strategy == "🚀 Yüksek İvme":
+    if strategy == "Yüksek İvme":
         return (not is_steady_carry_asset(s)) and g.momentum_score >= 68.0 and g.sma50_dist_pct > 0
-    if strategy == "⭐ Takip Listem":
+    if strategy == "Takip Listem":
         return s.symbol in wl_set
     return True
 
@@ -12898,9 +13024,9 @@ def main() -> None:
                 if sp_c.last_price <= e_sl_c or sp_c.last_price >= e_tp_c:
                     alert_cnt += 1
 
-    tb_logo, tb_n1, tb_n2, tb_n3, tb_search, tb_basis, tb_cfg = st.columns([1.42, 0.88, 0.82, 1.22, 0.82, 1.48, 1.18], gap="small")
+    tb_logo, tb_n1, tb_n2, tb_n3, tb_n4, tb_search, tb_basis, tb_cfg = st.columns([1.28, 0.88, 0.76, 1.12, 1.32, 0.68, 1.34, 1.06], gap="small")
     with tb_logo:
-        render_html("<div class='aq-brand-inline'><div class='aq-mark'>◈</div><span class='aq-brand-text'>AlpQuant</span></div>")
+        render_html("<div class='aq-brand-inline'><div class='aq-mark'>AQ</div><span class='aq-brand-text'>AlpQuant</span></div>")
 
     if tb_n1.button("Ana Sayfa", type="primary" if (cur_ws in ("Ana Sayfa", "Piyasalar") and not in_detail) else "secondary", width="stretch"):
         go_workspace("Ana Sayfa")
@@ -12909,13 +13035,16 @@ def main() -> None:
         go_workspace("Keşfet")
         st.rerun()
     if b_cnt > 0 and alert_cnt > 0:
-        port_lbl = f"Portföyüm ({b_cnt} · ⚡{alert_cnt})"
+        port_lbl = f"Portföyüm ({b_cnt} · {alert_cnt})"
     elif b_cnt > 0:
         port_lbl = f"Portföyüm ({b_cnt})"
     else:
         port_lbl = "Portföyüm"
     if tb_n3.button(port_lbl, type="primary" if (cur_ws == "Portföyüm" and not in_detail) else "secondary", width="stretch"):
         go_workspace("Portföyüm")
+        st.rerun()
+    if tb_n4.button("Araştırma Masası", type="primary" if (cur_ws == "Araştırma Masası" and not in_detail) else "secondary", width="stretch"):
+        go_workspace("Araştırma Masası")
         st.rerun()
 
     with tb_search:
@@ -13078,15 +13207,15 @@ def main() -> None:
         with gate_col:
             render_html(
                 f"""
-                <div class="aq-card" style="padding:24px 26px; border-color:rgba(59,130,246,0.35);">
+                <div class="aq-card" style="padding:24px 26px; border-color:rgba(79,70,229,0.28);">
                     <div class="aq-row-between" style="margin-bottom:8px;">
                         <span class="aq-pill aq-pill-blue">Zorunlu İlk Adım · Tek Seferlik</span>
                         <span style="font-size:12px; color:#64748B;">{html.escape(u_info['email'])}</span>
                     </div>
-                    <div style="font-size:20px; font-weight:700; color:#F8FAFC;">
+                    <div style="font-size:20px; font-weight:700; color:#0F172A;">
                         Hoş Geldiniz, {html.escape(u_info['name'])} — SPK Yatırımcı Uygunluk Testi
                     </div>
-                    <div style="font-size:13px; color:#94A3B8; margin-top:6px; line-height:1.55;">
+                    <div style="font-size:13px; color:#64748B; margin-top:6px; line-height:1.55;">
                         Size uygun risk seviyesindeki varlıkları ve tavsiyeleri kişiselleştirmek için bu kısa testi <b>yalnızca bir kez</b> tamamlamanız yeterlidir.
                     </div>
                 </div>
@@ -13133,7 +13262,7 @@ def main() -> None:
         idx_html = "".join(
             f"<div class='aq-ticker-card'><div class='aq-ticker-lbl'>{html.escape(ic['label'])}</div>"
             f"<div class='aq-ticker-val'>{html.escape(ic['val'])}</div>"
-            f"<div class='aq-ticker-chg' style='color:{'#10B981' if ic['chg'] >= 0 else '#EF4444'};'>"
+            f"<div class='aq-ticker-chg' style='color:{'#0E9F6E' if ic['chg'] >= 0 else '#DC2626'};'>"
             f"{'▲' if ic['chg'] >= 0 else '▼'} {fmt_pct(ic['chg'], 2)}</div></div>"
             for ic in idx_cards
         )
@@ -13155,16 +13284,16 @@ def main() -> None:
             <div class="aq-macro-bar">
                 <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
                     <span class="aq-macro-item" title="BIST hisselerinin yüzde kaçının 50 günlük ortalamanın üzerinde (yükseliş trendinde) olduğunu gösterir.">
-                        <b style="color:#F8FAFC;">Makro Rejim ⓘ:</b> BIST Genişliği <b style="color:#E2E8F0;">%{b_breadth:.0f}</b> ({html.escape(macro_regime['bist_regime'])})
+                        <b style="color:#0F172A;">Makro Rejim ⓘ:</b> BIST Genişliği <b style="color:#1E293B;">%{b_breadth:.0f}</b> ({html.escape(macro_regime['bist_regime'])})
                     </span>
                     <span class="aq-macro-item" title="ABD ve Avrupa borsalarındaki genel risk alma iştahını özetler.">
-                        Küresel İştah ⓘ: <b style="color:#E2E8F0;">{html.escape(macro_regime['global_regime'])}</b>
+                        Küresel İştah ⓘ: <b style="color:#1E293B;">{html.escape(macro_regime['global_regime'])}</b>
                     </span>
                     <span class="aq-macro-item" title="USD/TRY kurunun son dönem trend eğilimi.">
-                        Kur ⓘ: <b style="color:#E2E8F0;">{html.escape(macro_regime['fx_regime'])}</b>
+                        Kur ⓘ: <b style="color:#1E293B;">{html.escape(macro_regime['fx_regime'])}</b>
                     </span>
                     <span class="aq-macro-item" title="Altının enflasyon ve kur kalkanı olarak güncel momentum durumu.">
-                        Altın ⓘ: <b style="color:#E2E8F0;">{html.escape(macro_regime['gold_regime'])}</b>
+                        Altın ⓘ: <b style="color:#1E293B;">{html.escape(macro_regime['gold_regime'])}</b>
                     </span>
                 </div>
                 <span class="{macro_pill_cls}" title="Makro göstergelerin yeni başlayanlar için tek cümlelik özeti">{macro_plain}</span>
@@ -13241,7 +13370,7 @@ def main() -> None:
             "📰 Canlı Piyasa & KAP Akışı",
         ]
         if wl_syms:
-            tab_labels.append(f"⭐ Takip Listem ({len(wl_syms)})")
+            tab_labels.append(f"Takip Listem ({len(wl_syms)})")
         pm_tabs = st.tabs(tab_labels)
         pm_t1, pm_t2, pm_t3 = pm_tabs[0], pm_tabs[1], pm_tabs[2]
         pm_t4 = pm_tabs[3] if len(pm_tabs) > 3 else None
@@ -13276,9 +13405,9 @@ def main() -> None:
                                 </div>
                                 <div class="aq-sub">{html.escape(ts.name)} · {html.escape(ts.category)}</div>
                                 <div class="aq-row-between" style="margin-top:10px;">
-                                    <span class="aq-mono" style="font-size:14.5px; font-weight:700; color:#F8FAFC;">{disp_px}{alt_note}</span>
-                                    <span style="color:#94A3B8; font-size:11.5px; font-family:'JetBrains Mono',monospace;">
-                                        30G: <b style="color:{'#34D399' if tfc['chg_30d_pct'] >= 0 else '#FCA5A5'};">{fmt_pct(tfc['chg_30d_pct'], 1)}</b>
+                                    <span class="aq-mono" style="font-size:14.5px; font-weight:700; color:#0F172A;">{disp_px}{alt_note}</span>
+                                    <span style="color:#64748B; font-size:11.5px; font-family:'JetBrains Mono',monospace;">
+                                        30G: <b style="color:{'#059669' if tfc['chg_30d_pct'] >= 0 else '#DC2626'};">{fmt_pct(tfc['chg_30d_pct'], 1)}</b>
                                     </span>
                                 </div>
                             </div>
@@ -13317,10 +13446,10 @@ def main() -> None:
                                 </div>
                                 <div class="aq-sub">{html.escape(ss.name)}</div>
                                 <div class="aq-row-between" style="margin-top:11px;">
-                                    <span class="aq-mono" style="font-size:14.5px; font-weight:700; color:#F8FAFC;">{disp_px}</span>
+                                    <span class="aq-mono" style="font-size:14.5px; font-weight:700; color:#0F172A;">{disp_px}</span>
                                     <span class="{'aq-pos' if ss.change_pct >= 0 else 'aq-neg'}" style="font-size:12px;">{fmt_pct(ss.change_pct, 2)}</span>
                                 </div>
-                                <div style="font-size:11px; color:#94A3B8; margin-top:6px;">30G Tahmin: <b>{disp_t30}</b> ({fmt_pct(sfc['chg_30d_pct'], 1)})</div>
+                                <div style="font-size:11px; color:#64748B; margin-top:6px;">30G Tahmin: <b>{disp_t30}</b> ({fmt_pct(sfc['chg_30d_pct'], 1)})</div>
                             </div>
                             """
                         )
@@ -13347,10 +13476,10 @@ def main() -> None:
 
             for d, a in cached_news[:6]:
                 p_cls = {"OLUMLU": "aq-pill aq-pill-buy", "OLUMSUZ": "aq-pill aq-pill-sell", "HARD VETO": "aq-pill aq-pill-sell"}.get(a.sentiment, "aq-pill aq-pill-hold")
-                b_col = {"OLUMLU": "#10B981", "OLUMSUZ": "#EF4444", "HARD VETO": "#F87171"}.get(a.sentiment, "#64748B")
+                b_col = {"OLUMLU": "#0E9F6E", "OLUMSUZ": "#DC2626", "HARD VETO": "#F87171"}.get(a.sentiment, "#64748B")
                 is_llm = bool(a.matched_signals and a.matched_signals[0] == "GEMINI_AI")
                 src_badge = "AI Analizi" if is_llm else f"Kural Sinyali: {a.matched_signals[0] if a.matched_signals else 'Tarama'}"
-                link_part = f" · <a href='{html.escape(d.link)}' target='_blank' style='color:#60A5FA; text-decoration:none;'>Kaynak ↗</a>" if d.link else ""
+                link_part = f" · <a href='{html.escape(d.link)}' target='_blank' style='color:#4F46E5; text-decoration:none;'>Kaynak ↗</a>" if d.link else ""
                 render_html(
                     f"""
                     <div class="aq-news-item">
@@ -13385,10 +13514,10 @@ def main() -> None:
                                     </div>
                                     <div class="aq-sub">{html.escape(ws_s.name)}</div>
                                     <div class="aq-row-between" style="margin-top:10px;">
-                                        <span class="aq-mono" style="font-size:14px; font-weight:700; color:#F8FAFC;">{w_px}</span>
+                                        <span class="aq-mono" style="font-size:14px; font-weight:700; color:#0F172A;">{w_px}</span>
                                         <span class="{'aq-pos' if ws_s.change_pct >= 0 else 'aq-neg'}" style="font-size:12px;">{fmt_pct(ws_s.change_pct, 2)}</span>
                                     </div>
-                                    <div style="font-size:11px; color:#94A3B8; margin-top:5px;">30G Beklenti: <b>{fmt_pct(ws_fc['chg_30d_pct'], 1)}</b></div>
+                                    <div style="font-size:11px; color:#64748B; margin-top:5px;">30G Beklenti: <b>{fmt_pct(ws_fc['chg_30d_pct'], 1)}</b></div>
                                 </div>
                                 """
                             )
@@ -13404,13 +13533,13 @@ def main() -> None:
         with st.expander("📘 Yatırımcı Terimleri Rehberi (RSI, SMA50, Stop-Loss, Sharpe, Katılım Nedir?)"):
             render_html(
                 """
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:12px; color:#CBD5E1; line-height:1.5;">
-                    <div><b style="color:#93C5FD;">RSI-14 (Isı Göstergesi):</b> 0–100 arası hız ölçüsüdür. 70 üstü aşırı ısınma (kâr satışı riski), 35 altı ucuz/aşırı satım bölgesidir.</div>
-                    <div><b style="color:#93C5FD;">SMA50 (Trend Çizgisi):</b> Son 50 iş gününün ortalama fiyatıdır. Fiyat bu çizginin üzerindeyse ana yön yükseliş kabul edilir.</div>
-                    <div><b style="color:#93C5FD;">Stop-Loss / Take-Profit:</b> SL zararı büyütmeden çıkılacak koruma seviyesi, TP ise kârı realize etme hedef fiyatıdır.</div>
-                    <div><b style="color:#93C5FD;">Sharpe & Sortino:</b> Risk başına kazanılan getiriyi ölçer. 1.0 üstü iyi, 1.5 üstü çok istikrarlı performans sayılır.</div>
-                    <div><b style="color:#93C5FD;">CVaR (%95):</b> En kötü %5'lik kriz günlerinde portföyün ortalama günlük düşüş beklentisidir.</div>
-                    <div><b style="color:#93C5FD;">Katılım Uyumu:</b> Faizsiz finans/katılım endeksi ve kira sertifikası kriterlerine uyan varlıkları ayırır.</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:12px; color:#334155; line-height:1.5;">
+                    <div><b style="color:#4F46E5;">RSI-14 (Isı Göstergesi):</b> 0–100 arası hız ölçüsüdür. 70 üstü aşırı ısınma (kâr satışı riski), 35 altı ucuz/aşırı satım bölgesidir.</div>
+                    <div><b style="color:#4F46E5;">SMA50 (Trend Çizgisi):</b> Son 50 iş gününün ortalama fiyatıdır. Fiyat bu çizginin üzerindeyse ana yön yükseliş kabul edilir.</div>
+                    <div><b style="color:#4F46E5;">Stop-Loss / Take-Profit:</b> SL zararı büyütmeden çıkılacak koruma seviyesi, TP ise kârı realize etme hedef fiyatıdır.</div>
+                    <div><b style="color:#4F46E5;">Sharpe & Sortino:</b> Risk başına kazanılan getiriyi ölçer. 1.0 üstü iyi, 1.5 üstü çok istikrarlı performans sayılır.</div>
+                    <div><b style="color:#4F46E5;">CVaR (%95):</b> En kötü %5'lik kriz günlerinde portföyün ortalama günlük düşüş beklentisidir.</div>
+                    <div><b style="color:#4F46E5;">Katılım Uyumu:</b> Faizsiz finans/katılım endeksi ve kira sertifikası kriterlerine uyan varlıkları ayırır.</div>
                 </div>
                 """
             )
@@ -13419,291 +13548,290 @@ def main() -> None:
     # WORKSPACE 2: KEŞFET (SADE 2 SEKME: VARLIK TARAYICI + GERÇEK AI UZMAN)
     # =========================================================================
     elif cur_ws == "Keşfet":
-        kt_scan, kt_ai = st.tabs([
-            f"Piyasa Tarayıcı ({len(snapshots):,})",
-            "Araştırma Masası",
-        ])
 
-        with kt_scan:
-            market_opts_simple = [
-                "Tüm Piyasalar", "BIST Payları", "TEFAS Fonları",
-                "Döviz, Altın & Sukuk", "Küresel ETF & ABD", "Kripto & 3x ETF",
-            ]
-            strat_opts = [
-                "Tüm Varlıklar", "🟢 Güçlü AL", "🔄 Dip Fırsatları",
-                "💎 Ucuz Çarpan / Düşük Gider", "🚀 Yüksek İvme", "⭐ Takip Listem",
-            ]
-            cur_mg = st.session_state.market_group
-            if cur_mg not in market_opts_simple:
-                cur_mg = "Tüm Piyasalar"
-            cur_sp = st.session_state.screener_preset
-            if cur_sp not in strat_opts:
-                cur_sp = "Tüm Varlıklar"
+        market_opts_simple = [
+            "Tüm Piyasalar", "BIST Payları", "TEFAS Fonları",
+            "Döviz, Altın & Sukuk", "Küresel ETF & ABD", "Kripto & 3x ETF",
+        ]
+        strat_opts = [
+            "Tüm Varlıklar", "Güçlü AL", "Dip Fırsatları",
+            "Ucuz Çarpan / Düşük Gider", "Yüksek İvme", "Takip Listem",
+        ]
+        cur_mg = st.session_state.market_group
+        if cur_mg not in market_opts_simple:
+            cur_mg = "Tüm Piyasalar"
+        cur_sp = st.session_state.screener_preset
+        if cur_sp not in strat_opts:
+            cur_sp = "Tüm Varlıklar"
 
-            # Single clean control bar (zero stacked button walls!)
-            k1, k2, k3, k4, k5 = st.columns([2.4, 1.35, 1.5, 1.0, 0.9], gap="small")
-            with k1:
-                st.session_state.search_query = st.text_input(
-                    "Ara", value=st.session_state.search_query,
-                    placeholder="Sembol veya isim ara (THYAO, BTC, KPC, Altın...)",
-                    label_visibility="collapsed",
-                    key="v105_k_search",
-                )
-            with k2:
-                chosen_mg = st.selectbox(
-                    "Piyasa", market_opts_simple,
-                    index=market_opts_simple.index(cur_mg),
-                    label_visibility="collapsed",
-                    key="v105_k_market",
-                )
-                st.session_state.market_group = chosen_mg
-            with k3:
-                chosen_sp = st.selectbox(
-                    "Strateji", strat_opts,
-                    index=strat_opts.index(cur_sp),
-                    label_visibility="collapsed",
-                    key="v105_k_strat",
-                )
-                if chosen_sp != st.session_state.screener_preset:
-                    st.session_state.screener_preset = chosen_sp
-                    st.session_state["kesfet_page"] = 1
-            with k4:
-                only_kat = st.checkbox("Katılım", value=(st.session_state.katilim_mode == "Sadece Katılım Uyumlu"), key="v105_k_kat")
-                st.session_state.katilim_mode = "Sadece Katılım Uyumlu" if only_kat else "Tümü (Konv. + Katılım)"
-            with k5:
-                with safe_popover("Filtre"):
-                    sort_opts = ["En Yüksek Skor", "Günlük Yükseliş %", "30G Tahmin %", "En Düşük RSI", "Fiyat (Artan)"]
-                    cur_sort = st.session_state.get("kesfet_sort", "En Yüksek Skor")
-                    st.session_state.kesfet_sort = st.selectbox("Sıralama", sort_opts, index=sort_opts.index(cur_sort) if cur_sort in sort_opts else 0, key="v105_k_sort")
-                    st.session_state.min_score = st.slider("Min. Skor", 0.0, 95.0, float(st.session_state.min_score), step=1.0)
-                    try:
-                        st.session_state.signal_actions = st.multiselect(
-                            "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
-                            default=st.session_state.signal_actions,
-                            placeholder="Sinyal seçin...",
-                        )
-                    except TypeError:
-                        st.session_state.signal_actions = st.multiselect(
-                            "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
-                            default=st.session_state.signal_actions,
-                        )
-                    st.session_state.only_above_sma50 = st.checkbox("SMA50 Üstü (Yükseliş Trendi)", value=st.session_state.only_above_sma50)
-                    st.session_state.use_rsi_filter = st.checkbox("RSI Aralığı Kullan", value=st.session_state.use_rsi_filter)
-                    if st.session_state.use_rsi_filter:
-                        st.session_state.rsi_range = st.slider("RSI-14", 0, 100, tuple(st.session_state.rsi_range))
-                    if st.button("Tüm Filtreleri Sıfırla", width="stretch", key="v105_k_reset"):
-                        reset_screener_filters()
-                        st.rerun()
-
-            wl_set = set(st.session_state.get("watchlist", []))
-            mg_f = "Tümü" if chosen_mg == "Tüm Piyasalar" else chosen_mg
-            filter_cfg = {
-                "search_query": st.session_state.search_query, "market_group": mg_f,
-                "katilim_mode": st.session_state.katilim_mode, "sub_filter": "Tümü",
-                "bist_sectors": [], "tefas_categories": [], "use_fund_filter": False,
-                "use_rsi_filter": st.session_state.use_rsi_filter, "rsi_range": st.session_state.rsi_range,
-                "only_above_sma50": st.session_state.only_above_sma50, "only_macd_bull": False,
-                "signal_actions": st.session_state.signal_actions, "min_score": st.session_state.min_score,
-                "hide_spk_blocked": False,
-            }
-            matched = [
-                (s, all_scored[s.symbol])
-                for s in snapshots.values()
-                if passes_filters(s, all_scored[s.symbol], filter_cfg)
-                and _passes_kesfet_strategy(s, all_scored[s.symbol], chosen_sp, wl_set)
-            ]
-
-            raw_q_str = st.session_state.search_query.strip()
-            smart_override_msg = ""
-            # Smart Search Priority: Never falsely say "not found" for an asset hidden by another market/strategy filter!
-            if raw_q_str and not matched:
-                broad_cfg = dict(filter_cfg)
-                broad_cfg.update({"market_group": "Tümü", "katilim_mode": "Tümü (Konv. + Katılım)", "use_rsi_filter": False, "only_above_sma50": False, "signal_actions": [], "min_score": 0.0})
-                broad_hits = [(s, all_scored[s.symbol]) for s in snapshots.values() if passes_filters(s, all_scored[s.symbol], broad_cfg)]
-                if broad_hits:
-                    matched = broad_hits
-                    smart_override_msg = f"'{raw_q_str}' seçili piyasa/strateji filtresi dışında yer aldığı için tüm katalogdan listelendi."
-
-            sort_mode = st.session_state.get("kesfet_sort", "En Yüksek Skor")
-            if raw_q_str:
-                matched.sort(key=lambda x: search_relevance_rank(x[0], raw_q_str, x[1].composite_score), reverse=True)
-            elif sort_mode == "Günlük Yükseliş %":
-                matched.sort(key=lambda x: x[0].change_pct, reverse=True)
-            elif sort_mode == "30G Tahmin %":
-                matched.sort(key=lambda x: compute_price_forecast(x[0], x[1])["chg_30d_pct"], reverse=True)
-            elif sort_mode == "En Düşük RSI":
-                matched.sort(key=lambda x: (1 if is_steady_carry_asset(x[0]) else 0, x[1].rsi_14))
-            elif sort_mode == "Fiyat (Artan)":
-                matched.sort(key=lambda x: x[0].last_price)
-            else:
-                matched.sort(key=lambda x: x[1].composite_score, reverse=True)
-
-            # Active filter chips row
-            active_chips = []
-            if chosen_mg != "Tüm Piyasalar":
-                active_chips.append(chosen_mg)
-            if chosen_sp != "Tüm Varlıklar":
-                active_chips.append(chosen_sp)
-            if only_kat:
-                active_chips.append("Katılım Uyumlu")
-            if st.session_state.min_score > 0:
-                active_chips.append(f"Skor ≥ {st.session_state.min_score:.0f}")
-            if st.session_state.only_above_sma50:
-                active_chips.append("SMA50 Üstü")
-            if active_chips:
-                ac_l, ac_r = st.columns([5.2, 1.0], gap="small")
-                chips_html = " ".join(f"<span class='aq-pill aq-pill-blue' style='margin-right:4px;'>{html.escape(c)}</span>" for c in active_chips)
-                ac_l.markdown(f"<div style='padding-top:4px;'>{chips_html} <span style='font-size:11.5px; color:#64748B;'>· {len(matched):,} sonuç</span></div>", unsafe_allow_html=True)
-                if ac_r.button("✕ Temizle", width="stretch", key="v105_k_clear_chips"):
+        # Single clean control bar (zero stacked button walls!)
+        k1, k2, k3, k4, k5 = st.columns([2.4, 1.35, 1.5, 1.0, 0.9], gap="small")
+        with k1:
+            st.session_state.search_query = st.text_input(
+                "Ara", value=st.session_state.search_query,
+                placeholder="Sembol veya isim ara (THYAO, BTC, KPC, Altın...)",
+                label_visibility="collapsed",
+                key="v105_k_search",
+            )
+        with k2:
+            chosen_mg = st.selectbox(
+                "Piyasa", market_opts_simple,
+                index=market_opts_simple.index(cur_mg),
+                label_visibility="collapsed",
+                key="v105_k_market",
+            )
+            st.session_state.market_group = chosen_mg
+        with k3:
+            chosen_sp = st.selectbox(
+                "Strateji", strat_opts,
+                index=strat_opts.index(cur_sp),
+                label_visibility="collapsed",
+                key="v105_k_strat",
+            )
+            if chosen_sp != st.session_state.screener_preset:
+                st.session_state.screener_preset = chosen_sp
+                st.session_state["kesfet_page"] = 1
+        with k4:
+            only_kat = st.checkbox("Katılım", value=(st.session_state.katilim_mode == "Sadece Katılım Uyumlu"), key="v105_k_kat")
+            st.session_state.katilim_mode = "Sadece Katılım Uyumlu" if only_kat else "Tümü (Konv. + Katılım)"
+        with k5:
+            with safe_popover("Filtre"):
+                sort_opts = ["En Yüksek Skor", "Günlük Yükseliş %", "30G Tahmin %", "En Düşük RSI", "Fiyat (Artan)"]
+                cur_sort = st.session_state.get("kesfet_sort", "En Yüksek Skor")
+                st.session_state.kesfet_sort = st.selectbox("Sıralama", sort_opts, index=sort_opts.index(cur_sort) if cur_sort in sort_opts else 0, key="v105_k_sort")
+                st.session_state.min_score = st.slider("Min. Skor", 0.0, 95.0, float(st.session_state.min_score), step=1.0)
+                try:
+                    st.session_state.signal_actions = st.multiselect(
+                        "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
+                        default=st.session_state.signal_actions,
+                        placeholder="Sinyal seçin...",
+                    )
+                except TypeError:
+                    st.session_state.signal_actions = st.multiselect(
+                        "Sinyal", ["GÜÇLÜ AL", "AL", "TUT / İZLE", "SAT"],
+                        default=st.session_state.signal_actions,
+                    )
+                st.session_state.only_above_sma50 = st.checkbox("SMA50 Üstü (Yükseliş Trendi)", value=st.session_state.only_above_sma50)
+                st.session_state.use_rsi_filter = st.checkbox("RSI Aralığı Kullan", value=st.session_state.use_rsi_filter)
+                if st.session_state.use_rsi_filter:
+                    st.session_state.rsi_range = st.slider("RSI-14", 0, 100, tuple(st.session_state.rsi_range))
+                if st.button("Tüm Filtreleri Sıfırla", width="stretch", key="v105_k_reset"):
                     reset_screener_filters()
                     st.rerun()
 
-            if smart_override_msg:
-                st.info(smart_override_msg)
+        wl_set = set(st.session_state.get("watchlist", []))
+        mg_f = "Tümü" if chosen_mg == "Tüm Piyasalar" else chosen_mg
+        filter_cfg = {
+            "search_query": st.session_state.search_query, "market_group": mg_f,
+            "katilim_mode": st.session_state.katilim_mode, "sub_filter": "Tümü",
+            "bist_sectors": [], "tefas_categories": [], "use_fund_filter": False,
+            "use_rsi_filter": st.session_state.use_rsi_filter, "rsi_range": st.session_state.rsi_range,
+            "only_above_sma50": st.session_state.only_above_sma50, "only_macd_bull": False,
+            "signal_actions": st.session_state.signal_actions, "min_score": st.session_state.min_score,
+            "hide_spk_blocked": False,
+        }
+        matched = [
+            (s, all_scored[s.symbol])
+            for s in snapshots.values()
+            if passes_filters(s, all_scored[s.symbol], filter_cfg)
+            and _passes_kesfet_strategy(s, all_scored[s.symbol], chosen_sp, wl_set)
+        ]
 
-            raw_q = raw_q_str.upper()
-            if raw_q and not matched:
-                if (" " not in raw_q) and len(raw_q) <= 20:
-                    lk1, lk2 = st.columns([3.5, 1.5])
-                    lk1.info(f"'{raw_q}' katalogda bulunamadı. Canlı piyasadan çekmeyi deneyebilirsiniz.")
-                    if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", width="stretch"):
-                        fetched = fetch_on_demand_symbol(raw_q, existing_snapshots=snapshots)
-                        if fetched:
-                            st.session_state.custom_snapshots[fetched.symbol] = fetched
-                            open_detail(fetched.symbol)
-                            st.rerun()
-                        else:
-                            st.warning(f"'{raw_q}' için canlı veri bulunamadı.")
-                else:
-                    st.info(f"'{raw_q_str}' aramasıyla eşleşen varlık bulunamadı.")
+        raw_q_str = st.session_state.search_query.strip()
+        smart_override_msg = ""
+        # Smart Search Priority: Never falsely say "not found" for an asset hidden by another market/strategy filter!
+        if raw_q_str and not matched:
+            broad_cfg = dict(filter_cfg)
+            broad_cfg.update({"market_group": "Tümü", "katilim_mode": "Tümü (Konv. + Katılım)", "use_rsi_filter": False, "only_above_sma50": False, "signal_actions": [], "min_score": 0.0})
+            broad_hits = [(s, all_scored[s.symbol]) for s in snapshots.values() if passes_filters(s, all_scored[s.symbol], broad_cfg)]
+            if broad_hits:
+                matched = broad_hits
+                smart_override_msg = f"'{raw_q_str}' seçili piyasa/strateji filtresi dışında yer aldığı için tüm katalogdan listelendi."
 
-            if matched:
-                page_size = 20
-                total_pages = max(1, math.ceil(len(matched) / page_size))
-                cur_pg = min(max(1, int(st.session_state.get("kesfet_page", 1))), total_pages)
-                slice_items = matched[(cur_pg - 1) * page_size : cur_pg * page_size]
+        sort_mode = st.session_state.get("kesfet_sort", "En Yüksek Skor")
+        if raw_q_str:
+            matched.sort(key=lambda x: search_relevance_rank(x[0], raw_q_str, x[1].composite_score), reverse=True)
+        elif sort_mode == "Günlük Yükseliş %":
+            matched.sort(key=lambda x: x[0].change_pct, reverse=True)
+        elif sort_mode == "30G Tahmin %":
+            matched.sort(key=lambda x: compute_price_forecast(x[0], x[1])["chg_30d_pct"], reverse=True)
+        elif sort_mode == "En Düşük RSI":
+            matched.sort(key=lambda x: (1 if is_steady_carry_asset(x[0]) else 0, x[1].rsi_14))
+        elif sort_mode == "Fiyat (Artan)":
+            matched.sort(key=lambda x: x[0].last_price)
+        else:
+            matched.sort(key=lambda x: x[1].composite_score, reverse=True)
 
-                render_html(
-                    """
-                    <div class="aq-table-scroll">
-                    <div class="aq-table-head aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
-                        <div>Varlık</div>
-                        <div>Fiyat / Günlük</div>
-                        <div title="İstatistiksel modelin 30 iş günü sonrası tahmini.">30G Tahmin ⓘ</div>
-                        <div title="4 faktörlü ağırlıklı AlpQuant puanı (Teknik, Temel, İvme, Makro).">Skor ⓘ</div>
-                        <div title="Önerilen Stop-Loss ve Hedef Fiyat seviyesi.">Stop / Hedef ⓘ</div>
-                        <div title="Skor ve trend uyumuna göre özet karar sinyali.">Sinyal ⓘ</div>
-                        <div style="text-align:right;">Detay</div>
-                    </div>
-                    </div>
-                    """
+        # Active filter chips row
+        active_chips = []
+        if chosen_mg != "Tüm Piyasalar":
+            active_chips.append(chosen_mg)
+        if chosen_sp != "Tüm Varlıklar":
+            active_chips.append(chosen_sp)
+        if only_kat:
+            active_chips.append("Katılım Uyumlu")
+        if st.session_state.min_score > 0:
+            active_chips.append(f"Skor ≥ {st.session_state.min_score:.0f}")
+        if st.session_state.only_above_sma50:
+            active_chips.append("SMA50 Üstü")
+        if active_chips:
+            ac_l, ac_r = st.columns([5.2, 1.0], gap="small")
+            chips_html = " ".join(f"<span class='aq-pill aq-pill-blue' style='margin-right:4px;'>{html.escape(c)}</span>" for c in active_chips)
+            ac_l.markdown(f"<div style='padding-top:4px;'>{chips_html} <span style='font-size:11.5px; color:#64748B;'>· {len(matched):,} sonuç</span></div>", unsafe_allow_html=True)
+            if ac_r.button("✕ Temizle", width="stretch", key="v105_k_clear_chips"):
+                reset_screener_filters()
+                st.rerun()
+
+        if smart_override_msg:
+            st.info(smart_override_msg)
+
+        raw_q = raw_q_str.upper()
+        if raw_q and not matched:
+            if (" " not in raw_q) and len(raw_q) <= 20:
+                lk1, lk2 = st.columns([3.5, 1.5])
+                lk1.info(f"'{raw_q}' katalogda bulunamadı. Canlı piyasadan çekmeyi deneyebilirsiniz.")
+                if lk2.button(f"+ {raw_q} Canlı Çek", type="primary", width="stretch"):
+                    fetched = fetch_on_demand_symbol(raw_q, existing_snapshots=snapshots)
+                    if fetched:
+                        st.session_state.custom_snapshots[fetched.symbol] = fetched
+                        open_detail(fetched.symbol)
+                        st.rerun()
+                    else:
+                        st.warning(f"'{raw_q}' için canlı veri bulunamadı.")
+            else:
+                st.info(f"'{raw_q_str}' aramasıyla eşleşen varlık bulunamadı.")
+
+        if matched:
+            page_size = 20
+            total_pages = max(1, math.ceil(len(matched) / page_size))
+            cur_pg = min(max(1, int(st.session_state.get("kesfet_page", 1))), total_pages)
+            slice_items = matched[(cur_pg - 1) * page_size : cur_pg * page_size]
+
+            render_html(
+                """
+                <div class="aq-table-scroll">
+                <div class="aq-table-head aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr 0.85fr; gap:8px; padding:10px 14px; background:#F1F4F9; border:1px solid #E5E9F2; border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
+                    <div>Varlık</div>
+                    <div>Fiyat / Günlük</div>
+                    <div title="İstatistiksel modelin 30 iş günü sonrası tahmini.">30G Tahmin ⓘ</div>
+                    <div title="4 faktörlü ağırlıklı AlpQuant puanı (Teknik, Temel, İvme, Makro).">Skor ⓘ</div>
+                    <div title="Önerilen Stop-Loss ve Hedef Fiyat seviyesi.">Stop / Hedef ⓘ</div>
+                    <div title="Skor ve trend uyumuna göre özet karar sinyali.">Sinyal ⓘ</div>
+                    <div style="text-align:right;">Detay</div>
+                </div>
+                </div>
+                """
+            )
+            for i_row, (s, g) in enumerate(slice_items):
+                fc = compute_price_forecast(s, g)
+                dec = fc["dec"]
+                kat_b = "<span style='color:#059669; font-size:10px; margin-left:5px;'>● Katılım</span>" if s.is_katilim else ""
+                wl_star = "<span style='color:#D97706; margin-right:4px;'>★</span>" if s.symbol in wl_set else ""
+                basis_px_sub = (
+                    f" · ≈ {BasisConverter.format_native_compact(s.last_price, s.currency, display_basis, usdtry_rate, gold_tl_rate)}"
+                    if display_basis != s.currency
+                    else ""
                 )
-                for i_row, (s, g) in enumerate(slice_items):
-                    fc = compute_price_forecast(s, g)
-                    dec = fc["dec"]
-                    kat_b = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if s.is_katilim else ""
-                    wl_star = "<span style='color:#FBBF24; margin-right:4px;'>★</span>" if s.symbol in wl_set else ""
-                    basis_px_sub = (
-                        f" · ≈ {BasisConverter.format_native_compact(s.last_price, s.currency, display_basis, usdtry_rate, gold_tl_rate)}"
-                        if display_basis != s.currency
-                        else ""
+                r_info, r_btn = st.columns([6.7, 0.9], gap="small")
+                with r_info:
+                    render_html(
+                        f"""
+                        <div class="aq-table-scroll">
+                        <div class="aq-table-row aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr; gap:8px; align-items:center; padding:8px 14px; background:#FFFFFF; border-bottom:1px solid #E5E9F2; border-left:1px solid #E5E9F2; border-right:1px solid #E5E9F2;">
+                            <div>
+                                <div style="font-size:13.5px; font-weight:700; color:#0F172A;">{wl_star}{html.escape(s.symbol)}{kat_b}</div>
+                                <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(s.name[:36])} · {html.escape(s.category)}</div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:13px; font-weight:600; color:#0F172A;">{s.last_price:,.{dec}f} {s.currency}</div>
+                                <div style="font-size:10.5px; color:{'#0E9F6E' if s.change_pct >= 0 else '#DC2626'};">{fmt_pct(s.change_pct, 2)}<span style="color:#64748B;">{basis_px_sub}</span></div>
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace;">
+                                <div style="font-size:12.5px; font-weight:600; color:{'#059669' if fc['chg_30d_pct'] >= 0 else '#DC2626'};">{fc['target_30d']:,.{dec}f}</div>
+                                <div style="font-size:10.5px; color:#64748B;">30G {fmt_pct(fc['chg_30d_pct'], 1)}</div>
+                            </div>
+                            <div>
+                                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:600; color:#1E293B;">{g.composite_score:.0f}</div>
+                                {build_factor_mini_bar_html(g, width_px=64)}
+                            </div>
+                            <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
+                                <div style="color:#DC2626;">SL {g.stop_loss:,.{dec}f}</div>
+                                <div style="color:#059669;">TP {g.take_profit:,.{dec}f}</div>
+                            </div>
+                            <div><span class="{action_pill_class(g.action)}">{html.escape(g.action)}</span></div>
+                        </div>
+                        </div>
+                        """
                     )
-                    r_info, r_btn = st.columns([6.7, 0.9], gap="small")
-                    with r_info:
-                        render_html(
-                            f"""
-                            <div class="aq-table-scroll">
-                            <div class="aq-table-row aq-table-minw" style="display:grid; grid-template-columns:2.4fr 1.2fr 1.15fr 0.85fr 1.15fr 0.95fr; gap:8px; align-items:center; padding:8px 14px; background:#111622; border-bottom:1px solid rgba(148,163,184,0.10); border-left:1px solid rgba(148,163,184,0.12); border-right:1px solid rgba(148,163,184,0.12);">
-                                <div>
-                                    <div style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{wl_star}{html.escape(s.symbol)}{kat_b}</div>
-                                    <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(s.name[:36])} · {html.escape(s.category)}</div>
-                                </div>
-                                <div style="font-family:JetBrains Mono,monospace;">
-                                    <div style="font-size:13px; font-weight:600; color:#F8FAFC;">{s.last_price:,.{dec}f} {s.currency}</div>
-                                    <div style="font-size:10.5px; color:{'#10B981' if s.change_pct >= 0 else '#EF4444'};">{fmt_pct(s.change_pct, 2)}<span style="color:#64748B;">{basis_px_sub}</span></div>
-                                </div>
-                                <div style="font-family:JetBrains Mono,monospace;">
-                                    <div style="font-size:12.5px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};">{fc['target_30d']:,.{dec}f}</div>
-                                    <div style="font-size:10.5px; color:#64748B;">30G {fmt_pct(fc['chg_30d_pct'], 1)}</div>
-                                </div>
-                                <div>
-                                    <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:600; color:#E2E8F0;">{g.composite_score:.0f}</div>
-                                    {build_factor_mini_bar_html(g, width_px=64)}
-                                </div>
-                                <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
-                                    <div style="color:#FCA5A5;">SL {g.stop_loss:,.{dec}f}</div>
-                                    <div style="color:#6EE7B7;">TP {g.take_profit:,.{dec}f}</div>
-                                </div>
-                                <div><span class="{action_pill_class(g.action)}">{html.escape(g.action)}</span></div>
-                            </div>
-                            </div>
-                            """
-                        )
-                    with r_btn:
-                        render_html("<div style='height:8px;'></div>")
-                        if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", width="stretch"):
-                            open_detail(s.symbol)
-                            st.rerun()
+                with r_btn:
+                    render_html("<div style='height:8px;'></div>")
+                    if st.button("İncele →", key=f"v91_krow_{cur_pg}_{i_row}_{s.symbol}", width="stretch"):
+                        open_detail(s.symbol)
+                        st.rerun()
 
-                render_html("<div style='height:10px;'></div>")
-                pg1, pg2, pg3, pg4, pg5 = st.columns([2.6, 0.95, 1.05, 0.72, 0.72], gap="small")
-                pg1.caption(f"Toplam {len(matched):,} varlık gösteriliyor.")
-                pg2.caption(f"Sayfa {cur_pg} / {total_pages}")
-                k_csv_df = pd.DataFrame([
-                    {
-                        "Sembol": s_c.symbol, "Varlık": s_c.name, "Piyasa": s_c.market_group,
-                        "Katılım": "Evet" if s_c.is_katilim else "Hayır", "Fiyat": s_c.last_price,
-                        "Para Birimi": s_c.currency, "Günlük (%)": s_c.change_pct,
-                        "Skor": g_c.composite_score, "Teknik": g_c.tech_score, "Temel": g_c.fund_score,
-                        "İvme": g_c.momentum_score, "Makro": g_c.macro_score, "Sinyal": g_c.action,
-                        "Stop-Loss": g_c.stop_loss, "Hedef TP": g_c.take_profit,
-                    }
-                    for s_c, g_c in matched
-                ])
-                pg3.download_button(
-                    f"📥 CSV ({len(matched)})",
-                    data=k_csv_df.to_csv(index=False).encode("utf-8-sig"),
-                    file_name=f"alpquant_kesfet_{datetime.now().strftime('%Y%m%d')}.csv",
-                    mime="text/csv",
-                    width="stretch",
-                    key="v104_kesfet_csv",
-                )
-                if pg4.button("← Önceki", disabled=(cur_pg <= 1), width="stretch"):
-                    st.session_state["kesfet_page"] = cur_pg - 1
-                    st.rerun()
-                if pg5.button("Sonraki →", disabled=(cur_pg >= total_pages), width="stretch"):
-                    st.session_state["kesfet_page"] = cur_pg + 1
-                    st.rerun()
-            elif not raw_q:
-                st.info("Seçili filtrelere uygun varlık bulunamadı. '✕ Temizle' ile tüm kataloğu görebilirsiniz.")
+            render_html("<div style='height:10px;'></div>")
+            pg1, pg2, pg3, pg4, pg5 = st.columns([2.6, 0.95, 1.05, 0.72, 0.72], gap="small")
+            pg1.caption(f"Toplam {len(matched):,} varlık gösteriliyor.")
+            pg2.caption(f"Sayfa {cur_pg} / {total_pages}")
+            k_csv_df = pd.DataFrame([
+                {
+                    "Sembol": s_c.symbol, "Varlık": s_c.name, "Piyasa": s_c.market_group,
+                    "Katılım": "Evet" if s_c.is_katilim else "Hayır", "Fiyat": s_c.last_price,
+                    "Para Birimi": s_c.currency, "Günlük (%)": s_c.change_pct,
+                    "Skor": g_c.composite_score, "Teknik": g_c.tech_score, "Temel": g_c.fund_score,
+                    "İvme": g_c.momentum_score, "Makro": g_c.macro_score, "Sinyal": g_c.action,
+                    "Stop-Loss": g_c.stop_loss, "Hedef TP": g_c.take_profit,
+                }
+                for s_c, g_c in matched
+            ])
+            pg3.download_button(
+                f"📥 CSV ({len(matched)})",
+                data=k_csv_df.to_csv(index=False).encode("utf-8-sig"),
+                file_name=f"alpquant_kesfet_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                width="stretch",
+                key="v104_kesfet_csv",
+            )
+            if pg4.button("← Önceki", disabled=(cur_pg <= 1), width="stretch"):
+                st.session_state["kesfet_page"] = cur_pg - 1
+                st.rerun()
+            if pg5.button("Sonraki →", disabled=(cur_pg >= total_pages), width="stretch"):
+                st.session_state["kesfet_page"] = cur_pg + 1
+                st.rerun()
+        elif not raw_q:
+            st.info("Seçili filtrelere uygun varlık bulunamadı. '✕ Temizle' ile tüm kataloğu görebilirsiniz.")
 
-        with kt_ai:
-            pf_ctx_k = []
-            h_k = dict(st.session_state.get("portfolio_holdings", {}))
-            a_syms_k = [sx for sx in st.session_state.basket if sx in snapshots and sx in h_k]
-            tot_k_tl = sum(
-                float(h_k[sx].get("qty", 0.0)) * snapshots[sx].last_price * (usdtry_rate if snapshots[sx].currency == "USD" else 1.0)
-                for sx in a_syms_k
-            )
-            if a_syms_k and tot_k_tl > 0:
-                pf_ctx_k = [evaluate_portfolio_position(snapshots[sx], all_scored[sx], h_k[sx], tot_k_tl, usdtry_rate) for sx in a_syms_k]
-            xray_k = analyze_portfolio_xray(pf_ctx_k, snapshots, tot_k_tl) if pf_ctx_k else {}
-            render_ai_studio_workspace(
-                mode="DISCOVERY",
-                chat_key="ai_kesfet_chat",
-                ctx_bundle={
-                    "snapshots": snapshots,
-                    "all_scored": all_scored,
-                    "pos_list": pf_ctx_k,
-                    "xray": xray_k,
-                    "profile": profile,
-                    "macro_regime": macro_regime,
-                    "usdtry": usdtry_rate,
-                },
-                display_basis=display_basis,
-                usdtry_rate=usdtry_rate,
-                gold_tl_rate=gold_tl_rate,
-            )
+
+    # =========================================================================
+    # WORKSPACE 2B: ARAŞTIRMA MASASI (AYRI ÜST SEKME)
+    # =========================================================================
+    elif cur_ws == "Araştırma Masası":
+        pf_ctx_k = []
+        h_k = dict(st.session_state.get("portfolio_holdings", {}))
+        a_syms_k = [sx for sx in st.session_state.basket if sx in snapshots and sx in h_k]
+        tot_k_tl = sum(
+            float(h_k[sx].get("qty", 0.0)) * snapshots[sx].last_price * (usdtry_rate if snapshots[sx].currency == "USD" else 1.0)
+            for sx in a_syms_k
+        )
+        if a_syms_k and tot_k_tl > 0:
+            pf_ctx_k = [evaluate_portfolio_position(snapshots[sx], all_scored[sx], h_k[sx], tot_k_tl, usdtry_rate) for sx in a_syms_k]
+        xray_k = analyze_portfolio_xray(pf_ctx_k, snapshots, tot_k_tl) if pf_ctx_k else {}
+        render_ai_studio_workspace(
+            mode="DISCOVERY",
+            chat_key="ai_kesfet_chat",
+            ctx_bundle={
+                "snapshots": snapshots,
+                "all_scored": all_scored,
+                "pos_list": pf_ctx_k,
+                "xray": xray_k,
+                "profile": profile,
+                "macro_regime": macro_regime,
+                "usdtry": usdtry_rate,
+            },
+            display_basis=display_basis,
+            usdtry_rate=usdtry_rate,
+            gold_tl_rate=gold_tl_rate,
+        )
 
     # =========================================================================
     # WORKSPACE 3: PORTFÖYÜM (A-GRADE MANAGEMENT + FORECAST + SUGGESTIONS + PRO REPORT)
@@ -13793,9 +13921,9 @@ def main() -> None:
         if not active_syms:
             render_html(
                 """
-                <div class="aq-card" style="padding:26px 24px; text-align:center; margin-top:14px; border-color:rgba(59,130,246,0.28);">
-                    <div style="font-size:20px; font-weight:700; color:#F8FAFC;">Portföyün Şu An Boş — Kendi Varlıklarını Ekle veya AI ile Başla</div>
-                    <div style="font-size:13px; color:#94A3B8; margin-top:7px; max-width:620px; margin-left:auto; margin-right:auto; line-height:1.55;">
+                <div class="aq-card" style="padding:26px 24px; text-align:center; margin-top:14px; border-color:rgba(79,70,229,0.24);">
+                    <div style="font-size:20px; font-weight:700; color:#0F172A;">Portföyün Şu An Boş — Kendi Varlıklarını Ekle veya AI ile Başla</div>
+                    <div style="font-size:13px; color:#64748B; margin-top:7px; max-width:620px; margin-left:auto; margin-right:auto; line-height:1.55;">
                         Sağ üstteki <b>+ Yeni Varlık Ekle</b> butonundan mevcut yatırımlarını girebilir ya da nereden başlayacağını bilmiyorsan aşağıdaki <b>✨ AI Başlangıç Portföyü Kurucu</b> ile bütçene uygun dengeli sepeti tek tıkla oluşturabilirsin.
                     </div>
                 </div>
@@ -13824,8 +13952,8 @@ def main() -> None:
                                     <span class="aq-pill aq-pill-blue">%{item_sp['weight_pct']} · {item_sp['alloc_tl']:,.0f} ₺</span>
                                 </div>
                                 <div class="aq-sub">{html.escape(ss.name)}</div>
-                                <div style="font-size:11.5px; color:#34D399; font-weight:600; margin-top:7px;">{html.escape(item_sp['role'])}</div>
-                                <div class="aq-row-between" style="margin-top:6px; font-size:12px; color:#CBD5E1;">
+                                <div style="font-size:11.5px; color:#059669; font-weight:600; margin-top:7px;">{html.escape(item_sp['role'])}</div>
+                                <div class="aq-row-between" style="margin-top:6px; font-size:12px; color:#334155;">
                                     <span class="aq-mono">{ss.last_price:,.{s_dec}f} {ss.currency}</span>
                                     <span class="aq-mono">~{item_sp['qty']:,.2f} adet</span>
                                 </div>
@@ -13873,8 +14001,8 @@ def main() -> None:
         tot_day_pct = (tot_day_tl / max(total_val_tl - tot_day_tl, 1e-9)) * 100.0
         health_score = sum(p["score"] * (p["weight_pct"] / 100.0) for p in pos_list)
         kat_weight = sum(p["weight_pct"] for p in pos_list if p["is_katilim"])
-        pnl_col = "#10B981" if tot_pnl_tl >= 0 else "#EF4444"
-        day_col = "#10B981" if tot_day_tl >= 0 else "#EF4444"
+        pnl_col = "#0E9F6E" if tot_pnl_tl >= 0 else "#DC2626"
+        day_col = "#0E9F6E" if tot_day_tl >= 0 else "#DC2626"
 
         basis_lbl_pf = BasisConverter.BASIS_LABELS.get(display_basis, "₺ TL")
         basis_unit_pf = BasisConverter.unit_symbol(display_basis)
@@ -13884,7 +14012,7 @@ def main() -> None:
                 <div class="aq-ticker-card">
                     <div class="aq-ticker-lbl">TOPLAM PORTFÖY DEĞERİ ({basis_lbl_pf})</div>
                     <div class="aq-ticker-val" style="font-size:21px;">{BasisConverter.format_tl_amount(total_val_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
-                    <div class="aq-ticker-chg" style="color:#94A3B8;">Maliyet: {BasisConverter.format_tl_amount(total_cost_tl, display_basis, usdtry_rate, gold_tl_rate)} · {len(pos_list)} varlık</div>
+                    <div class="aq-ticker-chg" style="color:#64748B;">Maliyet: {BasisConverter.format_tl_amount(total_cost_tl, display_basis, usdtry_rate, gold_tl_rate)} · {len(pos_list)} varlık</div>
                 </div>
                 <div class="aq-ticker-card">
                     <div class="aq-ticker-lbl">TOPLAM KÂR / ZARAR</div>
@@ -13898,8 +14026,8 @@ def main() -> None:
                 </div>
                 <div class="aq-ticker-card">
                     <div class="aq-ticker-lbl">PORTFÖY SAĞLIK SKORU</div>
-                    <div class="aq-ticker-val" style="font-size:21px; color:#60A5FA;">{health_score:.1f} / 100</div>
-                    <div class="aq-ticker-chg" style="color:#94A3B8;">Katılım Oranı: %{kat_weight:.0f}</div>
+                    <div class="aq-ticker-val" style="font-size:21px; color:#4F46E5;">{health_score:.1f} / 100</div>
+                    <div class="aq-ticker-chg" style="color:#64748B;">Katılım Oranı: %{kat_weight:.0f}</div>
                 </div>
             </div>
             """
@@ -13909,15 +14037,15 @@ def main() -> None:
         active_alerts = [p for p in pos_list if p.get("alert_type")]
         if active_alerts:
             alert_lines_html = "".join(
-                f"<div style='padding:6px 0; font-size:13px; color:#F8FAFC; border-bottom:1px solid rgba(148,163,184,0.10);'>{html.escape(p['alert_msg'])}</div>"
+                f"<div style='padding:6px 0; font-size:13px; color:#0F172A; border-bottom:1px solid #E5E9F2;'>{html.escape(p['alert_msg'])}</div>"
                 for p in active_alerts
             )
             render_html(
                 f"""
-                <div class="aq-card" style="border-color:rgba(245,158,11,0.45); background:linear-gradient(90deg, rgba(245,158,11,0.08) 0%, #111622 100%); padding:14px 18px; margin-bottom:16px;">
+                <div class="aq-card" style="border-color:rgba(245,158,11,0.45); background:linear-gradient(90deg, rgba(245,158,11,0.08) 0%, #FFFFFF 100%); padding:14px 18px; margin-bottom:16px;">
                     <div class="aq-row-between" style="margin-bottom:6px;">
-                        <span style="font-size:13.5px; font-weight:700; color:#FCD34D;">⚡ Aktif Seviye Bildirimleri ({len(active_alerts)})</span>
-                        <span style="font-size:11.5px; color:#94A3B8;">Stop-Loss & Kâr Realizasyonu Takibi</span>
+                        <span style="font-size:13.5px; font-weight:700; color:#D97706;">⚡ Aktif Seviye Bildirimleri ({len(active_alerts)})</span>
+                        <span style="font-size:11.5px; color:#64748B;">Stop-Loss & Kâr Realizasyonu Takibi</span>
                     </div>
                     {alert_lines_html}
                 </div>
@@ -13979,7 +14107,7 @@ def main() -> None:
             render_html(
                 """
                 <div class="aq-table-scroll">
-                <div class="aq-table-head aq-table-minw" style="display:grid; grid-template-columns:2.1fr 1.15fr 1.2fr 1.25fr 1.25fr 1.05fr 1.2fr 0.85fr; gap:8px; padding:10px 14px; background:#151C2C; border:1px solid rgba(148,163,184,0.14); border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
+                <div class="aq-table-head aq-table-minw" style="display:grid; grid-template-columns:2.1fr 1.15fr 1.2fr 1.25fr 1.25fr 1.05fr 1.2fr 0.85fr; gap:8px; padding:10px 14px; background:#F1F4F9; border:1px solid #E5E9F2; border-radius:12px 12px 0 0; color:#64748B; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">
                     <div>Varlık</div><div>Maliyet / Adet</div><div>Güncel Fiyat</div><div>Kâr / Zarar</div><div>Fiyat Tahmini</div><div>Stop / Hedef</div><div>Masa Tavsiyesi</div><div style="text-align:right;">Detay</div>
                 </div>
                 </div>
@@ -13989,37 +14117,37 @@ def main() -> None:
                 fc = p["fc"]
                 dec = fc["dec"]
                 pnl_bg = "rgba(16,185,129,0.14)" if p["pnl_tl"] >= 0 else "rgba(239,68,68,0.14)"
-                pnl_fg = "#34D399" if p["pnl_tl"] >= 0 else "#FCA5A5"
-                kat_dot = "<span style='color:#34D399; font-size:10px; margin-left:5px;'>● Katılım</span>" if p["is_katilim"] else ""
+                pnl_fg = "#059669" if p["pnl_tl"] >= 0 else "#DC2626"
+                kat_dot = "<span style='color:#059669; font-size:10px; margin-left:5px;'>● Katılım</span>" if p["is_katilim"] else ""
                 pnl_disp = BasisConverter.format_tl_amount(p["pnl_tl"], display_basis, usdtry_rate, gold_tl_rate, signed=True)
                 pr_info, pr_btn = st.columns([7.1, 0.88], gap="small")
                 with pr_info:
                     render_html(
                         f"""
                         <div class="aq-table-scroll">
-                        <div class="aq-table-row aq-table-minw" style="display:grid; grid-template-columns:2.1fr 1.15fr 1.2fr 1.25fr 1.25fr 1.05fr 1.2fr; gap:8px; align-items:center; padding:11px 14px; background:#111622; border-bottom:1px solid rgba(148,163,184,0.10); border-left:1px solid rgba(148,163,184,0.12); border-right:1px solid rgba(148,163,184,0.12);">
+                        <div class="aq-table-row aq-table-minw" style="display:grid; grid-template-columns:2.1fr 1.15fr 1.2fr 1.25fr 1.25fr 1.05fr 1.2fr; gap:8px; align-items:center; padding:11px 14px; background:#FFFFFF; border-bottom:1px solid #E5E9F2; border-left:1px solid #E5E9F2; border-right:1px solid #E5E9F2;">
                             <div>
-                                <div style="font-size:13.5px; font-weight:700; color:#F8FAFC;">{html.escape(p['symbol'])}{kat_dot}</div>
+                                <div style="font-size:13.5px; font-weight:700; color:#0F172A;">{html.escape(p['symbol'])}{kat_dot}</div>
                                 <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{html.escape(p['name'][:30])} · %{p['weight_pct']:.0f}</div>
                             </div>
                             <div style="font-family:JetBrains Mono,monospace;">
-                                <div style="font-size:12.5px; font-weight:600; color:#E2E8F0;">{p['avg_cost']:,.{dec}f} {p['currency']}</div>
+                                <div style="font-size:12.5px; font-weight:600; color:#1E293B;">{p['avg_cost']:,.{dec}f} {p['currency']}</div>
                                 <div style="font-size:10.5px; color:#64748B;">{p['qty']:,.2f} adet</div>
                             </div>
                             <div style="font-family:JetBrains Mono,monospace;">
-                                <div style="font-size:13px; font-weight:700; color:#F8FAFC;">{p['last_price']:,.{dec}f} {p['currency']}</div>
-                                <div style="font-size:10.5px; color:{'#10B981' if p['snap'].change_pct >= 0 else '#EF4444'};">{fmt_pct(p['snap'].change_pct, 2)} · <span style="color:#64748B;">{html.escape(p['snap'].data_source[:12])}</span></div>
+                                <div style="font-size:13px; font-weight:700; color:#0F172A;">{p['last_price']:,.{dec}f} {p['currency']}</div>
+                                <div style="font-size:10.5px; color:{'#0E9F6E' if p['snap'].change_pct >= 0 else '#DC2626'};">{fmt_pct(p['snap'].change_pct, 2)} · <span style="color:#64748B;">{html.escape(p['snap'].data_source[:12])}</span></div>
                             </div>
                             <div>
                                 <span style="display:inline-block; background:{pnl_bg}; color:{pnl_fg}; padding:3px 8px; border-radius:7px; font-family:JetBrains Mono,monospace; font-size:11.5px; font-weight:600;">{pnl_disp} ({fmt_pct(p['pnl_pct'], 1)})</span>
                             </div>
                             <div style="font-family:JetBrains Mono,monospace;">
-                                <div style="font-size:12px; font-weight:600; color:{'#34D399' if fc['chg_30d_pct'] >= 0 else '#FCA5A5'};">30G: {fc['target_30d']:,.{dec}f}</div>
-                                <div style="font-size:10.5px; color:#94A3B8;">90G: {fc['target_90d']:,.{dec}f}</div>
+                                <div style="font-size:12px; font-weight:600; color:{'#059669' if fc['chg_30d_pct'] >= 0 else '#DC2626'};">30G: {fc['target_30d']:,.{dec}f}</div>
+                                <div style="font-size:10.5px; color:#64748B;">90G: {fc['target_90d']:,.{dec}f}</div>
                             </div>
                             <div style="font-family:JetBrains Mono,monospace; font-size:11px;">
-                                <div style="color:#FCA5A5;">SL {p['eff_sl']:,.{dec}f}</div>
-                                <div style="color:#6EE7B7;">TP {p['eff_tp']:,.{dec}f}</div>
+                                <div style="color:#DC2626;">SL {p['eff_sl']:,.{dec}f}</div>
+                                <div style="color:#059669;">TP {p['eff_tp']:,.{dec}f}</div>
                             </div>
                             <div><span class="{p['badge_cls']}">{html.escape(p['action_tag'])}</span></div>
                         </div>
@@ -14040,20 +14168,20 @@ def main() -> None:
                 prio_html = "".join(f"<div style='margin-top:5px;'>• {html.escape(pr_t)}</div>" for pr_t in exec_c["priorities"])
                 render_html(
                     f"""
-                    <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#131A2B; margin-bottom:14px;">
+                    <div class="aq-card" style="border-color:rgba(59,130,246,0.32); background:#FFFFFF; margin-bottom:14px;">
                         <div class="aq-row-between" style="margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-                            <span style="font-size:15px; font-weight:700; color:#F8FAFC;">Anlık Portföy Gidişatı & Durum Teşhisi</span>
+                            <span style="font-size:15px; font-weight:700; color:#0F172A;">Anlık Portföy Gidişatı & Durum Teşhisi</span>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                 <span class="{exec_c['status_cls']}">{html.escape(exec_c['status_tag'])}</span>
                                 <span class="aq-pill aq-pill-blue">{html.escape(exec_c['character'])}</span>
                             </div>
                         </div>
-                        <div style="font-size:13.5px; color:#F8FAFC; line-height:1.6; background:#161E31; padding:10px 13px; border-radius:9px; border-left:3px solid #3B82F6; margin-bottom:10px;">
+                        <div style="font-size:13.5px; color:#0F172A; line-height:1.6; background:#161E31; padding:10px 13px; border-radius:9px; border-left:3px solid #4F46E5; margin-bottom:10px;">
                             {exec_c['pulse_text']}
                         </div>
-                        <div style="font-size:12.5px; color:#CBD5E1; line-height:1.55;">{exec_c['summary'].replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1)}</div>
-                        <div style="margin-top:10px; padding-top:9px; border-top:1px solid rgba(148,163,184,0.12); font-size:12.5px; color:#CBD5E1; line-height:1.55;">
-                            <b style="color:#93C5FD;">Alınması Gereken Öncelikli Aksiyonlar:</b>{prio_html}
+                        <div style="font-size:12.5px; color:#334155; line-height:1.55;">{exec_c['summary'].replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1)}</div>
+                        <div style="margin-top:10px; padding-top:9px; border-top:1px solid #E5E9F2; font-size:12.5px; color:#334155; line-height:1.55;">
+                            <b style="color:#4F46E5;">Alınması Gereken Öncelikli Aksiyonlar:</b>{prio_html}
                         </div>
                     </div>
                     """
@@ -14061,7 +14189,7 @@ def main() -> None:
                 with st.expander("🧠 Varlık Bazlı Masa & Psikoloji Koçluğu", expanded=False):
                     for p in sorted(pos_list, key=lambda x: x["priority"]):
                         fc = p["fc"]
-                        p_col = "#10B981" if p["pnl_pct"] >= 0 else "#EF4444"
+                        p_col = "#0E9F6E" if p["pnl_pct"] >= 0 else "#DC2626"
                         render_html(
                             f"""
                             <div class="aq-news-item">
@@ -14072,10 +14200,10 @@ def main() -> None:
                                     </div>
                                     <span class="aq-mono" style="font-size:12.5px; color:{p_col}; font-weight:600;">{fmt_pct(p['pnl_pct'], 2)} ({p['pnl_tl']:+,.0f} ₺)</span>
                                 </div>
-                                <div style="font-size:12.5px; color:#E2E8F0; line-height:1.55; margin-top:8px;"><b>Masa Planı:</b> {html.escape(p['advice'])}</div>
-                                <div style="font-size:12px; color:#94A3B8; margin-top:5px;"><b>Fiyat Tahmini:</b> {html.escape(fc['horizon_note'])}</div>
-                                <div style="font-size:11.5px; color:#93C5FD; margin-top:4px;"><b>Teknik & Risk/Ödül:</b> {html.escape(p['rationale'])} · {html.escape(p['rr_text'])}</div>
-                                <div style="font-size:12px; color:#CBD5E1; background:#161D2E; border-left:2px solid #8B5CF6; padding:7px 10px; border-radius:6px; margin-top:8px; line-height:1.45;">
+                                <div style="font-size:12.5px; color:#1E293B; line-height:1.55; margin-top:8px;"><b>Masa Planı:</b> {html.escape(p['advice'])}</div>
+                                <div style="font-size:12px; color:#64748B; margin-top:5px;"><b>Fiyat Tahmini:</b> {html.escape(fc['horizon_note'])}</div>
+                                <div style="font-size:11.5px; color:#4F46E5; margin-top:4px;"><b>Teknik & Risk/Ödül:</b> {html.escape(p['rationale'])} · {html.escape(p['rr_text'])}</div>
+                                <div style="font-size:12px; color:#334155; background:#F1F4F9; border-left:2px solid #8B5CF6; padding:7px 10px; border-radius:6px; margin-top:8px; line-height:1.45;">
                                     <b style="color:#C4B5FD;">Psikolojik Değerlendirme:</b> {html.escape(p['psych_note'])}
                                 </div>
                             </div>
@@ -14089,13 +14217,13 @@ def main() -> None:
                     u = st.session_state["auth_user"]
                     sync_lbl = st.session_state.get("last_sync_status") or ("Bulut Senkron Aktif" if CloudAuthStore.is_cloud_enabled() else "Yerel Hesap Aktif")
                     render_html(
-                        f"<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#F8FAFC;'>{html.escape(u['name'])}</span><span class='aq-pill aq-pill-buy'>{html.escape(sync_lbl)}</span></div>"
-                        f"<div style='font-size:12px; color:#94A3B8; margin-top:6px;'>Portföyünüz <b>{html.escape(u['email'])}</b> hesabına otomatik kaydedilir.</div></div>"
+                        f"<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#0F172A;'>{html.escape(u['name'])}</span><span class='aq-pill aq-pill-buy'>{html.escape(sync_lbl)}</span></div>"
+                        f"<div style='font-size:12px; color:#64748B; margin-top:6px;'>Portföyünüz <b>{html.escape(u['email'])}</b> hesabına otomatik kaydedilir.</div></div>"
                     )
                 else:
                     render_html(
-                        "<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#F8FAFC;'>Misafir Oturumu</span><span class='aq-pill aq-pill-blue'>Ücretsiz Kayıt</span></div>"
-                        "<div style='font-size:12px; color:#94A3B8; margin-top:6px;'>Portföyünüzü kalıcı bulut hafızasında saklamak için sağ üstten ücretsiz hesap açabilirsiniz.</div></div>"
+                        "<div class='aq-card' style='padding:14px 16px;'><div class='aq-row-between'><span style='font-size:13px; font-weight:600; color:#0F172A;'>Misafir Oturumu</span><span class='aq-pill aq-pill-blue'>Ücretsiz Kayıt</span></div>"
+                        "<div style='font-size:12px; color:#64748B; margin-top:6px;'>Portföyünüzü kalıcı bulut hafızasında saklamak için sağ üstten ücretsiz hesap açabilirsiniz.</div></div>"
                     )
 
         with pt_ai:
@@ -14121,7 +14249,7 @@ def main() -> None:
             x1, x2 = st.columns([1.0, 1.15], gap="large")
             with x1:
                 d_sc = xray["div_score"]
-                d_col = "#10B981" if d_sc >= 7.0 else ("#F59E0B" if d_sc >= 4.5 else "#EF4444")
+                d_col = "#0E9F6E" if d_sc >= 7.0 else ("#D97706" if d_sc >= 4.5 else "#DC2626")
                 render_html(
                     f"""
                     <div class="aq-card">
@@ -14129,10 +14257,10 @@ def main() -> None:
                             <span class="aq-h2" style="margin:0; font-size:15px;">Gerçek Çeşitlendirme Röntgeni</span>
                             <span class="aq-mono" style="font-size:20px; font-weight:700; color:{d_col};">{d_sc:.1f} / 10</span>
                         </div>
-                        <div style="font-size:13px; color:#CBD5E1; line-height:1.55; margin-top:10px;">{html.escape(xray['div_msg'])}</div>
-                        <div class="aq-row-between" style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.10); font-size:12px; color:#94A3B8;">
-                            <span>En Benzer İkili: <b style="color:#F1F5F9;">{html.escape(xray['top_pair'])}</b></span>
-                            <span>Ort. Paralellik: <b style="color:#F1F5F9;">%{xray['avg_corr_pct']:.0f}</b></span>
+                        <div style="font-size:13px; color:#334155; line-height:1.55; margin-top:10px;">{html.escape(xray['div_msg'])}</div>
+                        <div class="aq-row-between" style="margin-top:12px; padding-top:10px; border-top:1px solid #E5E9F2; font-size:12px; color:#64748B;">
+                            <span>En Benzer İkili: <b style="color:#0F172A;">{html.escape(xray['top_pair'])}</b></span>
+                            <span>Ort. Paralellik: <b style="color:#0F172A;">%{xray['avg_corr_pct']:.0f}</b></span>
                         </div>
                     </div>
                     """
@@ -14143,12 +14271,12 @@ def main() -> None:
                     <div class="aq-card">
                         <div class="aq-row-between">
                             <span class="aq-h2" style="margin:0; font-size:15px;">Kriz & Stres Testi</span>
-                            <span style="font-size:12px; color:#94A3B8;">Kötü Gün Riski: <b style="color:#FCA5A5;">{BasisConverter.format_tl_amount(-xray['var_95_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)} (%{xray['var_95_pct']:.1f})</b></span>
+                            <span style="font-size:12px; color:#64748B;">Kötü Gün Riski: <b style="color:#DC2626;">{BasisConverter.format_tl_amount(-xray['var_95_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)} (%{xray['var_95_pct']:.1f})</b></span>
                         </div>
                         <div class="aq-stat-grid-3" style="margin-top:14px;">
-                            <div style="background:#151C2C; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">BIST -%10 Düşerse</div><div class="aq-stat-val" style="font-size:15px; color:{'#FCA5A5' if xray['bist_shock_tl'] < 0 else '#6EE7B7'};">{BasisConverter.format_tl_amount(xray['bist_shock_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)}</div></div>
-                            <div style="background:#151C2C; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">Dolar +%10 Artarsa</div><div class="aq-stat-val" style="font-size:15px; color:{'#6EE7B7' if xray['usd_shock_tl'] >= 0 else '#FCA5A5'};">{BasisConverter.format_tl_amount(xray['usd_shock_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)}</div></div>
-                            <div style="background:#151C2C; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">Altın -%8 Gerilerse</div><div class="aq-stat-val" style="font-size:15px; color:{'#FCA5A5' if xray['gold_shock_tl'] < 0 else '#6EE7B7'};">{BasisConverter.format_tl_amount(xray['gold_shock_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)}</div></div>
+                            <div style="background:#F1F4F9; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">BIST -%10 Düşerse</div><div class="aq-stat-val" style="font-size:15px; color:{'#DC2626' if xray['bist_shock_tl'] < 0 else '#059669'};">{BasisConverter.format_tl_amount(xray['bist_shock_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)}</div></div>
+                            <div style="background:#F1F4F9; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">Dolar +%10 Artarsa</div><div class="aq-stat-val" style="font-size:15px; color:{'#059669' if xray['usd_shock_tl'] >= 0 else '#DC2626'};">{BasisConverter.format_tl_amount(xray['usd_shock_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)}</div></div>
+                            <div style="background:#F1F4F9; padding:11px 12px; border-radius:10px;"><div class="aq-stat-lbl">Altın -%8 Gerilerse</div><div class="aq-stat-val" style="font-size:15px; color:{'#DC2626' if xray['gold_shock_tl'] < 0 else '#059669'};">{BasisConverter.format_tl_amount(xray['gold_shock_tl'], display_basis, usdtry_rate, gold_tl_rate, signed=True)}</div></div>
                         </div>
                     </div>
                     """
@@ -14159,10 +14287,10 @@ def main() -> None:
             with y1:
                 reb_rows_html = "".join(
                     f"<tr style='border-bottom:1px solid rgba(148,163,184,0.08);'>"
-                    f"<td style='padding:8px 10px; font-weight:600; color:#F8FAFC;'>{html.escape(r['symbol'])}</td>"
-                    f"<td style='padding:8px 10px; font-family:JetBrains Mono,monospace; color:#94A3B8;'>%{r['cur_pct']:.1f}</td>"
-                    f"<td style='padding:8px 10px; font-family:JetBrains Mono,monospace; color:#60A5FA; font-weight:600;'>%{r['tgt_pct']:.1f}</td>"
-                    f"<td style='padding:8px 10px; text-align:right; font-family:JetBrains Mono,monospace; font-size:12px; color:{'#34D399' if r['diff_tl'] > 0 else ('#FCA5A5' if r['diff_tl'] < 0 else '#94A3B8')};'>{html.escape(r['act'])}</td></tr>"
+                    f"<td style='padding:8px 10px; font-weight:600; color:#0F172A;'>{html.escape(r['symbol'])}</td>"
+                    f"<td style='padding:8px 10px; font-family:JetBrains Mono,monospace; color:#64748B;'>%{r['cur_pct']:.1f}</td>"
+                    f"<td style='padding:8px 10px; font-family:JetBrains Mono,monospace; color:#4F46E5; font-weight:600;'>%{r['tgt_pct']:.1f}</td>"
+                    f"<td style='padding:8px 10px; text-align:right; font-family:JetBrains Mono,monospace; font-size:12px; color:{'#059669' if r['diff_tl'] > 0 else ('#DC2626' if r['diff_tl'] < 0 else '#64748B')};'>{html.escape(r['act'])}</td></tr>"
                     for r in xray["rebalance_rows"]
                 )
                 vol_txt = f"Dalgalanmayı ~%{xray['vol_reduction_pct']:.1f} azaltır" if xray["vol_reduction_pct"] > 0.5 else "Mevcut dağılım dengeli"
@@ -14174,7 +14302,7 @@ def main() -> None:
                             <span class="aq-pill aq-pill-blue">{vol_txt}</span>
                         </div>
                         <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
-                            <thead><tr style="color:#64748B; font-size:11px; text-transform:uppercase; border-bottom:1px solid rgba(148,163,184,0.12);"><th style="padding:6px 10px; text-align:left;">Varlık</th><th style="padding:6px 10px; text-align:left;">Mevcut</th><th style="padding:6px 10px; text-align:left;">Dengeli</th><th style="padding:6px 10px; text-align:right;">Önerilen Hamle</th></tr></thead>
+                            <thead><tr style="color:#64748B; font-size:11px; text-transform:uppercase; border-bottom:1px solid #E5E9F2;"><th style="padding:6px 10px; text-align:left;">Varlık</th><th style="padding:6px 10px; text-align:left;">Mevcut</th><th style="padding:6px 10px; text-align:left;">Dengeli</th><th style="padding:6px 10px; text-align:right;">Önerilen Hamle</th></tr></thead>
                             <tbody>{reb_rows_html}</tbody>
                         </table>
                     </div>
@@ -14189,12 +14317,12 @@ def main() -> None:
                     with c_sg1:
                         render_html(
                             f"""
-                            <div style="background:#111622; border:1px solid rgba(148,163,184,0.13); border-radius:11px; padding:10px 13px; margin-bottom:6px;">
+                            <div style="background:#FFFFFF; border:1px solid rgba(148,163,184,0.13); border-radius:11px; padding:10px 13px; margin-bottom:6px;">
                                 <div class="aq-row-between">
-                                    <span><b style="color:#F8FAFC;">{html.escape(s_obj.symbol)}</b> <span class="{action_pill_class(g_obj.action)}" style="margin-left:5px;">{html.escape(g_obj.action)} · {g_obj.composite_score:.0f}p</span></span>
-                                    <span class="aq-mono" style="font-size:12.5px; color:#F8FAFC;">{s_obj.last_price:,.{f_obj['dec']}f} {s_obj.currency} · <b style="color:#34D399;">30G {fmt_pct(f_obj['chg_30d_pct'], 1)}</b></span>
+                                    <span><b style="color:#0F172A;">{html.escape(s_obj.symbol)}</b> <span class="{action_pill_class(g_obj.action)}" style="margin-left:5px;">{html.escape(g_obj.action)} · {g_obj.composite_score:.0f}p</span></span>
+                                    <span class="aq-mono" style="font-size:12.5px; color:#0F172A;">{s_obj.last_price:,.{f_obj['dec']}f} {s_obj.currency} · <b style="color:#059669;">30G {fmt_pct(f_obj['chg_30d_pct'], 1)}</b></span>
                                 </div>
-                                <div style="font-size:11.5px; color:#94A3B8; margin-top:4px;">{html.escape(sg['why'])}</div>
+                                <div style="font-size:11.5px; color:#64748B; margin-top:4px;">{html.escape(sg['why'])}</div>
                             </div>
                             """
                         )
@@ -14223,9 +14351,9 @@ def main() -> None:
                     render_html(
                         f"""
                         <div class="aq-stat-grid-3">
-                            <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEMKİNLİ</div><div class="aq-ticker-val" style="color:#F59E0B;">{BasisConverter.format_tl_amount(mc['end_p20'], display_basis, usdtry_rate, gold_tl_rate)}</div></div>
-                            <div class="aq-ticker-card"><div class="aq-ticker-lbl">BEKLENEN</div><div class="aq-ticker-val" style="color:#60A5FA;">{BasisConverter.format_tl_amount(mc['end_p50'], display_basis, usdtry_rate, gold_tl_rate)}</div></div>
-                            <div class="aq-ticker-card"><div class="aq-ticker-lbl">İYİMSER</div><div class="aq-ticker-val" style="color:#10B981;">{BasisConverter.format_tl_amount(mc['end_p80'], display_basis, usdtry_rate, gold_tl_rate)}</div></div>
+                            <div class="aq-ticker-card"><div class="aq-ticker-lbl">TEMKİNLİ</div><div class="aq-ticker-val" style="color:#D97706;">{BasisConverter.format_tl_amount(mc['end_p20'], display_basis, usdtry_rate, gold_tl_rate)}</div></div>
+                            <div class="aq-ticker-card"><div class="aq-ticker-lbl">BEKLENEN</div><div class="aq-ticker-val" style="color:#4F46E5;">{BasisConverter.format_tl_amount(mc['end_p50'], display_basis, usdtry_rate, gold_tl_rate)}</div></div>
+                            <div class="aq-ticker-card"><div class="aq-ticker-lbl">İYİMSER</div><div class="aq-ticker-val" style="color:#0E9F6E;">{BasisConverter.format_tl_amount(mc['end_p80'], display_basis, usdtry_rate, gold_tl_rate)}</div></div>
                         </div>
                         """
                     )
@@ -14248,7 +14376,7 @@ def main() -> None:
                     <div class="aq-card" style="margin-top:6px;">
                         <div class="aq-stat-grid-2">
                             <div><div class="aq-stat-lbl">Yeni Ort. Maliyet</div><div class="aq-stat-val">{new_avg:,.{dec_d}f} {p_sel['currency']}</div></div>
-                            <div><div class="aq-stat-lbl">Maliyet Değişimi</div><div class="aq-stat-val" style="color:{'#10B981' if cost_chg_pct <= 0 else '#F59E0B'};">{cost_chg_pct:+.2f}%</div></div>
+                            <div><div class="aq-stat-lbl">Maliyet Değişimi</div><div class="aq-stat-val" style="color:{'#0E9F6E' if cost_chg_pct <= 0 else '#D97706'};">{cost_chg_pct:+.2f}%</div></div>
                             <div><div class="aq-stat-lbl">Eklenecek Adet</div><div class="aq-stat-val">+{add_qty:,.2f}</div></div>
                             <div><div class="aq-stat-lbl">Yeni Ağırlık</div><div class="aq-stat-val">%{new_w:.1f}</div></div>
                         </div>
@@ -14257,11 +14385,11 @@ def main() -> None:
                 )
                 bench_html = "".join(
                     f"<div class='aq-row-between' style='padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12px;'>"
-                    f"<span style='color:#CBD5E1;'>{html.escape(b['label'])} ({fmt_pct(b['bench_pct'], 1)})</span>"
-                    f"<span class='aq-mono' style='color:{'#34D399' if b['diff_tl'] >= 0 else '#FCA5A5'};'>{b['diff_tl']:+,.0f} ₺</span></div>"
+                    f"<span style='color:#334155;'>{html.escape(b['label'])} ({fmt_pct(b['bench_pct'], 1)})</span>"
+                    f"<span class='aq-mono' style='color:{'#059669' if b['diff_tl'] >= 0 else '#DC2626'};'>{b['diff_tl']:+,.0f} ₺</span></div>"
                     for b in xray["benchmarks"]
                 )
-                render_html(f"<div class='aq-card' style='padding:12px 16px;'><div style='font-size:12.5px; font-weight:600; color:#F8FAFC; margin-bottom:6px;'>Reel Getiri Kıyaslaması (6A: {fmt_pct(xray['port_cum_pct'], 1)})</div>{bench_html}</div>")
+                render_html(f"<div class='aq-card' style='padding:12px 16px;'><div style='font-size:12.5px; font-weight:600; color:#0F172A; margin-bottom:6px;'>Reel Getiri Kıyaslaması (6A: {fmt_pct(xray['port_cum_pct'], 1)})</div>{bench_html}</div>")
 
             if len(pos_list) >= 2 and xray.get("corr_matrix"):
                 with st.expander("🔬 Korelasyon Isı Haritası & İleri Risk Metrikleri (CVaR %95, Sortino, Yıllık Volatilite)"):
@@ -14309,22 +14437,22 @@ def main() -> None:
                         <div class="aq-ticker-card">
                             <div class="aq-ticker-lbl">MEVCUT PORTFÖY</div>
                             <div class="aq-ticker-val">{BasisConverter.format_tl_amount(total_val_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
-                            <div class="aq-ticker-chg" style="color:#94A3B8;">{len(pos_list)} aktif pozisyon</div>
+                            <div class="aq-ticker-chg" style="color:#64748B;">{len(pos_list)} aktif pozisyon</div>
                         </div>
                         <div class="aq-ticker-card">
                             <div class="aq-ticker-lbl">30G BEKLENEN DEĞER</div>
-                            <div class="aq-ticker-val" style="color:{'#10B981' if d30_tl >= 0 else '#EF4444'};">{BasisConverter.format_tl_amount(exp_30_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
-                            <div class="aq-ticker-chg" style="color:{'#10B981' if d30_tl >= 0 else '#EF4444'};">{BasisConverter.format_tl_amount(d30_tl, display_basis, usdtry_rate, gold_tl_rate, signed=True)} ({fmt_pct(d30_pct, 1)})</div>
+                            <div class="aq-ticker-val" style="color:{'#0E9F6E' if d30_tl >= 0 else '#DC2626'};">{BasisConverter.format_tl_amount(exp_30_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
+                            <div class="aq-ticker-chg" style="color:{'#0E9F6E' if d30_tl >= 0 else '#DC2626'};">{BasisConverter.format_tl_amount(d30_tl, display_basis, usdtry_rate, gold_tl_rate, signed=True)} ({fmt_pct(d30_pct, 1)})</div>
                         </div>
                         <div class="aq-ticker-card">
                             <div class="aq-ticker-lbl">HEDEFLER (TP) GERÇEKLEŞİRSE</div>
-                            <div class="aq-ticker-val" style="color:#10B981;">{BasisConverter.format_tl_amount(exp_tp_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
-                            <div class="aq-ticker-chg" style="color:#10B981;">{BasisConverter.format_tl_amount(dtp_tl, display_basis, usdtry_rate, gold_tl_rate, signed=True)} ({fmt_pct(dtp_pct, 1)})</div>
+                            <div class="aq-ticker-val" style="color:#0E9F6E;">{BasisConverter.format_tl_amount(exp_tp_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
+                            <div class="aq-ticker-chg" style="color:#0E9F6E;">{BasisConverter.format_tl_amount(dtp_tl, display_basis, usdtry_rate, gold_tl_rate, signed=True)} ({fmt_pct(dtp_pct, 1)})</div>
                         </div>
                         <div class="aq-ticker-card">
                             <div class="aq-ticker-lbl">STOP-LOSS KORUMA TABANI</div>
-                            <div class="aq-ticker-val" style="color:#F59E0B;">{BasisConverter.format_tl_amount(exp_sl_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
-                            <div class="aq-ticker-chg" style="color:#EF4444;">{BasisConverter.format_tl_amount(dsl_tl, display_basis, usdtry_rate, gold_tl_rate, signed=True)} ({fmt_pct(dsl_pct, 1)})</div>
+                            <div class="aq-ticker-val" style="color:#D97706;">{BasisConverter.format_tl_amount(exp_sl_tl, display_basis, usdtry_rate, gold_tl_rate)}</div>
+                            <div class="aq-ticker-chg" style="color:#DC2626;">{BasisConverter.format_tl_amount(dsl_tl, display_basis, usdtry_rate, gold_tl_rate, signed=True)} ({fmt_pct(dsl_pct, 1)})</div>
                         </div>
                     </div>
                     """
@@ -14381,7 +14509,7 @@ def main() -> None:
                     p_new, _ = _simulate_macro_shock(pb, pu, pf, pg)
                     p_diff = p_new - total_val_tl
                     p_dpct = (p_diff / max(total_val_tl, 1e-9)) * 100.0
-                    col_c = "#10B981" if p_diff >= 0 else "#EF4444"
+                    col_c = "#0E9F6E" if p_diff >= 0 else "#DC2626"
                     preset_cards.append(
                         f"<div class='aq-ticker-card'>"
                         f"<div class='aq-ticker-lbl'>{html.escape(p_title)}</div>"
@@ -14401,14 +14529,14 @@ def main() -> None:
                     cust_new, cust_rows = _simulate_macro_shock(float(s_bist), float(s_us), float(s_fx), float(s_gold))
                     cust_diff = cust_new - total_val_tl
                     cust_pct = (cust_diff / max(total_val_tl, 1e-9)) * 100.0
-                    c_col = "#10B981" if cust_diff >= 0 else "#EF4444"
+                    c_col = "#0E9F6E" if cust_diff >= 0 else "#DC2626"
                     render_html(
                         f"<div class='aq-card' style='margin:8px 0 12px 0; padding:12px 16px;'>"
-                        f"<span style='font-size:13px; color:#CBD5E1;'>Seçili senaryoda portföy değeri </span>"
-                        f"<b class='aq-mono' style='font-size:14.5px; color:#F8FAFC;'>{BasisConverter.format_tl_amount(cust_new, display_basis, usdtry_rate, gold_tl_rate)}</b>"
-                        f"<span style='font-size:13px; color:#CBD5E1;'> olur (Net Etki: </span>"
+                        f"<span style='font-size:13px; color:#334155;'>Seçili senaryoda portföy değeri </span>"
+                        f"<b class='aq-mono' style='font-size:14.5px; color:#0F172A;'>{BasisConverter.format_tl_amount(cust_new, display_basis, usdtry_rate, gold_tl_rate)}</b>"
+                        f"<span style='font-size:13px; color:#334155;'> olur (Net Etki: </span>"
                         f"<b class='aq-mono' style='font-size:14px; color:{c_col};'>{BasisConverter.format_tl_amount(cust_diff, display_basis, usdtry_rate, gold_tl_rate, signed=True)} / {fmt_pct(cust_pct, 2)}</b>"
-                        f"<span style='font-size:13px; color:#CBD5E1;'>).</span></div>"
+                        f"<span style='font-size:13px; color:#334155;'>).</span></div>"
                     )
                     st.dataframe(pd.DataFrame(cust_rows), width="stretch", hide_index=True)
 
