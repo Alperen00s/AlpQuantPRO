@@ -5454,31 +5454,51 @@ button[data-testid="stPopoverButton"]:hover,
     color: #4F46E5 !important;
     border: 1px solid rgba(79, 70, 229, 0.22) !important;
 }
-/* Tabs: force crisp contrast on inner <p>/<span> regardless of OS dark mode */
+/* === Complete Light-Theme Fortress (overrides cached browser/Streamlit dark mode) === */
+.aq-stat-lbl {
+    color: #475569 !important;
+    font-weight: 500 !important;
+    font-size: 12px !important;
+}
+.aq-h2-sub {
+    color: #475569 !important;
+}
+
+/* Tabs: force full opacity & dark slate contrast on unselected tabs */
+[data-testid="stTabs"] [data-baseweb="tab-highlight"],
 .stTabs [data-baseweb="tab-highlight"] {
     background-color: #4F46E5 !important;
 }
-.stTabs [data-baseweb="tab"],
-.stTabs [data-baseweb="tab"] p,
-.stTabs [data-baseweb="tab"] span,
-.stTabs [data-baseweb="tab"] div {
+[data-testid="stTabs"] button[role="tab"],
+.stTabs button[role="tab"],
+[data-testid="stTabs"] [data-baseweb="tab"],
+.stTabs [data-baseweb="tab"] {
+    opacity: 1 !important;
+    color: #475569 !important;
+    background: transparent !important;
+}
+[data-testid="stTabs"] button[role="tab"] *,
+.stTabs button[role="tab"] *,
+[data-testid="stTabs"] [data-baseweb="tab"] *,
+.stTabs [data-baseweb="tab"] * {
+    opacity: 1 !important;
     color: #475569 !important;
     font-weight: 500 !important;
 }
-.stTabs [data-baseweb="tab"]:hover,
-.stTabs [data-baseweb="tab"]:hover p,
-.stTabs [data-baseweb="tab"]:hover span {
+[data-testid="stTabs"] button[role="tab"]:hover *,
+.stTabs button[role="tab"]:hover * {
     color: #0F172A !important;
 }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"],
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] *,
 .stTabs [data-baseweb="tab"][aria-selected="true"],
-.stTabs [data-baseweb="tab"][aria-selected="true"] p,
-.stTabs [data-baseweb="tab"][aria-selected="true"] span,
-.stTabs [data-baseweb="tab"][aria-selected="true"] div {
+.stTabs [data-baseweb="tab"][aria-selected="true"] * {
+    opacity: 1 !important;
     color: #0F172A !important;
     font-weight: 600 !important;
 }
 
-/* Segmented Control & Pills: light surface unselected + crisp Indigo active (zero black/red) */
+/* Segmented Control & Pills: light surface unselected + crisp Indigo active */
 div[data-testid="stButtonGroup"] button,
 div[data-testid="stPills"] button,
 div[data-testid="stSegmentedControl"] button,
@@ -5493,12 +5513,9 @@ button[kind="segmented_control"],
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
     white-space: nowrap !important;
 }
-div[data-testid="stButtonGroup"] button p,
-div[data-testid="stButtonGroup"] button span,
-div[data-testid="stPills"] button p,
-div[data-testid="stPills"] button span,
-div[data-testid="stSegmentedControl"] button p,
-div[data-testid="stSegmentedControl"] button span {
+div[data-testid="stButtonGroup"] button *,
+div[data-testid="stPills"] button *,
+div[data-testid="stSegmentedControl"] button * {
     color: #334155 !important;
     font-weight: 500 !important;
 }
@@ -5509,8 +5526,7 @@ div[data-testid="stSegmentedControl"] button:hover {
     border-color: #94A3B8 !important;
     color: #0F172A !important;
 }
-div[data-testid="stButtonGroup"] button:hover p,
-div[data-testid="stButtonGroup"] button:hover span {
+div[data-testid="stButtonGroup"] button:hover * {
     color: #0F172A !important;
 }
 div[data-testid="stSegmentedControl"] button,
@@ -5531,14 +5547,10 @@ button[kind="segmented_controlActive"],
     color: #4F46E5 !important;
     font-weight: 600 !important;
 }
-div[data-testid="stButtonGroup"] button[aria-pressed="true"] p,
-div[data-testid="stButtonGroup"] button[aria-pressed="true"] span,
-div[data-testid="stButtonGroup"] button[aria-checked="true"] p,
-div[data-testid="stButtonGroup"] button[aria-checked="true"] span,
-button[kind="segmented_controlActive"] p,
-button[kind="segmented_controlActive"] span,
-[data-testid="stBaseButton-segmented_controlActive"] p,
-[data-testid="stBaseButton-segmented_controlActive"] span {
+div[data-testid="stButtonGroup"] button[aria-pressed="true"] *,
+div[data-testid="stButtonGroup"] button[aria-checked="true"] *,
+button[kind="segmented_controlActive"] *,
+[data-testid="stBaseButton-segmented_controlActive"] * {
     color: #4F46E5 !important;
     font-weight: 600 !important;
 }
@@ -5551,27 +5563,231 @@ button[kind="pillsActive"],
     color: #FFFFFF !important;
     font-weight: 600 !important;
 }
-div[data-testid="stPills"] button[aria-pressed="true"] p,
-div[data-testid="stPills"] button[aria-pressed="true"] span,
-div[data-testid="stPills"] button[aria-checked="true"] p,
-div[data-testid="stPills"] button[aria-checked="true"] span,
-button[kind="pillsActive"] p,
-button[kind="pillsActive"] span,
-[data-testid="stBaseButton-pillsActive"] p,
-[data-testid="stBaseButton-pillsActive"] span {
+div[data-testid="stPills"] button[aria-pressed="true"] *,
+div[data-testid="stPills"] button[aria-checked="true"] *,
+button[kind="pillsActive"] *,
+[data-testid="stBaseButton-pillsActive"] * {
     color: #FFFFFF !important;
     font-weight: 600 !important;
 }
+
+/* Popovers & Dropdown Portals (Account, Filter, Edit/Remove, Selectbox menus) */
+div[data-baseweb="popover"] > div,
+div[data-testid="stPopoverBody"],
+div[data-baseweb="menu"],
+ul[role="listbox"] {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    border: 1px solid #E5E9F2 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12) !important;
+}
+div[data-testid="stPopoverBody"] p,
+div[data-testid="stPopoverBody"] span,
+div[data-testid="stPopoverBody"] label,
+div[data-testid="stPopoverBody"] h1,
+div[data-testid="stPopoverBody"] h2,
+div[data-testid="stPopoverBody"] h3 {
+    color: #1E293B !important;
+}
+li[role="option"] {
+    background-color: #FFFFFF !important;
+    color: #1E293B !important;
+}
+li[role="option"]:hover,
+li[role="option"][aria-selected="true"] {
+    background-color: #EEF2FF !important;
+    color: #4F46E5 !important;
+}
+
+/* Inputs, Number Inputs, Textareas, Selectboxes */
+[data-testid="stTextInput"] > div > div,
+[data-testid="stNumberInput"] > div > div,
+[data-testid="stTextArea"] > div > div,
+[data-testid="stSelectbox"] > div > div,
+[data-testid="stMultiSelect"] > div > div,
+div[data-baseweb="input"],
 div[data-baseweb="input"] > div,
 div[data-baseweb="select"] > div,
 div[data-baseweb="base-input"] {
     background-color: #FFFFFF !important;
-    border: 1px solid #E5E9F2 !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+    border-radius: 10px !important;
+}
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea,
+div[data-baseweb="input"] input,
+div[data-baseweb="select"] input,
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] div {
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+}
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder,
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #94A3B8 !important;
+    -webkit-text-fill-color: #94A3B8 !important;
+}
+button[data-testid="stNumberInputStepUp"],
+button[data-testid="stNumberInputStepDown"] {
+    background-color: #F8FAFC !important;
+    color: #334155 !important;
+    border-left: 1px solid #E2E8F0 !important;
+}
+button[data-testid="stNumberInputStepUp"] svg,
+button[data-testid="stNumberInputStepDown"] svg,
+div[data-baseweb="select"] svg {
+    fill: #475569 !important;
+    color: #475569 !important;
+}
+
+/* Widget Labels, Captions, Metrics */
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] * {
+    color: #334155 !important;
+    opacity: 1 !important;
+    font-weight: 500 !important;
+}
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] * {
+    color: #475569 !important;
+}
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] * {
+    color: #475569 !important;
+}
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] * {
     color: #0F172A !important;
 }
-div[data-baseweb="input"] input,
-div[data-baseweb="select"] span {
+
+/* Checkboxes & Radio Controls */
+[data-testid="stCheckbox"] label,
+[data-testid="stCheckbox"] label *,
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] label * {
+    color: #334155 !important;
+    opacity: 1 !important;
+}
+[data-testid="stRadio"] div[role="radiogroup"] > label {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 9px !important;
+    padding: 5px 11px !important;
+}
+[data-testid="stCheckbox"] [data-baseweb="checkbox"] > span:first-child {
+    background-color: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+}
+
+/* Sliders: replace red with Indigo & fix invisible tick/label text */
+[data-testid="stSlider"] [role="slider"] {
+    background-color: #4F46E5 !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 4px rgba(79, 70, 229, 0.35) !important;
+}
+[data-testid="stSliderThumbValue"] {
+    color: #4F46E5 !important;
+    font-weight: 600 !important;
+}
+[data-testid="stSliderTickBarMin"],
+[data-testid="stSliderTickBarMax"] {
+    color: #64748B !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] > div > div {
+    background-color: #E2E8F0 !important;
+}
+[data-testid="stSlider"] [data-baseweb="slider"] > div > div > div {
+    background-color: #4F46E5 !important;
+}
+
+/* Chat Input & Chat Messages */
+[data-testid="stBottom"],
+[data-testid="stBottomBlockContainer"] {
+    background-color: #F6F7FB !important;
+}
+[data-testid="stChatInput"],
+[data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] textarea {
+    background-color: #FFFFFF !important;
     color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+}
+[data-testid="stChatInputSubmitButton"] {
+    background-color: #4F46E5 !important;
+    color: #FFFFFF !important;
+}
+[data-testid="stChatMessage"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E9F2 !important;
+    border-radius: 12px !important;
+    color: #0F172A !important;
+}
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li,
+[data-testid="stChatMessage"] span {
+    color: #1E293B !important;
+}
+
+/* Expanders: clean white card surface */
+[data-testid="stExpander"],
+[data-testid="stExpander"] details {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E9F2 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+}
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary * {
+    color: #0F172A !important;
+    font-weight: 600 !important;
+}
+[data-testid="stExpander"] summary svg {
+    fill: #475569 !important;
+    color: #475569 !important;
+}
+
+/* Clean Light HTML Data Tables */
+.aq-clean-tbl-wrap {
+    background: #FFFFFF;
+    border: 1px solid #E5E9F2;
+    border-radius: 12px;
+    overflow-x: auto;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    margin: 8px 0 14px 0;
+}
+.aq-clean-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    color: #0F172A;
+}
+.aq-clean-tbl th {
+    background: #F8FAFC;
+    color: #475569;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid #E5E9F2;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+.aq-clean-tbl td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #1E293B;
+    font-variant-numeric: tabular-nums;
+}
+.aq-clean-tbl tr:last-child td {
+    border-bottom: none;
+}
+.aq-clean-tbl tr:hover td {
+    background: #F8FAFC;
 }
 </style>
 """
@@ -5581,11 +5797,23 @@ PLOTLY_CLEAN_CONFIG = {"displayModeBar": False, "responsive": True}
 
 
 def safe_plotly_chart(fig: go.Figure, key: str = "") -> None:
-    """Renders Plotly figure without the floating toolbar colliding with legends; compatible across Streamlit versions."""
+    """Renders Plotly figure in crisp Light Theme regardless of browser/Streamlit dark mode."""
     try:
-        st.plotly_chart(fig, width="stretch", key=key, config=PLOTLY_CLEAN_CONFIG)
+        fig.update_layout(
+            template="plotly_white",
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            font=dict(family="Inter, -apple-system, BlinkMacSystemFont, sans-serif", color="#334155"),
+            hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#CBD5E1", font=dict(color="#0F172A", size=12)),
+        )
+        fig.update_xaxes(gridcolor="#F1F5F9", linecolor="#E2E8F0", tickfont=dict(color="#475569"))
+        fig.update_yaxes(gridcolor="#F1F5F9", linecolor="#E2E8F0", tickfont=dict(color="#475569"))
+    except Exception:
+        pass
+    try:
+        st.plotly_chart(fig, width="stretch", key=key, theme=None, config=PLOTLY_CLEAN_CONFIG)
     except TypeError:
-        st.plotly_chart(fig, width="stretch", key=key)
+        st.plotly_chart(fig, width="stretch", key=key, theme=None)
 
 
 def build_factor_mini_bar_html(sig: SignalResult, width_px: int = 72) -> str:
@@ -5618,6 +5846,31 @@ def inject_terminal_css() -> None:
 def render_html(markup: str) -> None:
     clean = "\n".join(line.lstrip() for line in str(markup).splitlines() if line.strip())
     st.markdown(clean, unsafe_allow_html=True)
+
+
+def render_clean_table(rows: List[Dict[str, Any]]) -> None:
+    """Renders a crisp light HTML table that never falls back to dark Glide canvas."""
+    if not rows:
+        return
+    cols = list(rows[0].keys())
+    ths = "".join(f"<th>{html.escape(str(c))}</th>" for c in cols)
+    trs = []
+    for r in rows:
+        tds = []
+        for i_c, c in enumerate(cols):
+            raw_v = str(r.get(c, ""))
+            esc_v = html.escape(raw_v)
+            style = "font-weight:600; color:#0F172A;" if i_c == 0 else ""
+            if any(k in c.lower() for k in ("etki", "değişim", "k/z", "fark")):
+                if raw_v.startswith("+"):
+                    style = "color:#059669; font-weight:600; font-family:JetBrains Mono,monospace;"
+                elif raw_v.startswith("-"):
+                    style = "color:#DC2626; font-weight:600; font-family:JetBrains Mono,monospace;"
+            elif any(ch in raw_v for ch in ("₺", "$", "%", "USD", "TRY", "gr")):
+                style = "font-family:JetBrains Mono,monospace; font-weight:500; color:#0F172A;"
+            tds.append(f"<td style='{style}'>{esc_v}</td>")
+        trs.append(f"<tr>{''.join(tds)}</tr>")
+    render_html(f"<div class='aq-clean-tbl-wrap'><table class='aq-clean-tbl'><thead><tr>{ths}</tr></thead><tbody>{''.join(trs)}</tbody></table></div>")
 
 
 def optional_fragment(fn):
@@ -12288,7 +12541,7 @@ def render_asset_detail_view(
                     </div>
                     <div>
                         <div class="aq-stat-lbl" title="BIST piyasa genişliği, kur, altın ve küresel risk rejimi uyumu">Makro Uyum (%15) ⓘ</div>
-                        <div class="aq-stat-val" style="font-size:14.5px; color:#C4B5FD;">{sig.macro_score:.0f} / 100</div>
+                        <div class="aq-stat-val" style="font-size:14.5px; color:#7C3AED;">{sig.macro_score:.0f} / 100</div>
                     </div>
                 </div>
             </div>
@@ -12410,13 +12663,13 @@ def render_asset_detail_view(
                 """
             )
 
-            scen_df = pd.DataFrame([
+            scen_rows = [
                 {"Senaryo": "Stop-Loss Tetiklenirse (Koruma)", "Hedef Fiyat": f"{sl_px:,.{dec_s}f} {snap.currency}", "Değişim": fmt_pct(sl_pct, 2), "Portföy Değeri": _fmt_sim(val_sl), "Net Etki": _fmt_sim(pnl_sl, True)},
                 {"Senaryo": "30 Günlük Baz Tahmin", "Hedef Fiyat": f"{t30_px:,.{dec_s}f} {snap.currency}", "Değişim": fmt_pct(c30_pct, 2), "Portföy Değeri": _fmt_sim(val_30), "Net Etki": _fmt_sim(pnl_30, True)},
                 {"Senaryo": "90 Günlük Trend Projeksiyonu", "Hedef Fiyat": f"{t90_px:,.{dec_s}f} {snap.currency}", "Değişim": fmt_pct(c90_pct, 2), "Portföy Değeri": _fmt_sim(val_90), "Net Etki": _fmt_sim(pnl_90, True)},
                 {"Senaryo": "Hedef Fiyat (Take-Profit)", "Hedef Fiyat": f"{tp_px:,.{dec_s}f} {snap.currency}", "Değişim": fmt_pct(tp_pct, 2), "Portföy Değeri": _fmt_sim(val_tp), "Net Etki": _fmt_sim(pnl_tp, True)},
-            ])
-            st.dataframe(scen_df, width="stretch", hide_index=True)
+            ]
+            render_clean_table(scen_rows)
 
         _render_detail_sim_frag()
 
@@ -12520,9 +12773,9 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
         )
         render_html(
             f"""
-            <div style="background:#101726; border:1px solid rgba(79,70,229,0.24); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
+            <div style="background:#F8FAFC; border:1px solid rgba(79,70,229,0.22); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
                 <div class="aq-row-between" style="flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                    <span style="font-size:12.5px; font-weight:700; color:#4F46E5;">📊 {html.escape(sim.get('title', 'Senaryo Analizi'))}</span>
+                    <span style="font-size:12.5px; font-weight:700; color:#4F46E5;">{html.escape(sim.get('title', 'Senaryo Analizi'))}</span>
                     <span class="aq-mono" style="font-size:13px; font-weight:700; color:{col};">{BasisConverter.format_tl_amount(imp_tl, display_basis, usdtry, gold_tl, signed=True)} ({fmt_pct(imp_pct, 2)})</span>
                 </div>
                 {rows_html}
@@ -12535,8 +12788,8 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
         avg_line = f"<div style='font-size:11.5px; color:#4F46E5; margin-top:6px;'>{html.escape(sim['avg_cost_note'])}</div>" if sim.get("avg_cost_note") else ""
         render_html(
             f"""
-            <div style="background:#101726; border:1px solid rgba(79,70,229,0.24); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
-                <div style="font-size:12.5px; font-weight:700; color:#4F46E5; margin-bottom:8px;">🔄 {html.escape(sim.get('title', 'İşlem Simülasyonu'))}</div>
+            <div style="background:#F8FAFC; border:1px solid rgba(79,70,229,0.22); border-radius:11px; padding:11px 14px; margin:6px 0 12px 0;">
+                <div style="font-size:12.5px; font-weight:700; color:#4F46E5; margin-bottom:8px;">{html.escape(sim.get('title', 'İşlem Simülasyonu'))}</div>
                 <div class="aq-stat-grid-3">
                     <div style="background:#F1F4F9; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Çeşitlendirme</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:{d_col};">{sim['old_div']:.1f} → {sim['new_div']:.1f} / 10</div></div>
                     <div style="background:#F1F4F9; padding:7px 10px; border-radius:8px;"><div class="aq-stat-lbl">Kur / Altın Kalkanı</div><div class="aq-mono" style="font-size:13px; font-weight:700; color:#0F172A;">%{sim['old_fx_w']:.0f} → %{sim['new_fx_w']:.0f}</div></div>
@@ -12890,7 +13143,7 @@ def render_ai_studio_workspace(
             "AI Model Modu",
             options=tier_opts,
             index=tier_opts.index(tier_cur) if tier_cur in tier_opts else 0,
-            format_func=lambda k: "🧠 Derin Analiz (3.5 Flash)" if k == "DENGELI" else "⚡ Hızlı Yanıt (Flash Lite)",
+            format_func=lambda k: "Derin Analiz (Pro)" if k == "DENGELI" else "Hızlı Yanıt",
             horizontal=True,
             label_visibility="collapsed",
             key=f"v11_tier_sel_{mode}",
@@ -13618,20 +13871,24 @@ def main() -> None:
                                 toggle_watchlist(w_sym)
                                 st.rerun()
 
-        render_html("<div style='height:8px;'></div>")
-        with st.expander("📘 Yatırımcı Terimleri Rehberi (RSI, SMA50, Stop-Loss, Sharpe, Katılım Nedir?)"):
-            render_html(
-                """
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:12px; color:#334155; line-height:1.5;">
-                    <div><b style="color:#4F46E5;">RSI-14 (Isı Göstergesi):</b> 0–100 arası hız ölçüsüdür. 70 üstü aşırı ısınma (kâr satışı riski), 35 altı ucuz/aşırı satım bölgesidir.</div>
-                    <div><b style="color:#4F46E5;">SMA50 (Trend Çizgisi):</b> Son 50 iş gününün ortalama fiyatıdır. Fiyat bu çizginin üzerindeyse ana yön yükseliş kabul edilir.</div>
-                    <div><b style="color:#4F46E5;">Stop-Loss / Take-Profit:</b> SL zararı büyütmeden çıkılacak koruma seviyesi, TP ise kârı realize etme hedef fiyatıdır.</div>
-                    <div><b style="color:#4F46E5;">Sharpe & Sortino:</b> Risk başına kazanılan getiriyi ölçer. 1.0 üstü iyi, 1.5 üstü çok istikrarlı performans sayılır.</div>
-                    <div><b style="color:#4F46E5;">CVaR (%95):</b> En kötü %5'lik kriz günlerinde portföyün ortalama günlük düşüş beklentisidir.</div>
-                    <div><b style="color:#4F46E5;">Katılım Uyumu:</b> Faizsiz finans/katılım endeksi ve kira sertifikası kriterlerine uyan varlıkları ayırır.</div>
+        render_html(
+            """
+            <div class="aq-card" style="margin-top:22px; padding:18px 22px; background:#FFFFFF;">
+                <div class="aq-row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:6px;">
+                    <span style="font-size:13.5px; font-weight:700; color:#0F172A; letter-spacing:-0.01em;">Yatırımcı Sözlüğü</span>
+                    <span style="font-size:11.5px; color:#64748B;">Platformda kullanılan temel metriklerin kısa özeti</span>
                 </div>
-                """
-            )
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px 18px; font-size:12px; color:#334155; line-height:1.55;">
+                    <div><b style="color:#0F172A;">RSI-14 (Isı Göstergesi)</b><br><span style="color:#475569;">0–100 arası hız ölçüsü; 70 üstü aşırı ısınma, 35 altı ucuz/aşırı satım bölgesidir.</span></div>
+                    <div><b style="color:#0F172A;">SMA50 (Trend Çizgisi)</b><br><span style="color:#475569;">Son 50 iş gününün ortalama fiyatı; fiyat üstündeyse ana yön yükseliş kabul edilir.</span></div>
+                    <div><b style="color:#0F172A;">Stop-Loss / Take-Profit</b><br><span style="color:#475569;">SL zararı sınırlayan koruma seviyesi, TP ise kârı realize etme hedef fiyatıdır.</span></div>
+                    <div><b style="color:#0F172A;">Sharpe & Sortino</b><br><span style="color:#475569;">Risk başına getiriyi ölçer; 1.0 üstü sağlıklı, 1.5 üstü istikrarlı performans sayılır.</span></div>
+                    <div><b style="color:#0F172A;">CVaR (%95)</b><br><span style="color:#475569;">En kötü %5'lik kriz günlerinde portföyün ortalama günlük düşüş beklentisidir.</span></div>
+                    <div><b style="color:#0F172A;">Katılım Uyumu</b><br><span style="color:#475569;">Faizsiz finans, katılım endeksi ve kira sertifikası kriterlerine uyan varlıkları ayırır.</span></div>
+                </div>
+            </div>
+            """
+        )
 
     # =========================================================================
     # WORKSPACE 2: KEŞFET (SADE 2 SEKME: VARLIK TARAYICI + GERÇEK AI UZMAN)
@@ -14265,7 +14522,7 @@ def main() -> None:
                                 <span class="aq-pill aq-pill-blue">{html.escape(exec_c['character'])}</span>
                             </div>
                         </div>
-                        <div style="font-size:13.5px; color:#0F172A; line-height:1.6; background:#161E31; padding:10px 13px; border-radius:9px; border-left:3px solid #4F46E5; margin-bottom:10px;">
+                        <div style="font-size:13.5px; color:#0F172A; line-height:1.6; background:#EEF2FF; padding:11px 14px; border-radius:10px; border-left:3px solid #4F46E5; margin-bottom:10px;">
                             {exec_c['pulse_text']}
                         </div>
                         <div style="font-size:12.5px; color:#334155; line-height:1.55;">{exec_c['summary'].replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1).replace('**', '<b>', 1).replace('**', '</b>', 1)}</div>
@@ -14275,29 +14532,29 @@ def main() -> None:
                     </div>
                     """
                 )
-                with st.expander("🧠 Varlık Bazlı Masa & Psikoloji Koçluğu", expanded=False):
-                    for p in sorted(pos_list, key=lambda x: x["priority"]):
-                        fc = p["fc"]
-                        p_col = "#0E9F6E" if p["pnl_pct"] >= 0 else "#DC2626"
-                        render_html(
-                            f"""
-                            <div class="aq-news-item">
-                                <div class="aq-row-between">
-                                    <div>
-                                        <span class="aq-sym">{html.escape(p['symbol'])}</span>
-                                        <span class="{p['badge_cls']}" style="margin-left:6px;">{html.escape(p['action_tag'])}</span>
-                                    </div>
-                                    <span class="aq-mono" style="font-size:12.5px; color:{p_col}; font-weight:600;">{fmt_pct(p['pnl_pct'], 2)} ({p['pnl_tl']:+,.0f} ₺)</span>
+                render_html("<div class='aq-h2' style='margin:14px 0 8px 0;'>Varlık Bazlı Analiz <span class='aq-h2-sub'>Pozisyon başına masa planı ve davranışsal notlar</span></div>")
+                for p in sorted(pos_list, key=lambda x: x["priority"]):
+                    fc = p["fc"]
+                    p_col = "#0E9F6E" if p["pnl_pct"] >= 0 else "#DC2626"
+                    render_html(
+                        f"""
+                        <div class="aq-card" style="padding:14px 16px; margin-bottom:10px;">
+                            <div class="aq-row-between">
+                                <div>
+                                    <span class="aq-sym">{html.escape(p['symbol'])}</span>
+                                    <span class="{p['badge_cls']}" style="margin-left:6px;">{html.escape(p['action_tag'])}</span>
                                 </div>
-                                <div style="font-size:12.5px; color:#1E293B; line-height:1.55; margin-top:8px;"><b>Masa Planı:</b> {html.escape(p['advice'])}</div>
-                                <div style="font-size:12px; color:#64748B; margin-top:5px;"><b>Fiyat Tahmini:</b> {html.escape(fc['horizon_note'])}</div>
-                                <div style="font-size:11.5px; color:#4F46E5; margin-top:4px;"><b>Teknik & Risk/Ödül:</b> {html.escape(p['rationale'])} · {html.escape(p['rr_text'])}</div>
-                                <div style="font-size:12px; color:#334155; background:#F1F4F9; border-left:2px solid #8B5CF6; padding:7px 10px; border-radius:6px; margin-top:8px; line-height:1.45;">
-                                    <b style="color:#C4B5FD;">Psikolojik Değerlendirme:</b> {html.escape(p['psych_note'])}
-                                </div>
+                                <span class="aq-mono" style="font-size:12.5px; color:{p_col}; font-weight:600;">{fmt_pct(p['pnl_pct'], 2)} ({p['pnl_tl']:+,.0f} ₺)</span>
                             </div>
-                            """
-                        )
+                            <div style="font-size:12.5px; color:#0F172A; line-height:1.55; margin-top:8px;"><b>Masa Planı:</b> {html.escape(p['advice'])}</div>
+                            <div style="font-size:12px; color:#475569; margin-top:5px;"><b>Fiyat Tahmini:</b> {html.escape(fc['horizon_note'])}</div>
+                            <div style="font-size:11.5px; color:#4F46E5; margin-top:4px;"><b>Teknik & Risk/Ödül:</b> {html.escape(p['rationale'])} · {html.escape(p['rr_text'])}</div>
+                            <div style="font-size:12px; color:#334155; background:#F8FAFC; border-left:3px solid #6D28D9; padding:8px 11px; border-radius:8px; margin-top:8px; line-height:1.5;">
+                                <b style="color:#6D28D9;">Davranışsal Not:</b> {html.escape(p['psych_note'])}
+                            </div>
+                        </div>
+                        """
+                    )
 
             with c_donut:
                 render_html("<div class='aq-h2'>Portföy Dağılımı</div>")
@@ -14481,7 +14738,7 @@ def main() -> None:
                 render_html(f"<div class='aq-card' style='padding:12px 16px;'><div style='font-size:12.5px; font-weight:600; color:#0F172A; margin-bottom:6px;'>Reel Getiri Kıyaslaması (6A: {fmt_pct(xray['port_cum_pct'], 1)})</div>{bench_html}</div>")
 
             if len(pos_list) >= 2 and xray.get("corr_matrix"):
-                with st.expander("🔬 Korelasyon Isı Haritası & İleri Risk Metrikleri (CVaR %95, Sortino, Yıllık Volatilite)"):
+                with st.expander("Korelasyon Isı Haritası & İleri Risk Metrikleri (CVaR %95, Sortino, Volatilite)"):
                     rm1, rm2, rm3 = st.columns(3, gap="small")
                     rm1.metric("CVaR (%95 Kötü Gün Ort.)", f"-{xray['cvar_95_pct']:.2f}%", BasisConverter.format_tl_amount(-xray["cvar_95_tl"], display_basis, usdtry_rate, gold_tl_rate, signed=True), delta_color="off")
                     rm2.metric("Yıllıklandırılmış Volatilite", f"%{xray['ann_vol_pct']:.1f}")
@@ -14627,7 +14884,7 @@ def main() -> None:
                         f"<b class='aq-mono' style='font-size:14px; color:{c_col};'>{BasisConverter.format_tl_amount(cust_diff, display_basis, usdtry_rate, gold_tl_rate, signed=True)} / {fmt_pct(cust_pct, 2)}</b>"
                         f"<span style='font-size:13px; color:#334155;'>).</span></div>"
                     )
-                    st.dataframe(pd.DataFrame(cust_rows), width="stretch", hide_index=True)
+                    render_clean_table(cust_rows)
 
             _render_port_stress_frag()
 
