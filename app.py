@@ -4525,7 +4525,10 @@ def generate_pdf_bytes(
             pdf.cell(40, 4, _txt(k_lbl))
             pdf.set_xy(x_k + 2.5, y_kpi + 7)
             if idx_k == 1:
-                pdf.set_text_color(16, 130, 80) if total_pnl_tl >= 0 else pdf.set_text_color(200, 40, 40)
+                if total_pnl_tl >= 0:
+                    pdf.set_text_color(16, 130, 80)
+                else:
+                    pdf.set_text_color(200, 40, 40)
             else:
                 pdf.set_text_color(15, 23, 42)
             pdf.set_font(fam, "B", 9)
@@ -4547,7 +4550,10 @@ def generate_pdf_bytes(
         pdf.set_font(fam, "", 7.5)
         for r_i, p in enumerate(portfolio_rows[:30]):
             fill_row = (r_i % 2 == 1)
-            pdf.set_fill_color(248, 250, 252) if fill_row else pdf.set_fill_color(255, 255, 255)
+            if fill_row:
+                pdf.set_fill_color(248, 250, 252)
+            else:
+                pdf.set_fill_color(255, 255, 255)
             pdf.set_text_color(15, 23, 42)
             pdf.cell(22, 6, _txt(str(p.get("symbol", ""))[:12]), border=1, fill=fill_row)
             pdf.cell(18, 6, f"{float(p.get('qty', 0)):,.2f}", border=1, fill=fill_row)
@@ -4555,7 +4561,10 @@ def generate_pdf_bytes(
             pdf.cell(24, 6, f"{float(p.get('last_price', 0)):,.2f}", border=1, fill=fill_row)
             pdf.cell(28, 6, f"{float(p.get('val_tl', 0)):,.0f}", border=1, fill=fill_row)
             pnl_p = float(p.get("pnl_pct", 0.0))
-            pdf.set_text_color(16, 130, 80) if pnl_p >= 0 else pdf.set_text_color(200, 40, 40)
+            if pnl_p >= 0:
+                pdf.set_text_color(16, 130, 80)
+            else:
+                pdf.set_text_color(200, 40, 40)
             pdf.cell(18, 6, f"{pnl_p:+.1f}%", border=1, fill=fill_row)
             pdf.set_text_color(15, 23, 42)
             pdf.cell(16, 6, f"%{float(p.get('weight_pct', 0)):.1f}", border=1, fill=fill_row)
@@ -4582,7 +4591,10 @@ def generate_pdf_bytes(
     pdf.set_font(fam, "", 7.5)
     for r_i, s in enumerate(signals[:20]):
         fill_row = (r_i % 2 == 1)
-        pdf.set_fill_color(248, 250, 252) if fill_row else pdf.set_fill_color(255, 255, 255)
+        if fill_row:
+            pdf.set_fill_color(248, 250, 252)
+        else:
+            pdf.set_fill_color(255, 255, 255)
         pdf.set_text_color(15, 23, 42)
         pdf.cell(24, 6, _txt(s.symbol), border=1, fill=fill_row)
         pdf.cell(40, 6, _txt(s.market_group[:22]), border=1, fill=fill_row)
