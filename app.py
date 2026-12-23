@@ -7432,8 +7432,99 @@ def save_persistent_state() -> None:
     st.session_state.last_sync_status = msg_sync
 
 
-def toggle_watchlist(symbol: str) -> None:
-    """Toggles a symbol in the user's persistent Watchlist without needing to buy/enter quantity."""
+def request_auth_gate(reason: str) -> None:
+    """Triggers the account creation / sign-in modal when a guest attempts a protected action."""
+    st.session_state["auth_prompt_msg"] = reason
+    st.session_state["show_auth_dialog"] = True
+
+
+def _render_auth_modal_body(reason: str) -> None:
+    render_html(
+        f"""
+        <div style="background:#EEF2FF; border:1px solid rgba(79,70,229,0.22); border-radius:10px; padding:10px 13px; margin-bottom:12px; font-size:13px; color:#1E293B; line-height:1.5;">
+            {html.escape(reason)}
+        </div>
+        """
+    )
+    m_mode = st.radio(
+        "Hesap İşlemi",
+        ["Ücretsiz Hesap Aç", "Giriş Yap"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="v115_modal_auth_mode",
+    )
+    if m_mode == "Ücretsiz Hesap Aç":
+        m_name = st.text_input("Ad Soyad", placeholder="Ör. Ahmet Yılmaz", key="v115_m_reg_name")
+        m_email = st.text_input("E-Posta", placeholder="ornek@eposta.com", key="v115_m_reg_email")
+        m_pw = st.text_input("Şifre (min 6 karakter)", type="password", key="v115_m_reg_pw")
+        if st.button("Hesabı Oluştur", type="primary", width="stretch", key="v115_m_reg_btn"):
+            ok, msg, u_obj = CloudAuthStore.register_user(m_email, m_pw, m_name)
+            if ok and u_obj:
+                st.session_state.auth_user = u_obj
+                st.session_state.basket = []
+                st.session_state.watchlist = []
+                st.session_state.portfolio_holdings = {}
+                st.session_state.spk_completed = False
+                st.session_state["show_auth_dialog"] = False
+                st.session_state["auth_prompt_msg"] = ""
+                CloudAuthStore.persist_browser_session(u_obj)
+                save_persistent_state()
+                st.success(msg)
+                st.rerun()
+            elif ok:
+                st.info(msg)
+            else:
+                st.warning(msg)
+    else:
+        m_lemail = st.text_input("E-Posta", placeholder="ornek@eposta.com", key="v115_m_log_email")
+        m_lpw = st.text_input("Şifre", type="password", key="v115_m_log_pw")
+        if st.button("Giriş Yap", type="primary", width="stretch", key="v115_m_log_btn"):
+            ok, msg, u_obj = CloudAuthStore.login_user(m_lemail, m_lpw)
+            if ok and u_obj:
+                st.session_state.auth_user = u_obj
+                st.session_state["show_auth_dialog"] = False
+                st.session_state["auth_prompt_msg"] = ""
+                CloudAuthStore.persist_browser_session(u_obj)
+                loaded_pf = CloudAuthStore.load_user_portfolio(u_obj)
+                if loaded_pf:
+                    apply_loaded_payload_to_session(loaded_pf)
+                else:
+                    st.session_state.basket = []
+                    st.session_state.watchlist = []
+                    st.session_state.portfolio_holdings = {}
+                    st.session_state.spk_completed = False
+                st.success(msg)
+                st.rerun()
+            else:
+                st.warning(msg)
+
+
+def render_auth_gate_if_needed() -> None:
+    """Opens a clean modal dialog (or inline banner fallback) when a guest tries to add to portfolio/watchlist."""
+    if st.session_state.get("auth_user"):
+        st.session_state["show_auth_dialog"] = False
+        st.session_state["auth_prompt_msg"] = ""
+        return
+    if not st.session_state.get("show_auth_dialog"):
+        return
+    reason = st.session_state.get("auth_prompt_msg") or "Devam etmek için önce ücretsiz hesap aç veya giriş yap."
+    st.session_state["show_auth_dialog"] = False
+    if hasattr(st, "dialog"):
+        @st.dialog("Hesap Gerekli")
+        def _auth_gate_dialog() -> None:
+            _render_auth_modal_body(reason)
+        _auth_gate_dialog()
+    else:
+        _, mid_c, _ = st.columns([0.8, 2.4, 0.8])
+        with mid_c:
+            _render_auth_modal_body(reason)
+
+
+def toggle_watchlist(symbol: str) -> bool:
+    """Toggles a symbol in the user's persistent Watchlist; requires an authenticated account."""
+    if not st.session_state.get("auth_user"):
+        request_auth_gate("Takip listene varlık eklemek için önce ücretsiz hesap aç veya giriş yap.")
+        return False
     wl = list(st.session_state.get("watchlist", []))
     if symbol in wl:
         wl.remove(symbol)
@@ -7441,6 +7532,7 @@ def toggle_watchlist(symbol: str) -> None:
         wl.append(symbol)
     st.session_state.watchlist = wl
     save_persistent_state()
+    return True
 
 
 def load_persistent_state() -> Optional[Dict[str, Any]]:
@@ -7559,7 +7651,10 @@ def go_workspace(ws: str) -> None:
     st.session_state.detail_symbol = None
 
 
-def toggle_basket(symbol: str, default_price: float = 0.0) -> None:
+def toggle_basket(symbol: str, default_price: float = 0.0) -> bool:
+    if not st.session_state.get("auth_user"):
+        request_auth_gate("Portföyüne varlık eklemek için önce ücretsiz hesap aç veya giriş yap.")
+        return False
     b = list(st.session_state.basket)
     holdings = dict(st.session_state.get("portfolio_holdings", {}))
     if symbol in b:
@@ -7574,6 +7669,7 @@ def toggle_basket(symbol: str, default_price: float = 0.0) -> None:
     st.session_state.basket = b
     st.session_state.portfolio_holdings = holdings
     save_persistent_state()
+    return True
 
 
 
@@ -13046,14 +13142,8 @@ def render_scenario_sim_card(sim: Dict[str, Any], display_basis: str = "TRY", us
         )
 
 
-def _toggle_watchlist_sym(sym: str) -> None:
-    wl = list(dict.fromkeys(st.session_state.get("watchlist", [])))
-    if sym in wl:
-        wl.remove(sym)
-    else:
-        wl.append(sym)
-    st.session_state.watchlist = wl
-    save_persistent_state()
+def _toggle_watchlist_sym(sym: str) -> bool:
+    return toggle_watchlist(sym)
 
 
 def render_tool_trace_expander(tool_trace: List[Dict[str, Any]], provider: str = "") -> None:
@@ -13750,6 +13840,7 @@ def main() -> None:
                 st.session_state.email_recipient = st.text_input("Rapor E-Posta Adresi", value=st.session_state.email_recipient, placeholder="ornek@eposta.com")
 
     render_html("<div class='aq-divider'></div>")
+    render_auth_gate_if_needed()
 
     # -------------------------------------------------------------------------
     # ONE-TIME MANDATORY SPK ONBOARDING (ONLY ONCE PER NEW ACCOUNT)
@@ -14394,6 +14485,28 @@ def main() -> None:
     # WORKSPACE 3: PORTFÖYÜM (A-GRADE MANAGEMENT + FORECAST + SUGGESTIONS + PRO REPORT)
     # =========================================================================
     else:
+        if not st.session_state.get("auth_user"):
+            _, g_col, _ = st.columns([0.8, 2.2, 0.8])
+            with g_col:
+                render_html(
+                    """
+                    <div class="aq-card" style="padding:30px 28px; margin-top:18px; text-align:center;">
+                        <span class="aq-pill aq-pill-blue">Ücretsiz Hesap Gerekli</span>
+                        <div style="font-size:21px; font-weight:700; color:#0F172A; margin-top:12px; letter-spacing:-0.02em;">
+                            Kişisel Portföyünü Oluştur
+                        </div>
+                        <div style="font-size:13.5px; color:#475569; line-height:1.65; margin:10px auto 18px auto; max-width:460px;">
+                            Portföyüne varlık eklemek, canlı kâr/zarar takibi yapmak, hedef fiyat koridoru ve AI strateji koçluğundan yararlanmak için önce ücretsiz hesabını oluştur veya giriş yap.
+                        </div>
+                    </div>
+                    """
+                )
+                _, gb_c, _ = st.columns([1.0, 1.8, 1.0])
+                if gb_c.button("Ücretsiz Hesap Aç / Giriş Yap", type="primary", width="stretch", key="v115_pf_guest_cta"):
+                    request_auth_gate("Portföyüne varlık eklemek için önce ücretsiz hesap aç veya giriş yap.")
+                    st.rerun()
+            return
+
         usdtry_snap = snapshots.get("USDTRY=X")
         usdtry_rate = float(usdtry_snap.last_price) if usdtry_snap else 50.80
 
